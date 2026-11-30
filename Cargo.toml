@@ -27,7 +27,7 @@ output-dir = "target/doc"
 # Shared dependency versions. Per-contract manifests should reference these with
 # `workspace = true` (e.g. `soroban-sdk = { workspace = true }`) so versions stay
 # unified across the workspace (see #1724, run `cargo udeps` to find unused deps).
-soroban-sdk = "25.3.0"
+soroban-sdk = "30.0.0"
 
 # Test / dev tooling shared across contracts.
 proptest = "1.5.0"
