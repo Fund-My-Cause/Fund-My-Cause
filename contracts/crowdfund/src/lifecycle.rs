@@ -160,6 +160,51 @@ pub(crate) fn initialize(
     Ok(())
 }
 
+#[cfg(test)]
+mod issue_1898_tests {
+    use super::*;
+    use crate::{types::Status, storage::KEY_STATUS};
+    use soroban_sdk::Env;
+
+    /// Contribution eligibility is consistent for every lifecycle status.
+    #[test]
+    fn contribution_guard_rejects_each_non_active_status() {
+        let env = Env::default();
+        let contributor = Address::generate(&env);
+        let cases = [
+            (Status::Funded, ContractError::NotActive),
+            (Status::Failed, ContractError::NotActive),
+            (Status::Cancelled, ContractError::NotActive),
+            (Status::Completed, ContractError::NotActive),
+        ];
+
+        for (status, expected) in cases {
+            let result = env.as_contract(&Address::generate(&env), || {
+                env.storage().instance().set(&KEY_STATUS, &status);
+                let snapshot = crate::contribute::CampaignSnapshot {
+                    status,
+                    min: 1,
+                    max: 0,
+                    deadline: 100,
+                    default_token: Address::generate(&env),
+                    rate_limit: None,
+                    visibility: Visibility::Public,
+                    accepted_tokens: None,
+                    total: 0,
+                    count: 0,
+                    largest: 0,
+                    platform_config: None,
+                    gross_total: 0,
+                    insurance_config: None,
+                    matching_config: None,
+                };
+                crate::contribute::validate_preconditions(&env, &snapshot, &contributor, 1, 0)
+            });
+            assert_eq!(result, Err(expected));
+        }
+    }
+}
+
 /// Initialises a new campaign from a pre-configured template.
 ///
 /// # Returns
