@@ -397,6 +397,27 @@ fn test_update_status_moves_campaign_between_buckets() {
     assert_eq!(client.list(&0, &10).len(), 1);
 }
 
+/// Repeated authorized status transitions remain bound to the initialized
+/// admin, protecting the shared access-control boundary from role drift.
+#[test]
+fn test_admin_authority_remains_stable_across_status_transitions() {
+    let env = setup_env();
+    let (client, admin) = deploy_and_init(&env);
+    let campaign = Address::generate(&env);
+    client.register_with_status(&campaign, &CampaignStatus::Active);
+
+    client.update_status(&campaign, &CampaignStatus::Active, &CampaignStatus::Successful);
+    client.update_status(&campaign, &CampaignStatus::Successful, &CampaignStatus::Failed);
+
+    assert_eq!(
+        client
+            .list_by_status(&CampaignStatus::Failed, &0, &10)
+            .get(0),
+        Some(campaign)
+    );
+    assert!(env.auths().iter().any(|(address, _)| *address == admin));
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // Read-only queries — no auth required
 // ═══════════════════════════════════════════════════════════════════════════════
