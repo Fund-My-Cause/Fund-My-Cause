@@ -201,6 +201,12 @@ describe("Validation Schemas & Utilities", () => {
         "Deadline cannot be more than 1 year in the future.",
       );
     });
+
+    it("rejects malformed and non-date input", () => {
+      expect(validateDeadline("not-a-date")).toBe(
+        "Deadline must be at least 1 hour in the future.",
+      );
+    });
   });
 
   describe("validateMinContribution", () => {
