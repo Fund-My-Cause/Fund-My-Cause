@@ -16,10 +16,33 @@ describe("AppError response envelope (#1693)", () => {
   });
 
   it("maps rate-limit errors to 429", () => {
-    const err = new AppError("Too many requests", { code: "TOO_MANY_REQUESTS" });
+    const err = new AppError("Too many requests", {
+      code: "TOO_MANY_REQUESTS",
+    });
 
     expect(err.extensions.http).toEqual({ status: 429 });
   });
+
+  it.each([
+    ["UNAUTHENTICATED", 401],
+    ["FORBIDDEN", 403],
+    ["NOT_FOUND", 404],
+    ["BAD_USER_INPUT", 400],
+    ["TOO_MANY_REQUESTS", 429],
+    ["QUERY_TOO_COMPLEX", 400],
+    ["INTERNAL_SERVER_ERROR", 500],
+  ] as const)(
+    "maps %s to the standard GraphQL error envelope",
+    (code, status) => {
+      const err = new AppError("request failed", { code });
+
+      expect(err.extensions).toMatchObject({ code, http: { status } });
+      expect(err).toMatchObject({
+        name: "GraphQLError",
+        message: "request failed",
+      });
+    },
+  );
 
   it("forwards details only when they are given", () => {
     const withDetails = new AppError("Bad input", {
