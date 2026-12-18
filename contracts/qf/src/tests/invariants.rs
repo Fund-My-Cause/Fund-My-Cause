@@ -8,6 +8,17 @@ use soroban_sdk::{testutils::Address as _, Address, Env, Map, Vec};
 // ================================================================
 
 proptest! {
+    /// Integer square root is a floor operation: its result squares to at
+    /// most the input and the next integer square exceeds it.
+    #[test]
+    fn property_integer_sqrt_is_floor(n in any::<u64>()) {
+        let root = QuadraticFunding::integer_sqrt(n);
+        let root_u = root as u128;
+        let n_u = u128::from(n);
+        assert!(root_u * root_u <= n_u);
+        assert!((root_u + 1) * (root_u + 1) > n_u);
+    }
+
     /// Invariant: Total distributed ≤ matching pool
     #[test]
     fn invariant_total_distributed_leq_pool(
