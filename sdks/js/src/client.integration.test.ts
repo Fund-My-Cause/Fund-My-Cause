@@ -186,6 +186,15 @@ describe("FmcClient — Soroban Integration Tests", () => {
       expect(stats.raisedXlm).toBe(0);
       expect(stats.contributorCount).toBe(0);
     });
+
+    it("surfaces simulation errors through the public client facade", async () => {
+      const client = makeClient();
+      mockSimulateTransaction.mockResolvedValue({
+        error: "contract returned an error",
+      });
+
+      await expect(client.getStats()).rejects.toBeDefined();
+    });
   });
 
   describe("getCampaignInfo", () => {
@@ -223,6 +232,30 @@ describe("FmcClient — Soroban Integration Tests", () => {
       expect(info.minContributionXlm).toBe(1);
       expect(info.maxContributionXlm).toBe(500);
       expect(info.hasPlatformConfig).toBe(false);
+    });
+  });
+
+  describe("contribute", () => {
+    it("encodes contribution amount and forwards the caller signature", async () => {
+      const client = makeClient();
+      const signTx = jest.fn().mockResolvedValue("SIGNED_XDR");
+      mockPrepareTransaction.mockResolvedValue({ toXDR: () => "PREPARED_XDR" });
+      mockSendTransaction.mockResolvedValue({
+        status: "PENDING",
+        hash: "TX_HASH",
+      });
+      mockGetTransaction.mockResolvedValue({ status: "SUCCESS" });
+
+      const result = await client.contribute({
+        contributor: CREATOR_ADDRESS,
+        amountXlm: 12.5,
+        tokenId: TOKEN_ADDRESS,
+        signTx,
+      });
+
+      expect(result).toBe("TX_HASH");
+      expect(signTx).toHaveBeenCalledWith("PREPARED_XDR");
+      expect(mockSendTransaction).toHaveBeenCalledTimes(1);
     });
   });
 
