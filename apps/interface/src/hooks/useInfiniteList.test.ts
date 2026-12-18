@@ -268,4 +268,28 @@ describe("useInfiniteList", () => {
     // Fetcher should only have been called once.
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+
+  it("does not couple pagination state between separate hook instances", async () => {
+    const firstFetcher = jest
+      .fn()
+      .mockResolvedValue({ items: ["first"], hasMore: false });
+    const secondFetcher = jest
+      .fn()
+      .mockResolvedValue({ items: ["second"], hasMore: false });
+    const first = renderHook(() => useInfiniteList({ fetcher: firstFetcher }));
+    const second = renderHook(() =>
+      useInfiniteList({ fetcher: secondFetcher }),
+    );
+
+    act(() => intersect());
+
+    await waitFor(() => expect(first.result.current.items).toEqual(["first"]));
+    await waitFor(() =>
+      expect(second.result.current.items).toEqual(["second"]),
+    );
+    expect(first.result.current.hasMore).toBe(false);
+    expect(second.result.current.hasMore).toBe(false);
+    expect(firstFetcher).toHaveBeenCalledTimes(1);
+    expect(secondFetcher).toHaveBeenCalledTimes(1);
+  });
 });
