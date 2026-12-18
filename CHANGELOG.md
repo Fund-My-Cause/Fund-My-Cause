@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **#1835 Stale root status reports** — removed the historical task summaries and review checklist from the repository root.
+
 ### Changed
 - **#1518/#1519 Shared resilience primitives** — moved the generic three-state circuit
   breaker into `@fund-my-cause/shared-utils` and added a shared exponential-backoff retry
