@@ -858,6 +858,23 @@ mod tests {
         assert_eq!(info.platform_fee_bps, 0);
     }
 
+    /// Domain view getters agree on the same campaign snapshot after updates.
+    #[test]
+    fn issue_1896_campaign_and_analytics_views_remain_consistent() {
+        let env = setup_env();
+        let (creator, token_id, client, token_admin) =
+            setup_contract(&env, None, None, Category::Charity);
+        contribute(&env, &client, &token_id, &token_admin, 2_500);
+
+        let info = client.get_campaign_info();
+        let snapshot = client.get_campaign_snapshot();
+        assert_eq!(info.creator, creator);
+        assert_eq!(snapshot.creator, info.creator);
+        assert_eq!(snapshot.total_raised, client.total_raised());
+        assert_eq!(snapshot.status, client.status());
+        assert_eq!(client.get_category(), Category::Charity);
+    }
+
     #[test]
     fn test_get_campaign_info_with_platform_config() {
         let env = setup_env();
