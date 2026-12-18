@@ -88,6 +88,22 @@ describe("Error Tracking", () => {
       const errors = errorTracker.getErrors();
       expect(errors.length).toBeLessThanOrEqual(100);
     });
+
+    it("logs captured errors with merged context in the browser", () => {
+      const errorSpy = jest.spyOn(console, "error").mockImplementation();
+      errorTracker.setContext({ campaignId: "campaign-1" });
+
+      errorTracker.captureError("CampaignError: failed", { action: "load" });
+
+      expect(errorSpy).toHaveBeenCalledWith(
+        "[ErrorTracker]",
+        expect.objectContaining({
+          message: "CampaignError: failed",
+          context: { campaignId: "campaign-1", action: "load" },
+        }),
+      );
+      errorSpy.mockRestore();
+    });
   });
 
   describe("useErrorTracking hook", () => {
