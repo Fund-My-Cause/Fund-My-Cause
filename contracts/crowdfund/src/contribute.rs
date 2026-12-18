@@ -833,3 +833,37 @@ pub(crate) fn get_delegation(env: Env, delegator: Address) -> Option<Delegation>
         .persistent()
         .get(&DataKey::Delegation(delegator))
 }
+
+#[cfg(test)]
+mod issue_1897_tests {
+    use crate::{Category, CrowdfundContract, CrowdfundContractClient};
+    use soroban_sdk::{testutils::{Address as _, Ledger}, token, Address, Env, String};
+
+    #[test]
+    fn repeated_contributions_preserve_aggregate_and_accounting_invariants() {
+        let env = Env::default();
+        env.mock_all_auths();
+        env.ledger().set_timestamp(100);
+        let creator = Address::generate(&env);
+        let token_admin_id = Address::generate(&env);
+        let token_id = env.register_stellar_asset_contract(token_admin_id.clone());
+        let token_admin = token::StellarAssetClient::new(&env, &token_id);
+        let contract_id = env.register_contract(None, CrowdfundContract);
+        let client = CrowdfundContractClient::new(&env, &contract_id);
+        client.initialize(
+            &creator, &token_id, &1000, &10_000, &1, &0,
+            &String::from_str(&env, "Accounting"),
+            &String::from_str(&env, "Contribution invariant"),
+            &None, &None, &None, &Category::Other, &None, &None,
+        );
+
+        let backer = Address::generate(&env);
+        token_admin.mint(&backer, &300);
+        client.contribute(&backer, &100, &token_id, &None);
+        client.contribute(&backer, &200, &token_id, &None);
+
+        assert_eq!(client.total_raised(), 300);
+        assert_eq!(client.contribution(&backer), 300);
+        assert_eq!(client.contributor_count(), 1);
+    }
+}
