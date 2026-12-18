@@ -1,11 +1,17 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
-import { VideoPlayer, getVideoEmbed, getVideoThumbnail } from "@/components/ui/VideoPlayer";
+import {
+  VideoPlayer,
+  getVideoEmbed,
+  getVideoThumbnail,
+} from "@/components/ui/VideoPlayer";
 
 describe("VideoPlayer Component", () => {
   describe("getVideoEmbed", () => {
     it("should parse YouTube URLs", () => {
-      const result = getVideoEmbed("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+      const result = getVideoEmbed(
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      );
       expect(result).not.toBeNull();
       expect(result?.type).toBe("youtube");
       expect(result?.embedUrl).toContain("dQw4w9WgXcQ");
@@ -53,13 +59,17 @@ describe("VideoPlayer Component", () => {
     it("should return YouTube thumbnail URL", () => {
       const url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
       const thumbnail = getVideoThumbnail(url);
-      expect(thumbnail).toBe("https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg");
+      expect(thumbnail).toBe(
+        "https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+      );
     });
 
     it("should return YouTube thumbnail for short URL", () => {
       const url = "https://youtu.be/dQw4w9WgXcQ";
       const thumbnail = getVideoThumbnail(url);
-      expect(thumbnail).toBe("https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg");
+      expect(thumbnail).toBe(
+        "https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+      );
     });
 
     it("should return null for non-YouTube URLs", () => {
@@ -117,6 +127,34 @@ describe("VideoPlayer Component", () => {
       const video = container.querySelector("video");
       // The component should have proper semantic markup for accessibility
       expect(video).toHaveAttribute("src");
+    });
+
+    it("renders the supplied captions track for direct videos", () => {
+      const { container } = render(
+        <VideoPlayer
+          url="https://example.com/video.mp4"
+          captions={{
+            src: "/captions.vtt",
+            srcLang: "en",
+            label: "English",
+            kind: "captions",
+          }}
+        />,
+      );
+      const track = container.querySelector("video track");
+      expect(track).toHaveAttribute("src", "/captions.vtt");
+      expect(track).toHaveAttribute("srclang", "en");
+      expect(track).toHaveAttribute("label", "English");
+      expect(track).toHaveAttribute("kind", "captions");
+    });
+
+    it("supports keyboard activation of the YouTube thumbnail", () => {
+      const { container } = render(
+        <VideoPlayer url="https://www.youtube.com/watch?v=dQw4w9WgXcQ" />,
+      );
+      const playButton = screen.getByRole("button", { name: "Play video" });
+      fireEvent.keyDown(playButton, { key: "Enter" });
+      expect(container.querySelector("iframe")).toBeInTheDocument();
     });
 
     it("should display with custom className", () => {
