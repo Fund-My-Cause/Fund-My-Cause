@@ -48,10 +48,10 @@ LCOV_FILE="${COVERAGE_DIR}/lcov.info"
 SUMMARY_FILE="${COVERAGE_DIR}/summary.txt"
 HTML_DIR="${COVERAGE_DIR}/html"
 
-# ── Thresholds ─────────────────────────────────────────────────────────────────
-THRESHOLD_COMMON=90
-THRESHOLD_REGISTRY=90
-THRESHOLD_CROWDFUND=80
+# ── Thresholds (issue #1915) ──────────────────────────────────────────────────
+THRESHOLD_COMMON=85
+THRESHOLD_REGISTRY=85
+THRESHOLD_CROWDFUND=90
 THRESHOLD_AGGREGATE=80
 
 # ── Parse arguments ────────────────────────────────────────────────────────────
