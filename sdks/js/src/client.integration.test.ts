@@ -32,7 +32,13 @@ import {
   daysUntil,
   STROOPS_PER_XLM,
 } from "./utils";
-import { nativeToScVal, xdr, Address } from "@stellar/stellar-sdk";
+import {
+  nativeToScVal,
+  xdr,
+  Address,
+  TransactionBuilder,
+  type Transaction,
+} from "@stellar/stellar-sdk";
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -684,6 +690,129 @@ describe("FmcClient — Soroban Integration Tests", () => {
         .catch(() => undefined);
 
       expect(signTx).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── Other write methods and history ───────────────────────────────────
+
+  describe("write methods (creator, refund and matching flows)", () => {
+    /** Name of the contract function encoded in a signed transaction envelope. */
+    function invokedFunction(envelopeXdr: string): string {
+      const tx = TransactionBuilder.fromXDR(
+        envelopeXdr,
+        PASSPHRASE,
+      ) as Transaction;
+      const op = tx.operations[0] as unknown as { func: xdr.HostFunction };
+      return op.func.invokeContract().functionName().toString();
+    }
+
+    beforeEach(() => {
+      rpcHandlers.simulateTransaction = () => simulationOk(null);
+      rpcHandlers.sendTransaction = () => sendPending;
+      rpcHandlers.getTransaction = () => txStatus("SUCCESS");
+    });
+
+    it("withdraw invokes the contract's withdraw function and returns the hash", async () => {
+      const signTx = jest.fn(async (x: string) => x);
+
+      const hash = await makeClient().withdraw({
+        creator: CREATOR_ADDRESS,
+        signTx,
+      });
+
+      expect(hash).toBe("TX_HASH_123");
+      expect(invokedFunction(signTx.mock.calls[0][0])).toBe("withdraw");
+    });
+
+    it("refundSingle invokes refund_single for the contributor", async () => {
+      const signTx = jest.fn(async (x: string) => x);
+
+      const hash = await makeClient().refundSingle({
+        contributor: CREATOR_ADDRESS,
+        signTx,
+      });
+
+      expect(hash).toBe("TX_HASH_123");
+      expect(invokedFunction(signTx.mock.calls[0][0])).toBe("refund_single");
+    });
+
+    it("cancelCampaign invokes cancel_campaign", async () => {
+      const signTx = jest.fn(async (x: string) => x);
+
+      await makeClient().cancelCampaign({ creator: CREATOR_ADDRESS, signTx });
+
+      expect(invokedFunction(signTx.mock.calls[0][0])).toBe("cancel_campaign");
+    });
+
+    it("setupMatching invokes setup_matching with the sponsor as signer", async () => {
+      const signTx = jest.fn(async (x: string) => x);
+
+      const hash = await makeClient().setupMatching({
+        sponsorAddress: CREATOR_ADDRESS,
+        matchRatioBps: 5000,
+        maxMatchXlm: 100,
+        signTx,
+      });
+
+      expect(hash).toBe("TX_HASH_123");
+      expect(invokedFunction(signTx.mock.calls[0][0])).toBe("setup_matching");
+    });
+
+    it("refundMatchingSponsor invokes refund_matching_sponsor", async () => {
+      const signTx = jest.fn(async (x: string) => x);
+
+      await makeClient().refundMatchingSponsor({
+        creatorAddress: CREATOR_ADDRESS,
+        signTx,
+      });
+
+      expect(invokedFunction(signTx.mock.calls[0][0])).toBe(
+        "refund_matching_sponsor",
+      );
+    });
+
+    it("reports a rejected submission as an error and does not poll", async () => {
+      rpcHandlers.sendTransaction = () => ({
+        status: "ERROR",
+        hash: "TX_HASH_123",
+        latestLedger: 1000,
+        latestLedgerCloseTime: "0",
+        errorResultXdr: RESULT_XDR,
+      });
+
+      const err = await makeClient()
+        .withdraw({ creator: CREATOR_ADDRESS, signTx: async (x: string) => x })
+        .catch((e: unknown) => e);
+
+      expect(err).toBeInstanceOf(Error);
+      expect(err).not.toBeInstanceOf(FmcContractError);
+      expect(callsTo("getTransaction")).toBe(0);
+    });
+  });
+
+  describe("getContributionHistory", () => {
+    it("decodes each history entry into XLM, a Date and a running total", async () => {
+      rpcHandlers.simulateTransaction = () =>
+        simulationOk([
+          {
+            amount: 5_000_000_000n,
+            timestamp: 1_700_000_000n,
+            running_total: 5_000_000_000n,
+          },
+          {
+            amount: 2_500_000_000n,
+            timestamp: 1_700_000_500n,
+            running_total: 7_500_000_000n,
+          },
+        ]);
+
+      const history =
+        await makeClient().getContributionHistory(CREATOR_ADDRESS);
+
+      expect(history).toHaveLength(2);
+      expect(history[0].amountXlm).toBe(500);
+      expect(history[0].timestamp).toEqual(new Date(1_700_000_000 * 1000));
+      expect(history[1].amountXlm).toBe(250);
     });
   });
 

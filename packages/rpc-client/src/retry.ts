@@ -28,7 +28,11 @@ export interface RetryResult<T> {
 
 /** Error thrown when all retry attempts are exhausted. */
 export class RetryExhaustedError extends AppError {
-  constructor(message: string, public readonly attempts: number, public readonly lastError: Error) {
+  constructor(
+    message: string,
+    public readonly attempts: number,
+    public readonly lastError: Error,
+  ) {
     super("RETRY_EXHAUSTED", message, {
       severity: "error",
       context: { attempts },
@@ -43,7 +47,7 @@ export class RetryExhaustedError extends AppError {
  *
  * - Retries on timeout errors if `retryOnTimeout` is true
  * - Retries on HTTP 5xx status codes listed in `retryableStatusCodes`
- * - Does NOT retry on 4xx status codes (client errors)
+ * - Does NOT retry on 4xx status codes unless they are listed in `retryableStatusCodes`
  * - Uses exponential backoff: baseDelay * multiplier^(attempt-1), capped at maxDelay
  *
  * The loop and backoff schedule are provided by
@@ -93,7 +97,10 @@ export async function withRetry<T>(
       backoffMultiplier,
       maxBackoffMs: maxDelayMs,
       shouldRetry: (error) =>
-        shouldRetryError(error as Error, { retryableStatusCodes, retryOnTimeout }),
+        shouldRetryError(error as Error, {
+          retryableStatusCodes,
+          retryOnTimeout,
+        }),
       sleep: async (ms) => {
         totalDelayMs += ms;
         await sleep(ms);
@@ -108,20 +115,21 @@ function shouldRetryError(
   error: Error,
   options: { retryableStatusCodes: number[]; retryOnTimeout: boolean },
 ): boolean {
-  const statusCode = (error as { status?: number; status_code?: number }).status
-    ?? (error as { status_code?: number }).status_code;
+  const statusCode =
+    (error as { status?: number; status_code?: number }).status ??
+    (error as { status_code?: number }).status_code;
 
   if (statusCode !== undefined) {
-    if (statusCode >= 400 && statusCode < 500) {
-      return false;
-    }
+    // The configured set is the sole authority, so a caller can opt a 4xx such
+    // as 429 (Too Many Requests) into retries. Defaults exclude all 4xx.
     return options.retryableStatusCodes.includes(statusCode);
   }
 
   if (options.retryOnTimeout) {
-    const isTimeout = error.message.toLowerCase().includes("timeout")
-      || error.name === "TimeoutError"
-      || error.name === "AbortError";
+    const isTimeout =
+      error.message.toLowerCase().includes("timeout") ||
+      error.name === "TimeoutError" ||
+      error.name === "AbortError";
     if (isTimeout) return true;
   }
 

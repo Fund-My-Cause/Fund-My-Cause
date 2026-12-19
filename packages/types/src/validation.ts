@@ -131,7 +131,9 @@ export function validateDeadline(deadline: string): string | null {
   const diffHours = diffMs / (1000 * 60 * 60);
   const diffYears = diffHours / (24 * 365);
 
-  if (diffHours < MIN_DEADLINE_HOURS) {
+  // An unparseable date yields NaN, and NaN comparisons are all false, so it
+  // would otherwise slip past both range checks. Treat it as not in the future.
+  if (Number.isNaN(diffHours) || diffHours < MIN_DEADLINE_HOURS) {
     return `Deadline must be at least ${MIN_DEADLINE_HOURS} hour in the future.`;
   }
   if (diffYears > MAX_DEADLINE_YEARS) {
@@ -230,7 +232,9 @@ export interface ValidationSuccessResult<T> {
   data: T;
 }
 
-export type ValidationResult<T> = ValidationSuccessResult<T> | ValidationErrorResult;
+export type ValidationResult<T> =
+  | ValidationSuccessResult<T>
+  | ValidationErrorResult;
 
 /**
  * Minimal, dependency-free schema contract. A schema is a callable that
@@ -284,7 +288,9 @@ function asString(value: unknown): string {
 }
 
 function asRecord(input: unknown): Record<string, unknown> {
-  return input && typeof input === "object" ? (input as Record<string, unknown>) : {};
+  return input && typeof input === "object"
+    ? (input as Record<string, unknown>)
+    : {};
 }
 
 /**
@@ -314,9 +320,9 @@ export function stringFieldSchema(
  * Build a schema for an object whose fields are each validated by a
  * per-field schema. Field-level errors are collected into `fieldErrors`.
  */
-export function objectSchema<T extends object>(
-  shape: { [K in keyof T]: ValidationSchema<T[K]> },
-): ValidationSchema<T> {
+export function objectSchema<T extends object>(shape: {
+  [K in keyof T]: ValidationSchema<T[K]>;
+}): ValidationSchema<T> {
   const run = (input: unknown): ValidationResult<T> => {
     const record = asRecord(input);
     const fieldErrors: Record<string, string> = {};
@@ -375,66 +381,70 @@ export const donationAmountSchema = stringFieldSchema(
  * Schema for a full campaign-creation input. Cross-field rules (e.g. minimum
  * contribution must not exceed the goal) are applied after field validation.
  */
-export const campaignInputSchema: ValidationSchema<CampaignInputToValidate> = (() => {
-  const base = objectSchema<CampaignInputToValidate>({
-    title: campaignTitleSchema,
-    description: campaignDescriptionSchema,
-    goal: campaignGoalSchema,
-    deadline: campaignDeadlineSchema,
-    minContribution: stringFieldSchema("minContribution", (value) =>
-      validateMinContribution(value, ""),
-    ),
-  });
-
-  const run = (input: unknown): ValidationResult<CampaignInputToValidate> => {
-    const record = asRecord(input);
-    const fieldErrors: Record<string, string> = {};
-
-    // Validate each field independently, then apply cross-field rules.
-    const titleError = validateTitle(asString(record.title));
-    if (titleError) fieldErrors.title = titleError;
-
-    const descriptionError = validateDescription(asString(record.description));
-    if (descriptionError) fieldErrors.description = descriptionError;
-
-    const goalError = validateGoal(asString(record.goal));
-    if (goalError) fieldErrors.goal = goalError;
-
-    const deadlineError = validateDeadline(asString(record.deadline));
-    if (deadlineError) fieldErrors.deadline = deadlineError;
-
-    const minContributionError = validateMinContribution(
-      asString(record.minContribution),
-      asString(record.goal),
-    );
-    if (minContributionError) fieldErrors.minContribution = minContributionError;
-
-    if (Object.keys(fieldErrors).length > 0) {
-      return failure(fieldErrors);
-    }
-
-    return success({
-      title: asString(record.title),
-      description: asString(record.description),
-      goal: asString(record.goal),
-      deadline: asString(record.deadline),
-      minContribution: asString(record.minContribution),
+export const campaignInputSchema: ValidationSchema<CampaignInputToValidate> =
+  (() => {
+    const base = objectSchema<CampaignInputToValidate>({
+      title: campaignTitleSchema,
+      description: campaignDescriptionSchema,
+      goal: campaignGoalSchema,
+      deadline: campaignDeadlineSchema,
+      minContribution: stringFieldSchema("minContribution", (value) =>
+        validateMinContribution(value, ""),
+      ),
     });
-  };
 
-  // Keep `base` referenced so the field schemas stay the single source of
-  // truth for individual validators; `run` adds cross-field checks.
-  void base;
+    const run = (input: unknown): ValidationResult<CampaignInputToValidate> => {
+      const record = asRecord(input);
+      const fieldErrors: Record<string, string> = {};
 
-  return {
-    parse: run,
-    validate(input: unknown): CampaignInputToValidate {
-      const result = run(input);
-      if (!result.success) throw new ValidationError(result);
-      return result.data;
-    },
-  };
-})();
+      // Validate each field independently, then apply cross-field rules.
+      const titleError = validateTitle(asString(record.title));
+      if (titleError) fieldErrors.title = titleError;
+
+      const descriptionError = validateDescription(
+        asString(record.description),
+      );
+      if (descriptionError) fieldErrors.description = descriptionError;
+
+      const goalError = validateGoal(asString(record.goal));
+      if (goalError) fieldErrors.goal = goalError;
+
+      const deadlineError = validateDeadline(asString(record.deadline));
+      if (deadlineError) fieldErrors.deadline = deadlineError;
+
+      const minContributionError = validateMinContribution(
+        asString(record.minContribution),
+        asString(record.goal),
+      );
+      if (minContributionError)
+        fieldErrors.minContribution = minContributionError;
+
+      if (Object.keys(fieldErrors).length > 0) {
+        return failure(fieldErrors);
+      }
+
+      return success({
+        title: asString(record.title),
+        description: asString(record.description),
+        goal: asString(record.goal),
+        deadline: asString(record.deadline),
+        minContribution: asString(record.minContribution),
+      });
+    };
+
+    // Keep `base` referenced so the field schemas stay the single source of
+    // truth for individual validators; `run` adds cross-field checks.
+    void base;
+
+    return {
+      parse: run,
+      validate(input: unknown): CampaignInputToValidate {
+        const result = run(input);
+        if (!result.success) throw new ValidationError(result);
+        return result.data;
+      },
+    };
+  })();
 
 /**
  * Validate a full campaign-creation input in one call.
@@ -500,4 +510,3 @@ export function sanitizeTitle(title: string): string {
 export function sanitizeDescription(description: string): string {
   return stripHtmlTags(description).trim();
 }
-

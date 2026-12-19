@@ -53,19 +53,13 @@ describe("TRACE_ID_HEADER", () => {
 // isValidTraceId — cross-language fixtures
 // ---------------------------------------------------------------------------
 describe("isValidTraceId", () => {
-  it.each(fixtures.valid)(
-    "accepts valid ID: %s",
-    (id) => {
-      expect(isValidTraceId(id)).toBe(true);
-    },
-  );
+  it.each(fixtures.valid)("accepts valid ID: %s", (id) => {
+    expect(isValidTraceId(id)).toBe(true);
+  });
 
-  it.each(fixtures.invalid)(
-    "rejects invalid ID: %s",
-    (id) => {
-      expect(isValidTraceId(id)).toBe(false);
-    },
-  );
+  it.each(fixtures.invalid)("rejects invalid ID: %s", (id) => {
+    expect(isValidTraceId(id)).toBe(false);
+  });
 
   it("rejects non-string values", () => {
     expect(isValidTraceId(null)).toBe(false);
@@ -89,8 +83,8 @@ describe("generateTraceId", () => {
     expect(id).toMatch(/^fmc-[0-9a-f]{8}-[0-9a-f]{16}$/);
   });
 
-  it("has total length of 28 characters", () => {
-    expect(generateTraceId()).toHaveLength(28);
+  it("has total length of 29 characters", () => {
+    expect(generateTraceId()).toHaveLength(29);
   });
 
   it("generates unique IDs on successive calls", () => {

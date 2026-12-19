@@ -8,7 +8,7 @@
  *               timestamp = 8 hex chars (Unix seconds, 32-bit big-endian)
  *               random    = 16 hex chars (8 random bytes)
  * Example     : fmc-67946a1b-3f8c2a0d9e4b71c2
- * Total length: 28 characters
+ * Total length: 29 characters (4 + 8 + 1 + 16)
  *
  * Generation point: the graphql-api generates one trace ID per incoming
  * GraphQL request if the caller did not supply X-Trace-ID. All downstream
