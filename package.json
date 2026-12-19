@@ -51,7 +51,8 @@
       "eslint --max-warnings=0"
     ],
     "*.rs": [
-      "bash -c 'cargo fmt --all -- --check'"
+      "bash -c 'cargo fmt --all -- --check'",
+      "bash scripts/rust-clippy-check.sh"
     ],
     "*.{ts,tsx}": [
       "bash scripts/lint-staged-check.sh"

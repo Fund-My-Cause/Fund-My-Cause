@@ -55,7 +55,7 @@ mod tests {
         let env = env_all_auths();
         let role = Address::generate(&env);
 
-        AccessControl::require_role_auth(&role);
+        call_require_role_auth(&env, &role);
 
         let auths = env.auths();
         assert_eq!(auths.len(), 1, "expected exactly one auth record");
@@ -76,13 +76,15 @@ mod tests {
 
         assert_ne!(role_a, role_b, "test requires two different addresses");
 
-        AccessControl::require_role_auth(&role_a);
-        AccessControl::require_role_auth(&role_b);
+        probe_roles(&env, &[role_a.clone(), role_b.clone()]);
 
         let auths = env.auths();
         assert_eq!(auths.len(), 2, "expected two auth records");
 
-        let auth_addresses: Vec<Address> = auths.iter().map(|(addr, _)| addr.clone()).collect();
+        let mut auth_addresses = Vec::new(&env);
+        for (addr, _) in &auths {
+            auth_addresses.push_back(addr.clone());
+        }
         assert!(
             auth_addresses.contains(&role_a),
             "auth records must include role_a"
@@ -100,28 +102,65 @@ mod tests {
         let env = env_all_auths();
         let role = Address::generate(&env);
 
-        AccessControl::require_role_auth(&role);
-        AccessControl::require_role_auth(&role);
-        AccessControl::require_role_auth(&role);
-
-        assert_eq!(
-            env.auths().len(),
-            3,
-            "each require_role_auth call records one entry"
-        );
+        // The host rejects a duplicate auth for one address inside a single
+        // invocation (`Error(Auth, ExistingValue)`), so repeat across separate
+        // invocations. Each one must succeed and record its own entry.
+        for _ in 0..3 {
+            call_require_role_auth(&env, &role);
+            assert_eq!(
+                env.auths().len(),
+                1,
+                "each invocation records its own auth entry"
+            );
+        }
     }
 
     // ── unauthorized path ─────────────────────────────────────────────────────
 
+    /// Minimal contract whose only entry point runs `require_role_auth`. Each
+    /// call through its client is a real contract invocation, so the host
+    /// records one auth entry per call and `require_auth` has a contract frame.
+    #[soroban_sdk::contract]
+    struct AuthProbe;
+
+    #[soroban_sdk::contractimpl]
+    impl AuthProbe {
+        // Soroban's contract ABI takes arguments by value, so `roles` must be owned.
+        #[allow(clippy::needless_pass_by_value)]
+        pub fn probe(roles: Vec<Address>) {
+            for role in roles.iter() {
+                AccessControl::require_role_auth(&role);
+            }
+        }
+    }
+
+    /// Runs `require_role_auth` for every role inside ONE contract invocation.
+    /// `env.auths()` reports only the most recent top-level invocation, so the
+    /// calls a test wants to count must share one invocation.
+    fn probe_roles(env: &Env, roles: &[Address]) {
+        let mut list = Vec::new(env);
+        for role in roles {
+            list.push_back(role.clone());
+        }
+        let contract = env.register(AuthProbe, ());
+        AuthProbeClient::new(env, &contract).probe(&list);
+    }
+
+    fn call_require_role_auth(env: &Env, role: &Address) {
+        probe_roles(env, core::slice::from_ref(role));
+    }
+
     /// When no auth is mocked, `require_role_auth` must panic — this exercises
-    /// the `require_auth` rejection branch inside the Soroban test host.
+    /// the `require_auth` rejection branch inside the Soroban test host. It
+    /// runs inside a registered contract so the host reaches the auth check
+    /// rather than failing earlier with "no contract running".
     #[test]
-    #[should_panic]
+    #[should_panic(expected = "Error(Auth, InvalidAction)")]
     fn test_require_role_auth_unauthorized() {
         let env = env_no_auths();
         let role = Address::generate(&env);
         // No mocked auth → `require_auth()` must panic.
-        AccessControl::require_role_auth(&role);
+        call_require_role_auth(&env, &role);
     }
 
     // ── struct accessibility ──────────────────────────────────────────────────
@@ -141,18 +180,20 @@ mod tests {
         const ROLE_COUNT: usize = 5;
         let env = env_all_auths();
 
-        let roles: Vec<Address> = (0..ROLE_COUNT).map(|_| Address::generate(&env)).collect();
+        let mut roles = Vec::new(&env);
+        for _ in 0..ROLE_COUNT {
+            roles.push_back(Address::generate(&env));
+        }
 
         // Sanity: all addresses are unique.
         for i in 0..roles.len() {
             for j in (i + 1)..roles.len() {
-                assert_ne!(roles[i], roles[j]);
+                assert_ne!(roles.get(i).unwrap(), roles.get(j).unwrap());
             }
         }
 
-        for role in &roles {
-            AccessControl::require_role_auth(role);
-        }
+        let contract = env.register(AuthProbe, ());
+        AuthProbeClient::new(&env, &contract).probe(&roles);
 
         assert_eq!(
             env.auths().len(),
@@ -169,7 +210,7 @@ mod tests {
         let role = Address::generate(&env);
         let role_ref: &Address = &role;
         // Must compile and run cleanly.
-        AccessControl::require_role_auth(role_ref);
+        call_require_role_auth(&env, role_ref);
         assert_eq!(env.auths().len(), 1);
     }
 }

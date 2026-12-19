@@ -11,7 +11,7 @@
 //! use common::test_utils::{setup_env, generate_addresses};
 //! ```
 
-use soroban_sdk::{testutils::Address as _, Address, Env, Vec};
+use soroban_sdk::Env;
 
 /// Creates and configures a new test environment with mock authentication.
 ///
@@ -19,6 +19,7 @@ use soroban_sdk::{testutils::Address as _, Address, Env, Vec};
 ///
 /// A fresh `Env` instance with all authentications mocked (`mock_all_auths()`
 /// pre-called so authorization checks pass by default).
+#[must_use]
 pub fn setup_env() -> Env {
     let env = Env::default();
     env.mock_all_auths();
