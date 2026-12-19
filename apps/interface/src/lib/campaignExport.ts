@@ -1,6 +1,6 @@
 import { Campaign } from "@/types/campaign";
 
-export interface CampaignExportData {
+interface CampaignExportData {
   campaign: Campaign;
   exportedAt: string;
 }
@@ -36,7 +36,11 @@ export function exportCampaignAsCsv(campaign: Campaign): void {
     ["Description", campaign.description],
   ];
 
-  const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const csv = rows
+    .map((row) =>
+      row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","),
+    )
+    .join("\n");
 
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);

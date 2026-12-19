@@ -5,15 +5,24 @@ export interface ForecastPoint {
   value: number;
 }
 
-export function predictSuccessProbability(campaign: CampaignData): number {
+function predictSuccessProbability(campaign: CampaignData): number {
   const progress = campaign.goal > 0 ? campaign.raised / campaign.goal : 0;
   const deadlineMs = new Date(campaign.deadline).getTime();
   const remainingDays = Math.max(1, (deadlineMs - Date.now()) / 86_400_000);
-  const momentum = campaign.contributorCount > 0 ? campaign.averageContribution * campaign.contributorCount : 0;
+  const momentum =
+    campaign.contributorCount > 0
+      ? campaign.averageContribution * campaign.contributorCount
+      : 0;
 
-  const baseScore = Math.min(1, progress * 0.75 + Math.min(1, momentum / Math.max(campaign.goal, 1)) * 0.2);
+  const baseScore = Math.min(
+    1,
+    progress * 0.75 + Math.min(1, momentum / Math.max(campaign.goal, 1)) * 0.2,
+  );
   const timeAdjustment = Math.max(0, Math.min(1, 1 - remainingDays / 90));
-  const probability = Math.min(1, Math.max(0, baseScore + timeAdjustment * 0.15));
+  const probability = Math.min(
+    1,
+    Math.max(0, baseScore + timeAdjustment * 0.15),
+  );
 
   return Number((probability * 100).toFixed(0));
 }

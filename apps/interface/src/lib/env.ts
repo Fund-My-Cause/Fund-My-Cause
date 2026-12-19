@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 /**
  * Zod schema for validating all NEXT_PUBLIC_* environment variables used by
@@ -9,29 +9,29 @@ import { z } from 'zod';
 const envSchema = z.object({
   NEXT_PUBLIC_API_URL: z
     .string()
-    .url({ message: 'NEXT_PUBLIC_API_URL must be a valid URL' })
-    .default('http://localhost:3001'),
+    .url({ message: "NEXT_PUBLIC_API_URL must be a valid URL" })
+    .default("http://localhost:3001"),
   NEXT_PUBLIC_APP_URL: z
     .string()
-    .url({ message: 'NEXT_PUBLIC_APP_URL must be a valid URL' })
-    .default('http://localhost:3000'),
+    .url({ message: "NEXT_PUBLIC_APP_URL must be a valid URL" })
+    .default("http://localhost:3000"),
   NEXT_PUBLIC_ENVIRONMENT: z
-    .enum(['development', 'staging', 'production', 'test'])
-    .default('development'),
+    .enum(["development", "staging", "production", "test"])
+    .default("development"),
   NEXT_PUBLIC_ENABLE_ANALYTICS: z
-    .enum(['true', 'false'])
-    .default('false')
-    .transform((value) => value === 'true'),
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
   NEXT_PUBLIC_ENABLE_DEBUG: z
-    .enum(['true', 'false'])
-    .default('false')
-    .transform((value) => value === 'true'),
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
   NEXT_PUBLIC_LOG_LEVEL: z
-    .enum(['debug', 'info', 'warn', 'error'])
-    .default('info'),
+    .enum(["debug", "info", "warn", "error"])
+    .default("info"),
   NEXT_PUBLIC_WS_URL: z
     .string()
-    .url({ message: 'NEXT_PUBLIC_WS_URL must be a valid URL' })
+    .url({ message: "NEXT_PUBLIC_WS_URL must be a valid URL" })
     .optional(),
 });
 
@@ -62,8 +62,10 @@ export function parseEnv(raw: Record<string, string | undefined>): Env {
 
   if (!result.success) {
     const formatted = result.error.issues
-      .map((issue) => `  - ${issue.path.join('.') || '(root)'}: ${issue.message}`)
-      .join('\n');
+      .map(
+        (issue) => `  - ${issue.path.join(".") || "(root)"}: ${issue.message}`,
+      )
+      .join("\n");
     throw new Error(
       `Invalid NEXT_PUBLIC_* environment configuration:\n${formatted}`,
     );
@@ -75,6 +77,6 @@ export function parseEnv(raw: Record<string, string | undefined>): Env {
 /**
  * Validated, typed environment configuration. Parsed once at startup.
  */
-export const env: Env = Object.freeze(parseEnv(getRawEnv()));
+const env: Env = Object.freeze(parseEnv(getRawEnv()));
 
 export default env;

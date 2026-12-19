@@ -1,6 +1,6 @@
 /**
  * Feature Flag Service
- * 
+ *
  * Provides a simple in-memory feature flag system for controlling feature rollout.
  * Can be extended to integrate with external services like LaunchDarkly.
  */
@@ -39,7 +39,8 @@ export class FeatureFlagManager {
   registerFlag(flag: FeatureFlag): void {
     this.config.flags.set(flag.name, {
       ...flag,
-      rolloutPercentage: flag.rolloutPercentage ?? this.config.defaultRolloutPercentage,
+      rolloutPercentage:
+        flag.rolloutPercentage ?? this.config.defaultRolloutPercentage,
     });
   }
 
@@ -57,11 +58,7 @@ export class FeatureFlagManager {
   /**
    * Check if a feature is enabled for a user
    */
-  isEnabled(
-    flagName: string,
-    userId?: string,
-    userGroups?: string[]
-  ): boolean {
+  isEnabled(flagName: string, userId?: string, userGroups?: string[]): boolean {
     const flag = this.config.flags.get(flagName);
     if (!flag) {
       return false;
@@ -80,7 +77,7 @@ export class FeatureFlagManager {
     // Check if user is in target groups
     if (flag.targetGroups && userGroups) {
       const hasMatchingGroup = flag.targetGroups.some((group) =>
-        userGroups.includes(group)
+        userGroups.includes(group),
       );
       if (hasMatchingGroup) {
         return true;
@@ -141,12 +138,6 @@ let globalFlagManager: FeatureFlagManager | null = null;
 /**
  * Initialize the global feature flag manager
  */
-export function initializeFeatureFlags(
-  defaultRolloutPercentage: number = 0
-): FeatureFlagManager {
-  globalFlagManager = new FeatureFlagManager(defaultRolloutPercentage);
-  return globalFlagManager;
-}
 
 /**
  * Get the global feature flag manager
@@ -161,27 +152,11 @@ export function getFeatureFlagManager(): FeatureFlagManager {
 /**
  * Check if a feature is enabled (convenience function)
  */
-export function isFeatureEnabled(
-  flagName: string,
-  userId?: string,
-  userGroups?: string[]
-): boolean {
-  return getFeatureFlagManager().isEnabled(flagName, userId, userGroups);
-}
 
 /**
  * Register a feature flag (convenience function)
  */
-export function registerFeatureFlag(flag: FeatureFlag): void {
-  getFeatureFlagManager().registerFlag(flag);
-}
 
 /**
  * Update a feature flag (convenience function)
  */
-export function updateFeatureFlag(
-  name: string,
-  updates: Partial<FeatureFlag>
-): void {
-  getFeatureFlagManager().updateFlag(name, updates);
-}

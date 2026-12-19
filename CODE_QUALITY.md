@@ -18,19 +18,14 @@ Dead code refers to unused exports, functions, variables, and other code that is
 
 ### Tools
 
-#### ts-prune
+#### knip
 
-We use **ts-prune** v0.10.3 to detect unused exports across the frontend application.
+We use **knip** (pinned in the root devDependencies) to detect unused files, exports, types and dependencies across every workspace.
 
 **What it does:**
-- Scans TypeScript code for exported symbols that are never imported
-- Reports unused exports with file locations
-- Distinguishes between different types of dead code
-
-**Configuration:**
-- Pinned version: `0.10.3` (prevents drift and ensures consistent results)
-- Scope: `apps/interface/` only (main frontend application)
-- TypeScript config: `apps/interface/tsconfig.json`
+- Finds files that are never reachable from a workspace entry point
+- Reports unused exports, unused types and unused/unlisted dependencies
+- Configured per workspace in `knip.json` (apps/interface, apps/components-lib, packages/*, sdks/js, services/*)
 
 ### Local Usage
 
@@ -52,7 +47,7 @@ npm run lint:all
 
 This runs:
 1. ESLint on frontend code
-2. Dead-code detection via ts-prune
+2. Dead-code detection via knip
 
 #### Run just ESLint:
 ```bash
@@ -63,7 +58,7 @@ npm run lint
 
 The "CI-free" approach is intentional:
 
-1. **Performance:** ts-prune adds ~3-5 seconds per run
+1. **Performance:** knip adds ~3-5 seconds per run
 2. **Developer experience:** False positives are common with build tools and framework-specific exports
 3. **Non-blocking:** Dead code doesn't break functionality; it's a code quality improvement
 4. **Gradual cleanup:** Teams can address dead code incrementally rather than blocking PRs
@@ -79,7 +74,7 @@ The `.github/workflows/frontend_ci.yml` intentionally does NOT run dead-code det
 - npm run typecheck         # TypeScript compiler
 
 # ✗ Does NOT run in CI:
-- npm run lint:dead-code    # ts-prune (CI-free by design)
+- npm run lint:dead-code    # knip (CI-free by design)
 ```
 
 ### When to Run Locally
@@ -108,30 +103,6 @@ The codebase had a baseline of ~847 reported unused exports (from initial scan i
 
 **Current status:** Dead code is being reduced incrementally as features are refactored.
 
-### Custom Dead-Export Auditor
-
-For webhook-specific dead-code detection, a custom script is available:
-
-```bash
-node scripts/check-dead-exports.js
-```
-
-This script provides detailed reporting on webhook exports, distinguishing between:
-- Dead internal code (should be removed)
-- Used code (in use)
-- Public API exports (intentionally exported for SDK consumers)
-
-**Usage:**
-```bash
-# Verbose output with categorization
-node scripts/check-dead-exports.js --verbose
-
-# Report-only mode (exit code 0)
-node scripts/check-dead-exports.js
-
-# Strict mode (exit code 1 on dead code found)
-node scripts/check-dead-exports.js --strict
-```
 
 ---
 
@@ -236,19 +207,10 @@ Be mindful of:
 
 ## Troubleshooting
 
-### "ts-prune: command not found"
-
-If you see this error, ts-prune is being installed on-demand. The script uses `npx --yes` to ensure the correct version is always used.
-
-**Solution:** Just re-run the command. First run downloads the tool, subsequent runs use the cached version.
-
-```bash
-npm run lint:dead-code
-```
 
 ### False Positives
 
-ts-prune may report code as unused when it is actually:
+knip may report code as unused when it is actually:
 
 1. **Used by frameworks:** Next.js page/route exports appear unused but are framework requirements
 2. **Used dynamically:** Code imported via string paths or dynamic imports
@@ -279,7 +241,7 @@ If `npm run lint:dead-code` reports many unused exports:
 
 ## Recommended Reading
 
-- [ts-prune documentation](https://github.com/nadeesha/ts-prune)
+- [knip documentation](https://knip.dev)
 - [ESLint configuration guide](https://eslint.org/docs/user-guide/configuring)
 - [TypeScript compiler options](https://www.typescriptlang.org/tsconfig)
 - [Clean Code: A Handbook of Agile Software Craftsmanship](https://www.oreilly.com/library/view/clean-code-a/9780136083238/) — Chapter on dead code
@@ -301,13 +263,13 @@ A: You're not required to run `npm run lint:dead-code` before committing. It's o
 A: Periodically (weekly/monthly) as part of maintenance, or before major refactors. Running it on every commit may slow down development.
 
 **Q: What's the difference between `lint` and `lint:all`?**  
-A: `lint` runs ESLint only. `lint:all` runs both ESLint and ts-prune. ESLint is faster and checks syntax/style, while ts-prune checks for unused exports.
+A: `lint` runs ESLint only. `lint:all` runs both ESLint and knip. ESLint is faster and checks syntax/style, while knip checks for unused exports.
 
 ---
 
 ## Future Improvements
 
-1. **Knip integration:** Consider adding [knip](https://github.com/webpro/knip) for even more comprehensive dead-code detection
+1. **Knip in CI:** Gate `npm run lint:dead-code` in CI once the remaining unlisted dependencies and unresolved imports are fixed
 2. **Trend tracking:** Monitor dead-code metrics over time in CI (without failing)
 3. **IDE integration:** Use ESLint extensions to catch dead code as you type
 4. **Automated cleanup:** Periodic GitHub issues for dead-code cleanup sprints

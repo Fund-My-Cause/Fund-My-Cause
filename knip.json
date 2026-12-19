@@ -1,0 +1,74 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": [
+    "coverage/**",
+    "**/test_snapshots/**",
+    "fixtures/**",
+    "examples/**",
+    "playground/**",
+    "performance/**"
+  ],
+  "ignoreDependencies": [
+    "@types/*",
+    "pino-pretty",
+    "tailwindcss",
+    "@tailwindcss/postcss"
+  ],
+  "workspaces": {
+    ".": {
+      "entry": [
+        "scripts/*.{js,mjs,cjs,ts}",
+        "eslint-rules/**/*.mjs",
+        "eslint.config.mjs",
+        "playwright.config.ts",
+        "commitlint.config.js",
+        "__tests__/**/*.ts"
+      ],
+      "project": ["scripts/**/*.{js,mjs,cjs,ts}", "eslint-rules/**/*.mjs"]
+    },
+    "apps/interface": {
+      "entry": [
+        "src/app/**/*.{ts,tsx}",
+        "src/middleware.ts",
+        "src/instrumentation*.ts",
+        "next.config.ts",
+        "jest.config.mjs",
+        "vitest.config.ts",
+        "stryker.config.mjs",
+        "codegen.ts",
+        "scripts/**/*.{js,cjs,mjs,ts}",
+        "src/**/*.test.{ts,tsx}",
+        "src/**/__tests__/**/*.{ts,tsx}",
+        "middleware.ts",
+        "vitest.config.ts",
+        "jest.config.mjs",
+        "scripts/**/*.{js,cjs,mjs,ts}",
+        "performance/**/*.{ts,tsx,js}"
+      ],
+      "project": ["src/**/*.{ts,tsx}", "scripts/**/*.{js,cjs,mjs,ts}"]
+    },
+    "apps/components-lib": {
+      "entry": [
+        "src/**/*.stories.tsx",
+        "src/**/*.test.{ts,tsx}",
+        "src/**/__tests__/**/*.{ts,tsx}",
+        ".storybook/*.ts",
+        "src/index.ts",
+        "vitest.config.ts"
+      ],
+      "project": ["src/**/*.{ts,tsx}", ".storybook/*.ts"]
+    },
+    "packages/*": {
+      "entry": ["src/index.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "sdks/js": {
+      "entry": ["src/index.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "services/*": {
+      "entry": ["src/index.ts", "src/**/*.test.ts", "*.ts"],
+      "project": ["src/**/*.ts", "*.ts"]
+    }
+  }
+}

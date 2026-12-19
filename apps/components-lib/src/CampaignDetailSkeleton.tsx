@@ -9,11 +9,12 @@
 
 import React from "react";
 import { cn } from "./lib/utils";
-import { SkeletonBlock as Block, SkeletonRow as Row } from "./SkeletonPrimitives";
+import {
+  SkeletonBlock as Block,
+  SkeletonRow as Row,
+} from "./SkeletonPrimitives";
 
 // ── Main export ───────────────────────────────────────────────────────────────
-
-export { SkeletonBlock, SkeletonRow } from "./SkeletonPrimitives";
 
 export interface CampaignDetailSkeletonProps {
   /** Additional class applied to the outermost wrapper. */
@@ -27,10 +28,15 @@ export interface CampaignDetailSkeletonProps {
  * if (loading) return <CampaignDetailSkeleton />;
  * ```
  */
-export function CampaignDetailSkeleton({ className }: CampaignDetailSkeletonProps = {}) {
+export function CampaignDetailSkeleton({
+  className,
+}: CampaignDetailSkeletonProps = {}) {
   return (
     <div
-      className={cn("mx-auto max-w-3xl space-y-8 px-6 py-10 animate-pulse", className)}
+      className={cn(
+        "mx-auto max-w-3xl space-y-8 px-6 py-10 animate-pulse",
+        className,
+      )}
       aria-busy="true"
       aria-label="Loading campaign details"
       data-testid="campaign-detail-skeleton"

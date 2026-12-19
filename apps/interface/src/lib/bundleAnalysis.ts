@@ -16,7 +16,7 @@ export interface DependencyInfo {
   version?: string;
 }
 
-export interface ModuleInfo {
+interface ModuleInfo {
   name: string;
   size: number;
   percentage: number;
@@ -35,10 +35,10 @@ export function analyzeBundleSize(): BundleMetrics {
     };
   }
 
-  const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
-  const jsResources = resources.filter((r) =>
-    r.name.includes(".js")
-  );
+  const resources = performance.getEntriesByType(
+    "resource",
+  ) as PerformanceResourceTiming[];
+  const jsResources = resources.filter((r) => r.name.includes(".js"));
 
   let totalSize = 0;
   const dependencies: DependencyInfo[] = [];
@@ -76,7 +76,7 @@ export function analyzeBundleSize(): BundleMetrics {
  * Identify large dependencies
  */
 export function identifyLargeDependencies(
-  threshold: number = 100000
+  threshold: number = 100000,
 ): DependencyInfo[] {
   const metrics = analyzeBundleSize();
   return metrics.dependencies.filter((dep) => dep.size > threshold);
@@ -85,27 +85,23 @@ export function identifyLargeDependencies(
 /**
  * Calculate bundle size reduction potential
  */
-export function calculateOptimizationPotential(
-  metrics: BundleMetrics
-): {
+export function calculateOptimizationPotential(metrics: BundleMetrics): {
   potentialReduction: number;
   percentage: number;
   recommendations: string[];
 } {
-  const largeModules = metrics.largestModules.filter(
-    (m) => m.percentage > 5
-  );
+  const largeModules = metrics.largestModules.filter((m) => m.percentage > 5);
 
   const potentialReduction = largeModules.reduce(
     (sum, m) => sum + m.size * 0.2,
-    0
+    0,
   );
 
   const recommendations: string[] = [];
 
   if (metrics.largestModules[0]?.percentage > 10) {
     recommendations.push(
-      `Consider code-splitting ${metrics.largestModules[0].name}`
+      `Consider code-splitting ${metrics.largestModules[0].name}`,
     );
   }
 
@@ -129,7 +125,7 @@ export function calculateOptimizationPotential(
  */
 export async function reportBundleMetrics(
   endpoint: string,
-  metrics: BundleMetrics
+  metrics: BundleMetrics,
 ): Promise<void> {
   if (typeof window === "undefined") return;
 
@@ -149,7 +145,8 @@ export async function reportBundleMetrics(
  * Get script execution time
  */
 export function getScriptExecutionTime(): Map<string, number> {
-  if (typeof window === "undefined" || !performance?.getEntriesByType) return new Map();
+  if (typeof window === "undefined" || !performance?.getEntriesByType)
+    return new Map();
 
   const measures = performance.getEntriesByType("measure");
   const executionTimes = new Map<string, number>();
@@ -164,9 +161,7 @@ export function getScriptExecutionTime(): Map<string, number> {
 /**
  * Detect unused dependencies
  */
-export function detectUnusedDependencies(
-  usedModules: Set<string>
-): string[] {
+export function detectUnusedDependencies(usedModules: Set<string>): string[] {
   const metrics = analyzeBundleSize();
   return metrics.dependencies
     .filter((dep) => !usedModules.has(dep.name))

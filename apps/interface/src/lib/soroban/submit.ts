@@ -49,7 +49,6 @@ export async function simulateTx(unsignedXdr: string): Promise<SimulateResult> {
 
   return { minFee, minFeeXlm, preparedXdr: prepared.toXDR() };
 }
-export const simulateTransaction = simulateTx;
 
 /** Extract a readable message from a Soroban diagnostic error string. */
 function parseSimulationError(raw: string): string {
@@ -69,4 +68,3 @@ export async function submitSignedTx(signedXdr: string): Promise<string> {
   const result = await server.submitTransaction(tx);
   return result.hash;
 }
-export const submitSignedTransaction = submitSignedTx;

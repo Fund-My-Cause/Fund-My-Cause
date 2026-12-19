@@ -19,24 +19,12 @@ import {
   validateFeeBps as sharedValidateFeeBps,
   validateContractId as sharedValidateContractId,
   validateVideoUrl as sharedValidateVideoUrl,
-  validateMaxContribution as sharedValidateMaxContribution,
 } from "@fund-my-cause/types";
-import { z } from "zod";
-import {
-  optionalXlmCapSchema,
-  firstSchemaError,
-} from "@/lib/validationSchemas";
+
 import { sanitizeText } from "@/lib/sanitize";
 
 // Re-export shared constants for callers that import them from this module.
-export {
-  CAMPAIGN_TITLE_MAX_LENGTH,
-  CAMPAIGN_DESCRIPTION_MAX_LENGTH,
-  CAMPAIGN_DEADLINE_MIN_HOURS,
-  CAMPAIGN_DEADLINE_MAX_YEARS,
-  DONATION_MIN_XLM,
-  XLM_TO_STROOPS,
-} from "@fund-my-cause/types";
+export {} from "@fund-my-cause/types";
 
 // ---------------------------------------------------------------------------
 // Interface-specific helpers (not shared)
@@ -72,12 +60,6 @@ export function validateVideoUrl(videoUrl: string): string | null {
  * Use case: prevents whale dominance by capping any single contributor's total pledge.
  * @returns Error message if invalid, null if valid
  */
-export function validateMaxContribution(
-  maxContribution: string,
-  minContribution: string,
-): string | null {
-  return sharedValidateMaxContribution(maxContribution, minContribution);
-}
 
 /**
  * Sanitize title by stripping HTML tags (including script/style contents) and trimming.
@@ -162,133 +144,16 @@ export function validateFeeBps(feeBps: string): string | null {
  */
 
 /** Step 1: basic campaign details. */
-export const campaignBasicsSchema = z.object({
-  title: z
-    .string()
-    .superRefine((value, ctx) => {
-      const error = validateCampaignTitle(value);
-      if (error) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
-      }
-    }),
-  description: z
-    .string()
-    .superRefine((value, ctx) => {
-      const error = validateCampaignDescription(value);
-      if (error) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
-      }
-    }),
-});
 
 /** Step 2: funding parameters. */
-export const campaignFundingSchema = z
-  .object({
-    goal: z
-      .string()
-      .superRefine((value, ctx) => {
-        const error = validateCampaignGoal(value);
-        if (error) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
-        }
-      }),
-    deadline: z
-      .string()
-      .superRefine((value, ctx) => {
-        const error = validateCampaignDeadline(value);
-        if (error) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
-        }
-      }),
-    minContribution: z.string(),
-    maxContribution: z.string().optional().default(""),
-    feeBps: z
-      .string()
-      .superRefine((value, ctx) => {
-        const error = sharedValidateFeeBps(value);
-        if (error) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
-        }
-      }),
-  })
-  .superRefine((value, ctx) => {
-    const minError = sharedValidateMinContribution(
-      value.minContribution,
-      value.goal,
-    );
-    if (minError) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["minContribution"],
-        message: minError,
-      });
-    }
-
-    const maxError = validateMaxContribution(
-      value.maxContribution ?? "",
-      value.minContribution,
-    );
-    if (maxError) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["maxContribution"],
-        message: maxError,
-      });
-    }
-  });
 
 /** Step 3: media (optional video URL). */
-export const campaignMediaSchema = z.object({
-  videoUrl: z
-    .string()
-    .optional()
-    .default("")
-    .superRefine((value, ctx) => {
-      const error = validateVideoUrl(value ?? "");
-      if (error) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
-      }
-    }),
-});
 
 /** Step 4: review step — no additional fields, just a confirmation gate. */
-export const campaignReviewSchema = z.object({
-  confirmed: z.literal(true, {
-    errorMap: () => ({
-      message: "Please confirm the campaign details before submitting.",
-    }),
-  }),
-});
 
 /** Combined schema for the full campaign creation payload. */
-export const campaignCreationSchema = campaignBasicsSchema
-  .merge(campaignFundingSchema.innerType())
-  .merge(campaignMediaSchema);
-
-export type CampaignBasicsValues = z.infer<typeof campaignBasicsSchema>;
-export type CampaignFundingValues = z.infer<typeof campaignFundingSchema>;
-export type CampaignMediaValues = z.infer<typeof campaignMediaSchema>;
-export type CampaignReviewValues = z.infer<typeof campaignReviewSchema>;
-export type CampaignCreationValues = z.infer<typeof campaignCreationSchema>;
 
 /**
  * Validate a single step's values against its schema.
  * @returns A map of field name -> error message (empty when valid).
  */
-export function validateCampaignStep<T extends z.ZodTypeAny>(
-  schema: T,
-  values: unknown,
-): Record<string, string> {
-  const result = schema.safeParse(values);
-  if (result.success) {
-    return {};
-  }
-  const errors: Record<string, string> = {};
-  for (const issue of result.error.issues) {
-    const key = issue.path.length > 0 ? issue.path.join(".") : "_form";
-    if (!errors[key]) {
-      errors[key] = issue.message;
-    }
-  }
-  return errors;
-}

@@ -12,12 +12,7 @@
 
 // ── Notifications ─────────────────────────────────────────────────────────────
 
-export {
-  useNotificationStore,
-  type Notification,
-  type NotificationType,
-  type NotificationStoreState,
-} from "./useNotificationStore";
+export { type NotificationStoreState } from "./useNotificationStore";
 
 import type { NotificationStoreState } from "./useNotificationStore";
 
@@ -33,11 +28,7 @@ export const selectHasUnread = (s: NotificationStoreState) => s.unreadCount > 0;
 
 // ── Modals ────────────────────────────────────────────────────────────────────
 
-export {
-  useModalStore,
-  type ModalConfig,
-  type ModalStoreState,
-} from "./useModalStore";
+export { type ModalStoreState } from "./useModalStore";
 
 import type { ModalStoreState } from "./useModalStore";
 
@@ -53,11 +44,7 @@ export const selectTopModal = (s: ModalStoreState) =>
 
 // ── Theme ─────────────────────────────────────────────────────────────────────
 
-export {
-  useThemeStore,
-  type Theme,
-  type ThemeStoreState,
-} from "./useThemeStore";
+export { type ThemeStoreState } from "./useThemeStore";
 
 import type { ThemeStoreState } from "./useThemeStore";
 

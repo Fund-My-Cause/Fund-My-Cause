@@ -5,9 +5,4 @@
  * directly) rather than duplicating the logic.  See docs/logging-conventions.md
  * for the project-wide convention.
  */
-export {
-  TRACE_ID_HEADER,
-  generateTraceId,
-  isValidTraceId,
-  resolveTraceId,
-} from "@fund-my-cause/shared-utils";
+export { TRACE_ID_HEADER } from "@fund-my-cause/shared-utils";

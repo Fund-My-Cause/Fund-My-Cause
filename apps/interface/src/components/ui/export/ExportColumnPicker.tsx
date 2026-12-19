@@ -3,7 +3,7 @@
 import React from "react";
 import { ALL_COLUMNS, type ExportColumn } from "@/lib/exportTransactions";
 
-export const COLUMN_LABELS: Record<ExportColumn, string> = {
+const COLUMN_LABELS: Record<ExportColumn, string> = {
   date: "Date",
   time: "Time (UTC)",
   txHash: "Tx Hash",

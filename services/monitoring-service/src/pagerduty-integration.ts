@@ -1,7 +1,11 @@
 import axios, { AxiosInstance } from "axios";
 import { createLogger } from "@fund-my-cause/shared-utils";
 
-import type { AlertPayload, DeliveryResult, Transport } from "./alert-transport";
+import type {
+  AlertPayload,
+  DeliveryResult,
+  Transport,
+} from "./alert-transport";
 
 const logger = createLogger("monitoring-service:pagerduty");
 
@@ -477,7 +481,10 @@ export class PagerDutyTransport implements Transport {
         service_id: this.serviceId,
         urgency: this.urgency,
         labels: Object.fromEntries(
-          Object.entries(alert.context).map(([key, value]) => [key, String(value)]),
+          Object.entries(alert.context).map(([key, value]) => [
+            key,
+            String(value),
+          ]),
         ),
       });
       return [{ channel: "pagerduty", success: true }];
@@ -493,7 +500,7 @@ export class PagerDutyTransport implements Transport {
   }
 }
 
-export function buildPagerDutyTransportFromEnv(): PagerDutyTransport | null {
+function buildPagerDutyTransportFromEnv(): PagerDutyTransport | null {
   const apiKey = process.env.PAGERDUTY_API_KEY;
   const serviceId = process.env.PAGERDUTY_SERVICE_ID;
   if (!apiKey || !serviceId) {

@@ -9,11 +9,11 @@
 
 import { Horizon, Networks, rpc as SorobanRpc } from "@stellar/stellar-sdk";
 
-export const SOROBAN_RPC_URL =
+const SOROBAN_RPC_URL =
   process.env.NEXT_PUBLIC_SOROBAN_RPC_URL ??
   "https://soroban-testnet.stellar.org";
-export const RPC_URL = SOROBAN_RPC_URL;
-export const HORIZON_URL =
+const RPC_URL = SOROBAN_RPC_URL;
+const HORIZON_URL =
   process.env.NEXT_PUBLIC_HORIZON_URL ?? "https://horizon-testnet.stellar.org";
 export const NETWORK_PASSPHRASE = Networks.TESTNET;
 
@@ -62,7 +62,3 @@ export function getRpcServer(): SorobanRpc.Server {
  * Resets the memoized clients. Intended for tests only so singleton identity
  * and configuration can be verified in isolation.
  */
-export function resetStellarClients(): void {
-  stellarClients.horizon = null;
-  stellarClients.rpc = null;
-}

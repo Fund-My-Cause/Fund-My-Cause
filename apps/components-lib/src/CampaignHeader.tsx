@@ -32,13 +32,15 @@ export function CampaignHeaderTitle({
 }: CampaignHeaderTitleProps) {
   const Heading = `h${headingLevel}` as "h2" | "h3" | "h4";
   return (
-    <Heading className={cn("text-[var(--color-text-primary,#111827)]", className)}>
+    <Heading
+      className={cn("text-[var(--color-text-primary,#111827)]", className)}
+    >
       {renderTitle ? renderTitle(title) : title}
     </Heading>
   );
 }
 
-export interface CampaignCreatorInfoProps {
+interface CampaignCreatorInfoProps {
   /** Owning organisation or creator. */
   organization?: ReactNode;
   /** Short summary rendered under the organisation line. */
@@ -56,7 +58,7 @@ export interface CampaignCreatorInfoProps {
  * Presentational only: renders nothing when both `organization` and
  * `description` are absent.
  */
-export function CampaignCreatorInfo({
+function CampaignCreatorInfo({
   organization,
   description,
   className,
@@ -100,7 +102,7 @@ export type CampaignHeaderMetaProps = CampaignCreatorInfoProps;
 /** @deprecated Use `CampaignCreatorInfo` instead. */
 export const CampaignHeaderMeta = CampaignCreatorInfo;
 
-export interface CampaignStatusBadgeProps {
+interface CampaignStatusBadgeProps {
   /** Status label, e.g. "Active" or "Ended". */
   status: ReactNode;
   /** Optional tone used to colour the badge. */
@@ -112,7 +114,8 @@ const STATUS_BADGE_TONES: Record<
   NonNullable<CampaignStatusBadgeProps["tone"]>,
   string
 > = {
-  neutral: "bg-[var(--color-surface-elevated,#e5e7eb)] text-[var(--color-text,#111827)]",
+  neutral:
+    "bg-[var(--color-surface-elevated,#e5e7eb)] text-[var(--color-text,#111827)]",
   success: "bg-green-100 text-green-800",
   warning: "bg-amber-100 text-amber-800",
   danger: "bg-red-100 text-red-800",
@@ -122,7 +125,7 @@ const STATUS_BADGE_TONES: Record<
  * Small pill rendering a campaign status. Presentational only — callers pass
  * the already-formatted label.
  */
-export function CampaignStatusBadge({
+function CampaignStatusBadge({
   status,
   tone = "neutral",
   className,
@@ -274,7 +277,12 @@ export function CampaignHeader({
         {overlay}
       </div>
 
-      <div className={cn("text-[var(--color-text-primary,#111827)]", classNames?.body)}>
+      <div
+        className={cn(
+          "text-[var(--color-text-primary,#111827)]",
+          classNames?.body,
+        )}
+      >
         <CampaignHeaderTitle
           title={title}
           headingLevel={headingLevel}

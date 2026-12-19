@@ -17,7 +17,7 @@ import { ThresholdAlertRule, RateAlertRule } from "./alert-rule.js";
  * Represents a single alert rule from configuration.
  * The structure supports different rule types with type-specific settings.
  */
-export interface AlertRuleConfig {
+interface AlertRuleConfig {
   /** Unique identifier for this rule. */
   id: string;
   /** Type of rule: 'threshold' or 'rate'. */
@@ -35,7 +35,7 @@ export interface AlertRuleConfig {
 }
 
 /** Configuration for threshold-based alert rules. */
-export interface ThresholdRuleConfig {
+interface ThresholdRuleConfig {
   /** The threshold value to compare against. */
   threshold: number;
   /** Comparison direction: 'above' or 'below'. */
@@ -43,7 +43,7 @@ export interface ThresholdRuleConfig {
 }
 
 /** Configuration for rate-based alert rules. */
-export interface RateRuleConfig {
+interface RateRuleConfig {
   /** The rate threshold to compare against (per second). */
   threshold: number;
   /** Rate direction: 'increase' or 'decrease'. */

@@ -26,7 +26,7 @@ import { LazyPledgeModal as PledgeModal } from "@/lib/lazy-components";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-export interface FilterTabDef {
+interface FilterTabDef {
   label: string;
   value: FilterTab;
 }
@@ -298,9 +298,7 @@ export function CampaignsView({
                 )?.focus();
               } else if (e.key === "ArrowLeft") {
                 const prev =
-                  filterTabs[
-                    (idx - 1 + filterTabs.length) % filterTabs.length
-                  ];
+                  filterTabs[(idx - 1 + filterTabs.length) % filterTabs.length];
                 onFilterTabChange(prev.value);
                 (
                   e.currentTarget.parentElement?.children[

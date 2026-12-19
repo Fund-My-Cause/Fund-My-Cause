@@ -42,13 +42,13 @@
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 /** A Relay-style edge wrapping one node. */
-export interface PageEdge<T> {
+interface PageEdge<T> {
   node: T;
   cursor: string;
 }
 
 /** Relay-style PageInfo object. */
-export interface PageInfo {
+interface PageInfo {
   hasNextPage: boolean;
   hasPreviousPage: boolean;
   startCursor: string | null;
@@ -131,7 +131,10 @@ export function decodeCursor(cursor: string): number {
   }
 
   const offset = parseInt(decoded, 10);
-  if (!Number.isFinite(offset) || String(Math.floor(offset)) !== decoded.trim()) {
+  if (
+    !Number.isFinite(offset) ||
+    String(Math.floor(offset)) !== decoded.trim()
+  ) {
     throw new CursorDecodeError(cursor);
   }
 

@@ -15,7 +15,7 @@ function toDateParam(value: string | null): string {
 export type FilterTab = "all" | "active" | "funded" | "ended";
 export type SortOption = "recent" | "popular" | "deadline" | "progress";
 
-export interface CampaignFilters {
+interface CampaignFilters {
   filter: FilterTab;
   sort: SortOption;
   query: string;
@@ -138,13 +138,7 @@ export function useCampaignFilters(): UseCampaignFiltersReturn {
     [searchParams],
   );
   const hasAdvanced = React.useMemo(
-    () =>
-      !!(
-        activeGoalMin ||
-        activeGoalMax ||
-        activeDateFrom ||
-        activeDateTo
-      ),
+    () => !!(activeGoalMin || activeGoalMax || activeDateFrom || activeDateTo),
     [activeGoalMin, activeGoalMax, activeDateFrom, activeDateTo],
   );
 

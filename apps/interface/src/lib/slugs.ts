@@ -18,16 +18,16 @@ import { ALL_CAMPAIGNS } from "@/lib/campaigns";
  * Convert an arbitrary string into a URL-safe slug.
  * e.g. "Eco-Friendly Water Purification!" → "eco-friendly-water-purification"
  */
-export function slugify(text: string): string {
+function slugify(text: string): string {
   return text
-    .normalize("NFD")                        // decompose accented chars
-    .replace(/[\u0300-\u036f]/g, "")         // strip combining marks
+    .normalize("NFD") // decompose accented chars
+    .replace(/[\u0300-\u036f]/g, "") // strip combining marks
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "")           // keep alphanumerics, spaces, hyphens
+    .replace(/[^a-z0-9\s-]/g, "") // keep alphanumerics, spaces, hyphens
     .trim()
-    .replace(/[\s-]+/g, "-")                 // collapse spaces/hyphens
+    .replace(/[\s-]+/g, "-") // collapse spaces/hyphens
     .slice(0, 80)
-    .replace(/-+$/, "");                     // trim trailing hyphens
+    .replace(/-+$/, ""); // trim trailing hyphens
 }
 
 // ── Slug ↔ campaign ID registry ────────────────────────────────────────────
@@ -41,7 +41,7 @@ export interface SlugEntry {
  * Build a deduplicated slug registry from a list of campaigns.
  * Campaigns with duplicate base slugs receive a numeric suffix.
  */
-export function buildSlugRegistry(
+function buildSlugRegistry(
   campaigns: { id: string; title: string }[],
 ): SlugEntry[] {
   const seen = new Map<string, number>(); // base-slug → occurrence count
@@ -84,7 +84,9 @@ export function resolveCampaignSlug(slugOrId: string): string | null {
   if (bySlug) return bySlug.campaignId;
 
   // 2. Fallback: treat as raw campaign ID
-  const byId = ALL_CAMPAIGNS.find((c) => c.id === slugOrId || c.contractId === slugOrId);
+  const byId = ALL_CAMPAIGNS.find(
+    (c) => c.id === slugOrId || c.contractId === slugOrId,
+  );
   if (byId) return byId.id;
 
   return null;

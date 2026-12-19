@@ -8,15 +8,6 @@
  * served from the edge. When not set the utilities fall back to origin URLs.
  */
 
-export interface ImageOptimizationConfig {
-  src: string;
-  alt: string;
-  width?: number;
-  height?: number;
-  priority?: boolean;
-  quality?: number;
-}
-
 export interface ResponsiveImageSet {
   src: string;
   srcSet: string;
@@ -31,7 +22,7 @@ export interface ResponsiveImageSet {
  * The CDN base URL, read from NEXT_PUBLIC_IMAGE_CDN_URL at build/runtime.
  * Falls back to an empty string (same-origin) when not configured.
  */
-export const IMAGE_CDN_URL: string =
+const IMAGE_CDN_URL: string =
   typeof process !== "undefined"
     ? (process.env.NEXT_PUBLIC_IMAGE_CDN_URL ?? "")
     : "";
@@ -43,7 +34,7 @@ export const IMAGE_CDN_URL: string =
  * @param src - Original image URL (absolute or root-relative)
  * @returns CDN-prefixed URL, or original src when no CDN is configured
  */
-export function cdnUrl(src: string): string {
+function cdnUrl(src: string): string {
   if (!IMAGE_CDN_URL || src.startsWith("data:")) return src;
   // Absolute URLs for external hosts (Unsplash, IPFS) pass through as-is;
   // the CDN is only applied to same-origin paths.
@@ -58,7 +49,7 @@ export function cdnUrl(src: string): string {
  * Matches Next.js deviceSizes in next.config.ts so images are never
  * fetched at a size Next.js wouldn't generate anyway.
  */
-export const RESPONSIVE_WIDTHS: number[] = [320, 480, 640, 750, 1080, 1200, 1920];
+const RESPONSIVE_WIDTHS: number[] = [320, 480, 640, 750, 1080, 1200, 1920];
 
 /**
  * Generate responsive srcset entries for a given format.
@@ -68,7 +59,7 @@ export const RESPONSIVE_WIDTHS: number[] = [320, 480, 640, 750, 1080, 1200, 1920
  * @param format  - Image format: "webp", "avif", or "auto" (original)
  * @returns Space-joined srcset string
  */
-export function generateSrcSet(
+function generateSrcSet(
   baseSrc: string,
   widths: number[] = RESPONSIVE_WIDTHS,
   format: "webp" | "avif" | "auto" = "auto",
@@ -100,8 +91,7 @@ export function generateResponsiveImageSet(
     srcSet: generateSrcSet(baseSrc, widths, "auto"),
     webpSrcSet: generateSrcSet(baseSrc, widths, "webp"),
     avifSrcSet: generateSrcSet(baseSrc, widths, "avif"),
-    sizes:
-      "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
+    sizes: "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
   };
 }
 
@@ -120,12 +110,6 @@ export function generateWebPSrcSet(
  * Generate AVIF srcset. AVIF typically achieves 40-50% smaller file sizes
  * than WebP at equivalent quality.
  */
-export function generateAvifSrcSet(
-  baseSrc: string,
-  widths: number[] = RESPONSIVE_WIDTHS,
-): string {
-  return generateSrcSet(baseSrc, widths, "avif");
-}
 
 // ── Format detection ──────────────────────────────────────────────────────────
 
@@ -139,27 +123,13 @@ export function supportsWebP(): boolean {
   canvas.width = 1;
   canvas.height = 1;
 
-  return (
-    canvas.toDataURL("image/webp").indexOf("image/webp") === 0
-  );
+  return canvas.toDataURL("image/webp").indexOf("image/webp") === 0;
 }
 
 /**
  * Check if browser supports AVIF via a small decode probe.
  * Returns a Promise because AVIF support detection is async.
  */
-export function supportsAvif(): Promise<boolean> {
-  if (typeof window === "undefined") return Promise.resolve(false);
-
-  return new Promise((resolve) => {
-    const img = new window.Image();
-    img.onload = () => resolve(img.width === 1);
-    img.onerror = () => resolve(false);
-    // 1×1 AVIF image (smallest valid AVIF)
-    img.src =
-      "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADybWV0YQAAAAAAAAAoaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAGxpYmF2aWYAAAAADnBpdG0AAAAAAAEAAAAeaWxvYwAAAABEAAABAAEAAAABAAAAFgAAACEAAAAoaWluZgAAAAAAAQAAABppbmZlAgAAAAABAABhdjAxQ29sb3IAAAAAamlwcnAAAABLaXBjbwAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAAAxhdjFDAQAEAAIABgAAAAAXaXBtYQAAAAAAAAABAAEEAQKDBAAAACFtZGF0EgAKBzgAABGGAAAQiAEQmAAAAAAAAAA=";
-  });
-}
 
 // ── Optimized URL generation ──────────────────────────────────────────────────
 
@@ -203,7 +173,8 @@ export function preloadImage(
   link.rel = "preload";
   link.as = "image";
   link.href = cdnUrl(src);
-  if (options.imagesrcset) link.setAttribute("imagesrcset", options.imagesrcset);
+  if (options.imagesrcset)
+    link.setAttribute("imagesrcset", options.imagesrcset);
   if (options.imagesizes) link.setAttribute("imagesizes", options.imagesizes);
   document.head.appendChild(link);
 }
@@ -232,9 +203,6 @@ export function createLazyLoadObserver(
  * Common sizes descriptors for typical layout slots.
  * Import the constant that matches your usage context.
  */
-export const SIZES_FULL_WIDTH = "100vw";
-export const SIZES_HALF_WIDTH =
-  "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw";
 export const SIZES_CARD_THUMB =
   "(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw";
 export const SIZES_SMALL_THUMB = "56px";

@@ -26,7 +26,6 @@ export {
 
 // Signing
 export { classifySignError } from "./wallet/wallet.signing";
-export type { SignErrorKind } from "./wallet/wallet.signing";
 export type { WalletType } from "@fund-my-cause/sdk/wallet";
 
 // Network

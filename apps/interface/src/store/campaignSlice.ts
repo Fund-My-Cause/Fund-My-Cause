@@ -16,7 +16,7 @@ import { create } from "zustand";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-export interface OptimisticDelta {
+interface OptimisticDelta {
   /** Contribution delta in stroops (1 XLM = 10_000_000 stroops). */
   raisedDelta: bigint;
   /** Change in contributor head-count. */

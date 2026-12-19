@@ -12,10 +12,7 @@
 
 import { GraphQLClient } from "graphql-request";
 import { getSdk, type Sdk } from "./generated";
-import type {
-  CampaignDetailQuery,
-  CampaignDetailQueryVariables,
-} from "./generated";
+
 import type {
   CampaignData,
   CampaignInfo,
@@ -23,7 +20,7 @@ import type {
   CampaignStatus,
 } from "@fund-my-cause/types";
 
-export const GRAPHQL_URL =
+const GRAPHQL_URL =
   process.env.NEXT_PUBLIC_GRAPHQL_URL ?? "http://localhost:4000";
 
 /** GraphQL endpoint path on the API service. */
@@ -105,7 +102,7 @@ export function mapCampaignToData(c: {
   };
 }
 
-export function mapCampaignToView(c: {
+function mapCampaignToView(c: {
   contractId: string;
   title: string;
   description: string;
@@ -175,18 +172,9 @@ export interface ContributionRecord {
 
 // ── Operations ────────────────────────────────────────────────────────────────
 
-export type CampaignDetailResult = CampaignDetailQuery["campaignDetail"];
-
 /**
  * Fetches a campaign with its contributors, updates and milestones.
  */
-export async function fetchCampaignDetail(
-  id: CampaignDetailQueryVariables["id"],
-  headers?: Record<string, string>,
-): Promise<CampaignDetailResult> {
-  const data = await getGraphqlSdk(headers).CampaignDetail({ id });
-  return data.campaignDetail;
-}
 
 /**
  * Fetches campaign data normalized as CampaignData.
@@ -307,9 +295,9 @@ export async function fetchTransactionHistory(
 
 // ── Service health ────────────────────────────────────────────────────────────
 
-export type HealthStatus = "healthy" | "degraded" | "unhealthy";
+type HealthStatus = "healthy" | "degraded" | "unhealthy";
 export const HEALTH_COMPONENTS = ["api", "cache", "rpc"] as const;
-export type HealthComponent = (typeof HEALTH_COMPONENTS)[number];
+type HealthComponent = (typeof HEALTH_COMPONENTS)[number];
 
 export interface ComponentHealth {
   status: HealthStatus;
@@ -336,13 +324,4 @@ export async function fetchApiStatus(): Promise<ApiStatus | null> {
   }
 }
 
-export type {
-  CampaignDetailQuery,
-  CampaignDetailQueryVariables,
-  CampaignQuery,
-  CampaignQueryVariables,
-  CampaignsQuery,
-  CampaignsQueryVariables,
-  ContributionsQuery,
-  ContributionsQueryVariables,
-} from "./generated";
+export type {} from "./generated";

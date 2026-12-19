@@ -10,4 +10,3 @@
  */
 
 export { UpdateFeed as UpdatesFeed } from "@/components/ui/UpdateFeed";
-export type { UpdateFeedProps as UpdatesFeedProps } from "@/components/ui/UpdateFeed";

@@ -14,12 +14,7 @@ import { CampaignPreviewModal } from "@/components/ui/CampaignPreviewModal";
 import { BackButton } from "@/components/ui/BackButton";
 import { saveCampaignMeta } from "@/lib/categories";
 import { useWizardState } from "./wizard/useWizardState";
-import {
-  STEPS,
-  STEP,
-  LAST_FORM_STEP,
-  type TxStatus,
-} from "./wizard/types";
+import { STEPS, STEP, LAST_FORM_STEP, type TxStatus } from "./wizard/types";
 import { BasicInfoStep } from "./wizard/steps/BasicInfoStep";
 import { MediaStep } from "./wizard/steps/MediaStep";
 import { FaqTeamStep } from "./wizard/steps/FaqTeamStep";
@@ -28,8 +23,7 @@ import { ReviewStep } from "./wizard/steps/ReviewStep";
 import { WizardProgressHeader } from "./wizard/WizardProgressHeader";
 import { ResumeDraftBanner } from "./wizard/ResumeDraftBanner";
 
-export { INITIAL, STEPS, PREVIEW_STEP } from "./wizard/types";
-export type { CampaignFormData } from "./wizard/types";
+export { INITIAL } from "./wizard/types";
 export { validateStep, validateAllSteps } from "./wizard/validators";
 
 const STROOPS_PER_XLM = 10_000_000;

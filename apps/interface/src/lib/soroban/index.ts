@@ -8,16 +8,7 @@
  */
 
 // Re-export types for backward compatibility
-export type {
-  CampaignStatus,
-  CampaignInfo,
-  CampaignStats,
-  CampaignData,
-  InitializeParams,
-  PlatformConfig,
-  StatusVariant,
-  ContributionRecord,
-} from "@/types/soroban";
+export type {} from "@/types/soroban";
 
 export { getStaticCampaignIds } from "./client";
 export * from "./tx-builders";

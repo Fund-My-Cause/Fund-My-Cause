@@ -84,7 +84,6 @@ Node scripts (`*.js`, `*.ts`) run with Node 20+ via `node` or `npx ts-node`.
 | `audit-null-undefined.sh` | Audit TypeScript packages for unchecked null/undefined. |
 | `audit-terraform.sh` | Audit Terraform modules for unused variables. |
 | `audit-unwrap.sh` | Audit Rust contracts for unsafe `.unwrap()` / `.expect()` / `panic!`. |
-| `check-dead-exports.js` | Detect exported symbols in `apps/interface/src/lib/webhooks` that are never imported (Issue #819). |
 | `check-env-parity.js` | Validate that every required env variable in the schema is present in `.env.example` (Issue #715). |
 | `cleanup-terraform.sh` | Remove unused Terraform variables and modules. |
 

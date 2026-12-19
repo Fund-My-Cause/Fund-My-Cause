@@ -15,7 +15,7 @@ export interface LivenessResult {
   timestamp: string;
 }
 
-export type DependencyStatus = "ok" | "unreachable";
+type DependencyStatus = "ok" | "unreachable";
 
 export interface ReadinessResult {
   status: "ok" | "degraded";
@@ -27,7 +27,7 @@ const DEFAULT_TIMEOUT_MS = 2000;
 
 async function withTimeout(
   promise: Promise<boolean>,
-  timeoutMs: number
+  timeoutMs: number,
 ): Promise<boolean> {
   let timer: ReturnType<typeof setTimeout>;
   const timeout = new Promise<boolean>((resolve) => {
@@ -50,7 +50,7 @@ export function getLiveness(startedAt: number = Date.now()): LivenessResult {
 }
 
 export async function getReadiness(
-  dependencies: DependencyCheck[]
+  dependencies: DependencyCheck[],
 ): Promise<ReadinessResult> {
   const results = await Promise.all(
     dependencies.map(async (dep) => {
@@ -58,13 +58,13 @@ export async function getReadiness(
       try {
         ok = await withTimeout(
           dep.check(),
-          dep.timeoutMs ?? DEFAULT_TIMEOUT_MS
+          dep.timeoutMs ?? DEFAULT_TIMEOUT_MS,
         );
       } catch {
         ok = false;
       }
       return [dep.name, ok ? "ok" : "unreachable"] as const;
-    })
+    }),
   );
 
   const checks = Object.fromEntries(results) as Record<

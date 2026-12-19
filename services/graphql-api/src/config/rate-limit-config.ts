@@ -18,7 +18,9 @@ function parseIntEnv(name: string, fallback: number): number {
   if (raw === undefined || raw === "") return fallback;
   const parsed = Number.parseInt(raw, 10);
   if (Number.isNaN(parsed) || parsed < 0) {
-    throw new Error(`Invalid value for ${name}: expected a non-negative integer, got "${raw}"`);
+    throw new Error(
+      `Invalid value for ${name}: expected a non-negative integer, got "${raw}"`,
+    );
   }
   return parsed;
 }
@@ -28,10 +30,14 @@ function parseBoolEnv(name: string, fallback: boolean): boolean {
   if (raw === undefined || raw === "") return fallback;
   if (raw === "true" || raw === "1") return true;
   if (raw === "false" || raw === "0") return false;
-  throw new Error(`Invalid value for ${name}: expected "true"/"false", got "${raw}"`);
+  throw new Error(
+    `Invalid value for ${name}: expected "true"/"false", got "${raw}"`,
+  );
 }
 
-export function loadRateLimitConfig(env: NodeJS.ProcessEnv = process.env): RateLimitConfig {
+function loadRateLimitConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): RateLimitConfig {
   const config: RateLimitConfig = {
     enabled: parseBoolEnv("RATE_LIMIT_ENABLED", true),
     windowMs: parseIntEnv("RATE_LIMIT_WINDOW_MS", 60_000),
@@ -44,10 +50,14 @@ export function loadRateLimitConfig(env: NodeJS.ProcessEnv = process.env): RateL
     throw new Error("RATE_LIMIT_WINDOW_MS must be greater than 0");
   }
   if (config.enabled && config.maxRequestsPerIp <= 0) {
-    throw new Error("RATE_LIMIT_MAX_PER_IP must be greater than 0 when rate limiting is enabled");
+    throw new Error(
+      "RATE_LIMIT_MAX_PER_IP must be greater than 0 when rate limiting is enabled",
+    );
   }
   if (config.enabled && config.maxRequestsPerApiKey <= 0) {
-    throw new Error("RATE_LIMIT_MAX_PER_API_KEY must be greater than 0 when rate limiting is enabled");
+    throw new Error(
+      "RATE_LIMIT_MAX_PER_API_KEY must be greater than 0 when rate limiting is enabled",
+    );
   }
 
   return config;

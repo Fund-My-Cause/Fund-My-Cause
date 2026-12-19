@@ -7,18 +7,18 @@ import DataLoader from "dataloader";
  * GraphQL request via createLoaders) so caching never leaks across users.
  */
 
-export interface UserRecord {
+interface UserRecord {
   id: string;
   address: string;
   displayName?: string;
 }
 
-export interface CampaignRecord {
+interface CampaignRecord {
   id: string;
   ownerId: string;
 }
 
-export interface ContributionRecord {
+interface ContributionRecord {
   id: string;
   campaignId: string;
   userId: string;
@@ -27,15 +27,24 @@ export interface ContributionRecord {
 export interface DataSources {
   getUsersByIds(ids: readonly string[]): Promise<UserRecord[]>;
   getCampaignsByIds(ids: readonly string[]): Promise<CampaignRecord[]>;
-  getContributionsByCampaignIds(ids: readonly string[]): Promise<ContributionRecord[]>;
+  getContributionsByCampaignIds(
+    ids: readonly string[],
+  ): Promise<ContributionRecord[]>;
 }
 
-function indexById<T extends { id: string }>(records: T[], ids: readonly string[]): (T | null)[] {
+function indexById<T extends { id: string }>(
+  records: T[],
+  ids: readonly string[],
+): (T | null)[] {
   const byId = new Map(records.map((record) => [record.id, record]));
   return ids.map((id) => byId.get(id) ?? null);
 }
 
-function groupByKey<T>(records: T[], keys: readonly string[], keyOf: (r: T) => string): T[][] {
+function groupByKey<T>(
+  records: T[],
+  keys: readonly string[],
+  keyOf: (r: T) => string,
+): T[][] {
   const grouped = new Map<string, T[]>();
   for (const record of records) {
     const key = keyOf(record);
@@ -69,7 +78,8 @@ export function createLoaders(dataSources: DataSources): RequestLoaders {
       return indexById(campaigns, ids);
     }),
     contributionsByCampaignId: new DataLoader(async (campaignIds) => {
-      const contributions = await dataSources.getContributionsByCampaignIds(campaignIds);
+      const contributions =
+        await dataSources.getContributionsByCampaignIds(campaignIds);
       return groupByKey(contributions, campaignIds, (c) => c.campaignId);
     }),
   };

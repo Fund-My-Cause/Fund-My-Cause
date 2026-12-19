@@ -81,13 +81,3 @@ export const CAMPAIGN_TEMPLATES: CampaignTemplate[] = [
     },
   },
 ];
-
-export function getTemplateById(id: string): CampaignTemplate | undefined {
-  return CAMPAIGN_TEMPLATES.find((t) => t.id === id);
-}
-
-export function getTemplatesByCategory(
-  category: CampaignTemplate["category"],
-): CampaignTemplate[] {
-  return CAMPAIGN_TEMPLATES.filter((t) => t.category === category);
-}
