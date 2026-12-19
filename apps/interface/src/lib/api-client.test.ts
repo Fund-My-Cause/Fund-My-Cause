@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { apiClient, ApiError } from "./api-client";
-import { server } from "@/mocks/server";
+import { server } from "@/__mocks__/msw/server";
 
 describe("apiClient", () => {
   const preferencesUrl = "http://localhost/api/preferences";
@@ -59,9 +59,7 @@ describe("apiClient", () => {
     });
 
     it("handles network errors", async () => {
-      server.use(
-        http.get(preferencesUrl, () => HttpResponse.error()),
-      );
+      server.use(http.get(preferencesUrl, () => HttpResponse.error()));
 
       await expect(apiClient.get(preferencesUrl)).rejects.toMatchObject({
         status: 0,
