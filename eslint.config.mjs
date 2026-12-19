@@ -2,17 +2,13 @@ import js from "@eslint/js";
 import tsPlugin from "@typescript-eslint/eslint-plugin";
 import tsParser from "@typescript-eslint/parser";
 import reactHooks from "eslint-plugin-react-hooks";
+import nextPlugin from "@next/eslint-plugin-next";
+import jsxA11y from "eslint-plugin-jsx-a11y";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const pascalCaseComponentFiles = require("./eslint-rules/pascal-case-component-files.js");
 const noMixedNullUndefined = require("./eslint-rules/no-mixed-null-undefined.js");
-
-const dummyPlugin = (ruleNames) => ({
-  rules: Object.fromEntries(
-    ruleNames.map((name) => [name, { create: () => ({}) }]),
-  ),
-});
 
 export default [
   {
@@ -46,8 +42,8 @@ export default [
   {
     files: ["apps/interface/**/*.{ts,tsx}"],
     plugins: {
-      "@next/next": dummyPlugin(["no-img-element", "no-html-link-for-pages"]),
-      "jsx-a11y": dummyPlugin(["media-has-caption"]),
+      "@next/next": nextPlugin,
+      "jsx-a11y": jsxA11y,
       "local-rules": {
         rules: {
           "pascal-case-component-files": pascalCaseComponentFiles,
@@ -67,6 +63,9 @@ export default [
       "@typescript-eslint/no-explicit-any": "error",
       "react-hooks/exhaustive-deps": "off",
       "local-rules/pascal-case-component-files": "error",
+      "@next/next/no-img-element": "error",
+      "@next/next/no-html-link-for-pages": "error",
+      "jsx-a11y/media-has-caption": "error",
       "no-restricted-imports": [
         "error",
         {
