@@ -7,7 +7,7 @@ with descriptive error messages for missing or invalid settings.
 import os
 from typing import Any, Callable, Dict, List, Optional, Union
 
-from backend.shared.structured_logger import get_logger
+from structured_logger import get_logger
 
 logger = get_logger(__name__)
 

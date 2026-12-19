@@ -36,3 +36,6 @@ contracts/registry/test_snapshots/
 # Python caches from local test runs (#1467)
 __pycache__/
 .pytest_cache/
+
+# Python coverage data written by pytest-cov
+.coverage

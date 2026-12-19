@@ -1,0 +1,16 @@
+[run]
+branch = True
+source =
+    fraud_detection
+    recommendations
+    shared
+omit =
+    */test_*.py
+    */tests_*.py
+    */conftest.py
+    */__pycache__/*
+
+[report]
+show_missing = True
+skip_covered = False
+precision = 2
