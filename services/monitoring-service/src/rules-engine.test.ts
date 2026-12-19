@@ -2,12 +2,11 @@
  * Tests for the rules engine (Issue #1131)
  */
 
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect } from "@jest/globals";
 import {
   loadAlertRules,
   loadRulesFromEnvironment,
   type AlertRulesConfig,
-  type ValidationError,
 } from "./rules-engine.js";
 
 describe("Rules Engine (Issue #1131)", () => {
@@ -453,7 +452,7 @@ describe("Rules Engine (Issue #1131)", () => {
         metric: "error_count",
         value: 100,
         threshold: 5,
-        previousValue: 50,
+        previousValue: 40,
         windowSeconds: 10,
       });
 
