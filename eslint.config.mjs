@@ -127,6 +127,14 @@ export default [
     },
   },
   {
+    // Non-React code: `use` (Playwright fixtures) and `useServer` (graphql-ws)
+    // are not React hooks, so the rules-of-hooks heuristic does not apply.
+    files: ["services/**/*.{ts,tsx}", "e2e/**/*.{ts,tsx}"],
+    rules: {
+      "react-hooks/rules-of-hooks": "off",
+    },
+  },
+  {
     files: ["apps/interface/src/lib/graphql/generated.ts"],
     rules: {
       "@typescript-eslint/no-explicit-any": "off",

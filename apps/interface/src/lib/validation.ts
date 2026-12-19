@@ -22,10 +22,6 @@ import {
   validateMaxContribution as sharedValidateMaxContribution,
 } from "@fund-my-cause/types";
 import { z } from "zod";
-import {
-  optionalXlmCapSchema,
-  firstSchemaError,
-} from "@/lib/validationSchemas";
 import { sanitizeText } from "@/lib/sanitize";
 
 // Re-export shared constants for callers that import them from this module.
@@ -163,53 +159,43 @@ export function validateFeeBps(feeBps: string): string | null {
 
 /** Step 1: basic campaign details. */
 export const campaignBasicsSchema = z.object({
-  title: z
-    .string()
-    .superRefine((value, ctx) => {
-      const error = validateCampaignTitle(value);
-      if (error) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
-      }
-    }),
-  description: z
-    .string()
-    .superRefine((value, ctx) => {
-      const error = validateCampaignDescription(value);
-      if (error) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
-      }
-    }),
+  title: z.string().superRefine((value, ctx) => {
+    const error = validateCampaignTitle(value);
+    if (error) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
+    }
+  }),
+  description: z.string().superRefine((value, ctx) => {
+    const error = validateCampaignDescription(value);
+    if (error) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
+    }
+  }),
 });
 
 /** Step 2: funding parameters. */
 export const campaignFundingSchema = z
   .object({
-    goal: z
-      .string()
-      .superRefine((value, ctx) => {
-        const error = validateCampaignGoal(value);
-        if (error) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
-        }
-      }),
-    deadline: z
-      .string()
-      .superRefine((value, ctx) => {
-        const error = validateCampaignDeadline(value);
-        if (error) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
-        }
-      }),
+    goal: z.string().superRefine((value, ctx) => {
+      const error = validateCampaignGoal(value);
+      if (error) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
+      }
+    }),
+    deadline: z.string().superRefine((value, ctx) => {
+      const error = validateCampaignDeadline(value);
+      if (error) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
+      }
+    }),
     minContribution: z.string(),
     maxContribution: z.string().optional().default(""),
-    feeBps: z
-      .string()
-      .superRefine((value, ctx) => {
-        const error = sharedValidateFeeBps(value);
-        if (error) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
-        }
-      }),
+    feeBps: z.string().superRefine((value, ctx) => {
+      const error = sharedValidateFeeBps(value);
+      if (error) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
+      }
+    }),
   })
   .superRefine((value, ctx) => {
     const minError = sharedValidateMinContribution(

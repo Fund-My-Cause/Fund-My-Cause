@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "npm run dev --workspace=apps/interface",
     "build": "npm run build --workspace=packages/shared-utils && npm run build --workspace=apps/interface",
-    "lint": "eslint apps/interface/src apps/components-lib/src packages/types/src",
+    "lint": "eslint apps/interface/src apps/components-lib/src packages sdks services e2e",
     "lint:dead-code": "npx --yes ts-prune@0.10.3 -p apps/interface/tsconfig.json",
     "lint:imports": "node scripts/check-import-aliases.mjs",
     "lint:all": "npm run lint && npm run lint:imports && npm run lint:dead-code",

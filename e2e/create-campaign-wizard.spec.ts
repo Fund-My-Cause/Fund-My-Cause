@@ -19,15 +19,6 @@ import AxeBuilder from "@axe-core/playwright";
  * - Runs @axe-core/playwright on each step
  * - Fails on critical violations
  * - Warns on warnings/minor violations
-import { test, expect, type Page } from "./fixtures/wallet";
-import AxeBuilder from "@axe-core/playwright";
-import { activeCampaign } from "../fixtures/campaign";
-
-/**
- * End-to-end smoke test for the create-campaign wizard (issue #1476).
- *
- * Walks every wizard step with fixture data and runs an axe scan on each
- * step, failing only on critical violations.
  */
 
 const MOCK_PNG_BASE64 =
@@ -63,9 +54,14 @@ async function expectNoCriticalA11yViolations(page: Page, step: string) {
     ).toEqual([]);
 
     // Log warnings for visibility
-    const warnings = results.violations.filter((v) => v.impact === "minor" || v.impact === "moderate");
+    const warnings = results.violations.filter(
+      (v) => v.impact === "minor" || v.impact === "moderate",
+    );
     if (warnings.length > 0) {
-      console.warn(`[${step}] Axe warnings found:`, warnings.map((v) => v.id));
+      console.warn(
+        `[${step}] Axe warnings found:`,
+        warnings.map((v) => v.id),
+      );
     }
   } catch (error) {
     console.error(`Failed to run axe on step "${step}":`, error);
@@ -76,20 +72,6 @@ async function expectNoCriticalA11yViolations(page: Page, step: string) {
 test.describe("Create campaign wizard E2E smoke test", () => {
   test.beforeEach(async ({ page }) => {
     // Mock IPFS upload endpoint
-async function expectNoCriticalA11yViolations(page: Page, step: string) {
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-    .analyze();
-
-  const critical = results.violations.filter((v) => v.impact === "critical");
-  expect(
-    critical.map((v) => `${v.id}: ${v.help}`),
-    `critical axe violations on step "${step}"`,
-  ).toEqual([]);
-}
-
-test.describe("Create campaign wizard smoke test", () => {
-  test.beforeEach(async ({ page }) => {
     await page.route(
       "https://api.pinata.cloud/pinning/pinFileToIPFS",
       (route) =>
@@ -101,13 +83,10 @@ test.describe("Create campaign wizard smoke test", () => {
     );
 
     // Mock RPC calls if needed
-    await page.route(
-      "**/soroban-rpc/**",
-      (route) => {
-        // Allow real requests or mock specific scenarios
-        route.continue();
-      },
-    );
+    await page.route("**/soroban-rpc/**", (route) => {
+      // Allow real requests or mock specific scenarios
+      route.continue();
+    });
   });
 
   test("should complete wizard from start to finish with valid data", async ({
@@ -125,10 +104,16 @@ test.describe("Create campaign wizard smoke test", () => {
     ).toBeVisible();
 
     // Fill basic campaign information
-    await page.getByLabel(/Contract ID|Smart Contract/i).fill(TEST_CAMPAIGN.contractId);
-    await page.getByLabel(/Token Address|Token Contract/i).fill(TEST_CAMPAIGN.contractId);
+    await page
+      .getByLabel(/Contract ID|Smart Contract/i)
+      .fill(TEST_CAMPAIGN.contractId);
+    await page
+      .getByLabel(/Token Address|Token Contract/i)
+      .fill(TEST_CAMPAIGN.contractId);
     await page.getByLabel(/Title|Campaign Title/i).fill(TEST_CAMPAIGN.title);
-    await page.getByLabel(/Description|Campaign Description/i).fill(TEST_CAMPAIGN.description);
+    await page
+      .getByLabel(/Description|Campaign Description/i)
+      .fill(TEST_CAMPAIGN.description);
     await page.getByLabel(/Goal.*XLM|Funding Goal/i).fill("1000");
     await page.getByLabel(/Min Contribution.*XLM|Minimum Amount/i).fill("10");
 
@@ -140,7 +125,9 @@ test.describe("Create campaign wizard smoke test", () => {
       .fill(deadline.toISOString().split("T")[0]);
 
     // Verify form is valid and run accessibility check
-    await expect(page.getByRole("button", { name: /Next|Continue/i })).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: /Next|Continue/i }),
+    ).toBeEnabled();
     await expectNoCriticalA11yViolations(page, "Step 1: Basic Info");
 
     // Navigate to next step
@@ -164,7 +151,9 @@ test.describe("Create campaign wizard smoke test", () => {
 
     // Wait for image upload and confirm crop if needed
     await page.waitForLoadState("networkidle");
-    const cropButton = page.getByRole("button", { name: /Confirm Crop|Apply|Save Image/i });
+    const cropButton = page.getByRole("button", {
+      name: /Confirm Crop|Apply|Save Image/i,
+    });
     if (await cropButton.isVisible({ timeout: 5000 }).catch(() => false)) {
       await cropButton.click();
     }
@@ -176,7 +165,9 @@ test.describe("Create campaign wizard smoke test", () => {
     }
 
     // Verify and check accessibility
-    await expect(page.getByRole("button", { name: /Next|Continue/i })).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: /Next|Continue/i }),
+    ).toBeEnabled();
     await expectNoCriticalA11yViolations(page, "Step 2: Media");
 
     await page.getByRole("button", { name: /Next|Continue/i }).click();
@@ -190,15 +181,23 @@ test.describe("Create campaign wizard smoke test", () => {
     ).toBeVisible();
 
     // Add FAQ entry if add button exists
-    const addFaqButton = page.getByRole("button", { name: /Add FAQ|Add Question|Add Entry/i });
+    const addFaqButton = page.getByRole("button", {
+      name: /Add FAQ|Add Question|Add Entry/i,
+    });
     if (await addFaqButton.isVisible({ timeout: 5000 }).catch(() => false)) {
       await addFaqButton.click();
-      await page.getByLabel(/Question|FAQ question/i).fill("Is this campaign audited?");
-      await page.getByLabel(/Answer|FAQ answer/i).fill("Yes, we have completed a security audit.");
+      await page
+        .getByLabel(/Question|FAQ question/i)
+        .fill("Is this campaign audited?");
+      await page
+        .getByLabel(/Answer|FAQ answer/i)
+        .fill("Yes, we have completed a security audit.");
     }
 
     // Add team member if button exists
-    const addTeamButton = page.getByRole("button", { name: /Add Team|Add Member|Add Person/i });
+    const addTeamButton = page.getByRole("button", {
+      name: /Add Team|Add Member|Add Person/i,
+    });
     if (await addTeamButton.isVisible({ timeout: 5000 }).catch(() => false)) {
       await addTeamButton.click();
       await page.getByLabel(/Team Name|Member Name/i).fill("John Doe");
@@ -252,7 +251,9 @@ test.describe("Create campaign wizard smoke test", () => {
     await expectNoCriticalA11yViolations(page, "Step 5: Review & Deploy");
 
     // Verify deploy button exists and is accessible
-    const deployButton = page.getByRole("button", { name: /Deploy|Create|Launch|Submit/i });
+    const deployButton = page.getByRole("button", {
+      name: /Deploy|Create|Launch|Submit/i,
+    });
     await expect(deployButton).toBeVisible();
   });
 
@@ -282,10 +283,16 @@ test.describe("Create campaign wizard smoke test", () => {
     await page.goto("/create");
 
     // Fill and proceed to step 2
-    await page.getByLabel(/Contract ID|Smart Contract/i).fill(TEST_CAMPAIGN.contractId);
-    await page.getByLabel(/Token Address|Token Contract/i).fill(TEST_CAMPAIGN.contractId);
+    await page
+      .getByLabel(/Contract ID|Smart Contract/i)
+      .fill(TEST_CAMPAIGN.contractId);
+    await page
+      .getByLabel(/Token Address|Token Contract/i)
+      .fill(TEST_CAMPAIGN.contractId);
     await page.getByLabel(/Title|Campaign Title/i).fill(TEST_CAMPAIGN.title);
-    await page.getByLabel(/Description|Campaign Description/i).fill(TEST_CAMPAIGN.description);
+    await page
+      .getByLabel(/Description|Campaign Description/i)
+      .fill(TEST_CAMPAIGN.description);
     await page.getByLabel(/Goal.*XLM|Funding Goal/i).fill("1000");
     await page.getByLabel(/Min Contribution.*XLM|Minimum Amount/i).fill("10");
 
@@ -315,11 +322,15 @@ test.describe("Create campaign wizard smoke test", () => {
       ).toBeVisible();
 
       // Verify data is preserved
-      await expect(page.getByLabel(/Title|Campaign Title/i)).toHaveValue(TEST_CAMPAIGN.title);
+      await expect(page.getByLabel(/Title|Campaign Title/i)).toHaveValue(
+        TEST_CAMPAIGN.title,
+      );
     }
   });
 
-  test("should be fully accessible throughout wizard flow", async ({ page }) => {
+  test("should be fully accessible throughout wizard flow", async ({
+    page,
+  }) => {
     await page.goto("/create");
 
     // Test keyboard navigation
@@ -339,71 +350,5 @@ test.describe("Create campaign wizard smoke test", () => {
     if (await errorRegion.isVisible({ timeout: 2000 }).catch(() => false)) {
       expect(await errorRegion.count()).toBeGreaterThanOrEqual(0);
     }
-  });
-
-  test("completes every step and reaches the review screen", async ({
-    page,
-  }) => {
-    await page.goto("/create");
-
-    // 1. Basic Info
-    await expect(
-      page.getByRole("heading", { name: "Basic Info" }),
-    ).toBeVisible();
-    await page.getByLabel("Contract ID").fill(activeCampaign.contractId);
-    await page.getByLabel("Token Address").fill(activeCampaign.contractId);
-    await page.getByLabel("Title").fill(activeCampaign.title);
-    await page.getByLabel("Description").fill(activeCampaign.description);
-    await page.getByLabel("Goal (XLM)").fill("1000");
-    await page.getByLabel("Min Contribution (XLM)").fill("10");
-    const deadline = new Date();
-    deadline.setDate(deadline.getDate() + 1);
-    await page
-      .getByLabel("Deadline")
-      .fill(deadline.toISOString().split("T")[0]);
-    await expectNoCriticalA11yViolations(page, "Basic Info");
-    await page.getByRole("button", { name: "Next" }).click();
-
-    // 2. Media
-    await expect(page.getByRole("heading", { name: "Media" })).toBeVisible();
-    await page.locator("input[type='file']").setInputFiles({
-      name: "test.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(MOCK_PNG_BASE64, "base64"),
-    });
-    await page.getByRole("button", { name: "Confirm Crop" }).click();
-    await page
-      .getByLabel("Campaign video URL")
-      .fill("https://youtube.com/watch?v=abcdef");
-    await expectNoCriticalA11yViolations(page, "Media");
-    await page.getByRole("button", { name: "Next" }).click();
-
-    // 3. FAQ & Team
-    await expect(
-      page.getByRole("heading", { name: "FAQ & Team" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Add FAQ" }).click();
-    await page.getByLabel("FAQ question").fill("Is this audit complete?");
-    await page
-      .getByLabel("FAQ answer")
-      .fill("Yes, an independent audit was completed.");
-    await expectNoCriticalA11yViolations(page, "FAQ & Team");
-    await page.getByRole("button", { name: "Next" }).click();
-
-    // 4. Platform Config
-    await expect(
-      page.getByRole("heading", { name: "Platform Config" }),
-    ).toBeVisible();
-    await page.getByLabel("Platform Fee Address").fill(activeCampaign.creator);
-    await page.getByLabel("Fee (basis points, e.g. 250 = 2.5%)").fill("250");
-    await expectNoCriticalA11yViolations(page, "Platform Config");
-    await page.getByRole("button", { name: "Review & Deploy" }).click();
-
-    // 5. Review & Deploy
-    await expect(
-      page.getByRole("heading", { name: "Review & Deploy" }),
-    ).toBeVisible();
-    await expect(page.getByText(activeCampaign.title)).toBeVisible();
-    await expectNoCriticalA11yViolations(page, "Review & Deploy");
   });
 });
