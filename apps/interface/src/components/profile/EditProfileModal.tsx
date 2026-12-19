@@ -159,6 +159,7 @@ export function EditProfileModal({
           <p className="text-sm text-gray-400">Avatar</p>
           <div className="flex items-center gap-4">
             {avatarUri ? (
+              // eslint-disable-next-line @next/next/no-img-element -- avatar URLs may be arbitrary or IPFS gateway hosts
               <img
                 src={
                   avatarUri.startsWith("ipfs://")

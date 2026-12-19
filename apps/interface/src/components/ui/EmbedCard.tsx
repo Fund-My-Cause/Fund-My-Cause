@@ -141,6 +141,7 @@ export function EmbedCard({
     >
       {/* Hero image */}
       {!hideImage && (
+        // eslint-disable-next-line @next/next/no-img-element -- hero image URL is user-supplied and unbounded
         <img
           src={heroSrc}
           alt=""
