@@ -3,7 +3,7 @@
   "compilerOptions": {
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ES2020", "DOM"],
+    "lib": ["ES2020", "ES2021.Intl", "DOM"],
     "noImplicitAny": true,
     "strictNullChecks": true,
     "strictFunctionTypes": true,
@@ -12,11 +12,11 @@
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
     "declarationMap": true,
     "sourceMap": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "rootDir": "src",
     "noEmit": true
   },
   "include": ["src"]

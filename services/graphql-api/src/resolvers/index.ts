@@ -14,11 +14,11 @@ import { userResolvers } from "./user.js";
 import { statsResolvers } from "./stats.js";
 import { subscriptionResolvers } from "./subscription.js";
 
-function mergeQuery<T extends Record<string, any>>(...objs: T[]): T {
+function mergeQuery<T extends object>(...objs: T[]): T {
   return Object.assign({}, ...objs);
 }
 
-export const resolvers: IResolvers<any, Context> = {
+export const resolvers: IResolvers<unknown, Context> = {
   CampaignStatus: CAMPAIGN_STATUS_ENUM_MAP,
   BigInt: BigIntScalar,
 

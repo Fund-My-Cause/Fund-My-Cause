@@ -16,6 +16,27 @@ Validates commit messages follow conventional commits format:
 - Format: `type(scope): subject`
 - Example: `feat(wallet): add freighter integration`
 
+### Secret scanning (gitleaks)
+The pre-commit hook runs `gitleaks protect --staged` using `.gitleaks.toml`. CI runs
+`gitleaks detect` with the same config on every PR (`.github/workflows/secrets-scanning.yml`).
+
+- Install gitleaks locally (v8.18.2 is the version CI pins): https://github.com/gitleaks/gitleaks#installing
+- If gitleaks is not installed, the hook prints a warning and skips the local scan. CI still blocks the PR.
+
+#### Handling false positives
+1. Confirm it really is a false positive. A real credential must be rotated, not allowlisted.
+2. Prefer changing the code: load the value from the environment, or use an obvious placeholder such as `your-secret-here`.
+3. If it must stay, add the narrowest possible entry to `[allowlist]` in `.gitleaks.toml`
+   (an exact value or a specific pattern, not a broad path). Add a comment that says why.
+4. Do not use `git commit --no-verify` to get around a finding. The CI scan will still fail.
+
+#### Baseline (issue #1951)
+The first full scan found 13 hits. 9 were false positives and are allowlisted: public Soroban
+contract IDs, the Stellar SDK mock placeholder, and sample token IDs in docs, examples and scripts.
+4 are weak dev-only default passwords (`fundmycause123` in `docker-compose.full.yml`, and
+`admin123` / `filebeat123` / `kibana123` in `k8s/*.yaml`). They are allowlisted by exact value
+and tracked for removal, so do not reuse them. Any new hit on those values is still a finding.
+
 ## Configuration Files
 
 - `.husky/` - Hook scripts

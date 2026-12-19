@@ -3,6 +3,10 @@ import type DataLoader from "dataloader";
 import type pino from "pino";
 import type { PubSubService } from "./services/pubsub.js";
 import type { QueryCostAnalyzer } from "./services/query-cost-analyzer.js";
+import type { CacheService } from "./services/cache.js";
+import type { ContractService } from "./services/contract.js";
+import type { AuthService } from "./services/auth.js";
+import type { RateLimiterService } from "./services/rate-limiter.js";
 // Canonical source: @fund-my-cause/types. Values are PascalCase ("Active",
 // not "ACTIVE"), matching the crowdfund contract's Status enum. The public
 // GraphQL schema still exposes SCREAMING_CASE enum names (see schema.ts) —
@@ -92,11 +96,11 @@ export interface AuthenticatedUser {
 
 // Context type
 export interface Context {
-  cache: any; // Redis cache service
-  contractService: any; // Contract service
+  cache: CacheService; // Redis cache service
+  contractService: ContractService; // Contract service
   dataLoader: DataLoaders;
   pubsub: PubSubService;
-  authService: any; // Auth service
+  authService: AuthService; // Auth service
   user?: AuthenticatedUser;
   redis: RedisClientType;
   /** Trace ID for this request — generated once in the Apollo context factory
@@ -105,7 +109,7 @@ export interface Context {
   /** Request-scoped pino logger with trace_id pre-bound. */
   log: pino.Logger;
   /** Rate limiter service — used by mutation resolvers for per-mutation limits. */
-  rateLimiter?: any;
+  rateLimiter?: RateLimiterService;
   /** Query cost analyzer — validates query complexity to prevent expensive nested queries. */
   queryCostAnalyzer?: QueryCostAnalyzer;
 }

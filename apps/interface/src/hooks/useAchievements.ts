@@ -13,10 +13,7 @@ import type {
 } from "@/types/gamification";
 import { QUERY_KEYS } from "@/lib/queryKeys";
 import { queryDefaults, mutationDefaults } from "@/lib/queryClient";
-import {
-  computeAchievementStats,
-  buildReferralCode,
-} from "@fm/shared-utils";
+import { computeAchievementStats, buildReferralCode } from "@fm/shared-utils";
 
 interface UseAchievementsParams {
   userAddress?: string;
@@ -113,10 +110,10 @@ const ACHIEVEMENT_DEFINITIONS = {
  * Fetch user achievements
  */
 async function fetchUserAchievements(
-  _userAddress: string
+  _userAddress: string,
 ): Promise<Achievement[]> {
-  // Mocked pending Issue #12 (achievements contract: unlock conditions are
-  // still TODO'd on-chain). Replace with a real contract/API read once #12 lands.
+  // Mocked pending #1981 (achievements contract: unlock conditions are
+  // still TODO(#1981) on-chain). Replace with a real contract/API read once #1981 lands.
   const achievements: Achievement[] = [
     {
       id: "ach_1",
@@ -148,7 +145,7 @@ async function fetchUserAchievements(
  * Fetch user achievement progress
  */
 async function fetchAchievementProgress(
-  _userAddress: string
+  _userAddress: string,
 ): Promise<AchievementProgress[]> {
   // Mocked pending Issue #12 (achievements contract: stub leaderboard ranking,
   // unlock conditions unresolved). Replace with a real contract/API read once #12 lands.
@@ -192,7 +189,7 @@ async function fetchAchievementProgress(
  * Fetch user gamification profile
  */
 async function fetchGamificationProfile(
-  userAddress: string
+  userAddress: string,
 ): Promise<GamificationProfile> {
   // Mocked pending Issue #12 (achievements contract not yet finished).
   // Replace with a real contract/API read once #12 lands.
@@ -316,9 +313,9 @@ export function useAchievements({
     () =>
       computeAchievementStats(
         Object.keys(ACHIEVEMENT_DEFINITIONS).length,
-        achievements.length
+        achievements.length,
       ),
-    [achievements]
+    [achievements],
   );
 
   return {
@@ -345,7 +342,7 @@ export function useAchievements({
       (type: AchievementType) => {
         return unlockAchievementMutation.mutate({ achievementType: type });
       },
-      [unlockAchievementMutation]
+      [unlockAchievementMutation],
     ),
     shareAchievement: useCallback(
       (id: string, platform: string) => {
@@ -354,7 +351,7 @@ export function useAchievements({
           platform,
         });
       },
-      [shareAchievementMutation]
+      [shareAchievementMutation],
     ),
 
     // Mutations

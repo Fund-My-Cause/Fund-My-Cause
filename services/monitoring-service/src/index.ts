@@ -5,7 +5,10 @@ import {
   AlertRuleEvaluator,
   type AlertmanagerWebhookPayload,
 } from "./alert-rule";
-import { buildAlertTransportFromEnv, type AlertPayload } from "./alert-transport";
+import {
+  buildAlertTransportFromEnv,
+  type AlertPayload,
+} from "./alert-transport";
 import { IncidentResponseEngine } from "./incident-response";
 import { emailTransport, slackTransport } from "./notifier";
 import { PagerDutyIntegration } from "./pagerduty-integration";
@@ -15,7 +18,9 @@ const app: Express = express();
 const port = process.env.PORT || 9091;
 
 function normalizeSeverity(severity: string): AlertPayload["severity"] {
-  return severity === "critical" || severity === "warning" || severity === "info"
+  return severity === "critical" ||
+    severity === "warning" ||
+    severity === "info"
     ? severity
     : "warning";
 }
@@ -26,15 +31,13 @@ app.use(express.json());
 // Validate required secrets
 if (!process.env.PAGERDUTY_API_KEY) {
   logger.warn(
-    "PAGERDUTY_API_KEY environment variable is not set; PagerDuty integration will fail"
+    "PAGERDUTY_API_KEY environment variable is not set; PagerDuty integration will fail",
   );
 }
 
 // Initialize services
 const incidentEngine = new IncidentResponseEngine();
-const pagerDuty = new PagerDutyIntegration(
-  process.env.PAGERDUTY_API_KEY || "",
-);
+const pagerDuty = new PagerDutyIntegration(process.env.PAGERDUTY_API_KEY || "");
 
 // Alert pipeline – real transport built from env vars, rule evaluator wired to it.
 // No MockTransport is used; if no channels are configured, notifications are
@@ -195,7 +198,7 @@ app.post("/incidents", async (req: Request, res: Response) => {
 app.get("/incidents/:id", (req: Request, res: Response) => {
   const startTime = Date.now();
   try {
-    const { id } = req.params;
+    const id = req.params.id ?? "";
     const incident = incidentEngine.getIncident(id);
 
     if (!incident) {
@@ -223,7 +226,7 @@ app.get("/incidents/:id", (req: Request, res: Response) => {
 app.put("/incidents/:id", (req: Request, res: Response) => {
   const startTime = Date.now();
   try {
-    const { id } = req.params;
+    const id = req.params.id ?? "";
     const { status, assigned_to, escalation_level, notes } = req.body;
 
     const incident = incidentEngine.updateIncident(id, {
@@ -300,27 +303,28 @@ app.post("/alerts", async (req: Request, res: Response) => {
 
     let webhookPayload: AlertmanagerWebhookPayload;
 
-    if (Array.isArray(body['alerts'])) {
+    if (Array.isArray(body["alerts"])) {
       // Full Alertmanager webhook envelope
       webhookPayload = body as unknown as AlertmanagerWebhookPayload;
     } else {
       // Wrap a bare alert into a minimal envelope so the evaluator can
       // handle both call shapes transparently.
       webhookPayload = {
-        version: '4',
+        version: "4",
         groupKey: `bare|${Date.now()}`,
-        status: (body['status'] as 'firing' | 'resolved') || 'firing',
-        receiver: 'monitoring-service',
+        status: (body["status"] as "firing" | "resolved") || "firing",
+        receiver: "monitoring-service",
         groupLabels: {},
-        commonLabels: (body['labels'] as Record<string, string>) || {},
-        commonAnnotations: (body['annotations'] as Record<string, string>) || {},
-        externalURL: '',
+        commonLabels: (body["labels"] as Record<string, string>) || {},
+        commonAnnotations:
+          (body["annotations"] as Record<string, string>) || {},
+        externalURL: "",
         alerts: [
           {
-            status: (body['status'] as 'firing' | 'resolved') || 'firing',
-            labels: (body['labels'] as Record<string, string>) || {},
-            annotations: (body['annotations'] as Record<string, string>) || {},
-            startsAt: (body['startsAt'] as string) || new Date().toISOString(),
+            status: (body["status"] as "firing" | "resolved") || "firing",
+            labels: (body["labels"] as Record<string, string>) || {},
+            annotations: (body["annotations"] as Record<string, string>) || {},
+            startsAt: (body["startsAt"] as string) || new Date().toISOString(),
           },
         ],
       };
@@ -330,10 +334,12 @@ app.post("/alerts", async (req: Request, res: Response) => {
     const evaluationResults = await alertRuleEvaluator.evaluate(webhookPayload);
 
     const firedRules = evaluationResults.filter((r) => r.fired);
-    const failedDeliveries = evaluationResults.filter((r) => r.fired && r.error);
+    const failedDeliveries = evaluationResults.filter(
+      (r) => r.fired && r.error,
+    );
 
     firedRules.forEach((r) => {
-      alertCounter.labels(r.payload?.severity ?? 'unknown').inc();
+      alertCounter.labels(r.payload?.severity ?? "unknown").inc();
     });
 
     if (failedDeliveries.length > 0) {
@@ -342,7 +348,7 @@ app.post("/alerts", async (req: Request, res: Response) => {
           requestId: req.headers["x-request-id"],
           failedDeliveries: failedDeliveries.map((r) => ({
             ruleId: r.ruleId,
-            error: r.error instanceof Error ? r.error.message : r.error,
+            error: r.error,
           })),
         },
         "Some notification deliveries failed",
@@ -377,7 +383,7 @@ app.post("/alerts", async (req: Request, res: Response) => {
 app.get("/alerts/:id", (req: Request, res: Response) => {
   const startTime = Date.now();
   try {
-    const { id } = req.params;
+    const id = req.params.id ?? "";
 
     // In production, retrieve from database
     const alert = incidentEngine.getAlert(id);
@@ -498,7 +504,11 @@ app.post("/analyze", async (req: Request, res: Response) => {
   try {
     const { metric, threshold, window } = req.body;
 
-    const analysis = await incidentEngine.analyzeMetricAsync(metric, threshold, window);
+    const analysis = await incidentEngine.analyzeMetricAsync(
+      metric,
+      threshold,
+      window,
+    );
 
     responseTimeHistogram
       .labels("/analyze", "POST")

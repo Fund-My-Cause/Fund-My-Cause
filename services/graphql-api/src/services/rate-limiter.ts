@@ -1,6 +1,23 @@
 import { RateLimiterRedis, RateLimiterMemory } from "rate-limiter-flexible";
 import type { RedisClientType } from "redis";
 
+/** Shape `rate-limiter-flexible` rejects with when a limit is exceeded. */
+interface RateLimiterRejection {
+  remainingPoints: number;
+  msBeforeNext: number;
+}
+
+/** Error thrown to callers, carrying retry metadata for Retry-After headers. */
+type RateLimitError = Error & { retryAfter?: number; mutation?: string };
+
+function asRateLimitRejection(error: unknown): RateLimiterRejection | null {
+  const candidate = error as Partial<RateLimiterRejection> | null;
+  if (candidate && candidate.remainingPoints !== undefined) {
+    return candidate as RateLimiterRejection;
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // Per-mutation limits (#899)
 // ---------------------------------------------------------------------------
@@ -20,13 +37,13 @@ import type { RedisClientType } from "redis";
 
 export const MUTATION_LIMITS = {
   createCampaign: {
-    points: 5,      // 5 campaigns
+    points: 5, // 5 campaigns
     duration: 3600, // per hour (per wallet)
     keyPrefix: "rl_mut_create:",
   },
   recordContribution: {
-    points: 20,     // 20 contributions
-    duration: 600,  // per 10 minutes (per wallet)
+    points: 20, // 20 contributions
+    duration: 600, // per 10 minutes (per wallet)
     keyPrefix: "rl_mut_contrib:",
   },
 } as const;
@@ -42,7 +59,10 @@ export class RateLimiterService {
   private userLimiter: RateLimiterRedis | RateLimiterMemory;
 
   /** Per-mutation limiters keyed by mutation name. */
-  private mutationLimiters: Map<MutationName, RateLimiterRedis | RateLimiterMemory>;
+  private mutationLimiters: Map<
+    MutationName,
+    RateLimiterRedis | RateLimiterMemory
+  >;
 
   constructor(redis?: RedisClientType) {
     if (redis) {
@@ -69,17 +89,20 @@ export class RateLimiterService {
       });
 
       this.mutationLimiters = new Map(
-        (Object.entries(MUTATION_LIMITS) as [MutationName, typeof MUTATION_LIMITS[MutationName]][]).map(
-          ([name, cfg]) => [
-            name,
-            new RateLimiterRedis({
-              storeClient: redis,
-              keyPrefix: cfg.keyPrefix,
-              points: cfg.points,
-              duration: cfg.duration,
-            }),
-          ]
-        )
+        (
+          Object.entries(MUTATION_LIMITS) as [
+            MutationName,
+            (typeof MUTATION_LIMITS)[MutationName],
+          ][]
+        ).map(([name, cfg]) => [
+          name,
+          new RateLimiterRedis({
+            storeClient: redis,
+            keyPrefix: cfg.keyPrefix,
+            points: cfg.points,
+            duration: cfg.duration,
+          }),
+        ]),
       );
     } else {
       // Use in-memory rate limiter for development
@@ -99,15 +122,18 @@ export class RateLimiterService {
       });
 
       this.mutationLimiters = new Map(
-        (Object.entries(MUTATION_LIMITS) as [MutationName, typeof MUTATION_LIMITS[MutationName]][]).map(
-          ([name, cfg]) => [
-            name,
-            new RateLimiterMemory({
-              points: cfg.points,
-              duration: cfg.duration,
-            }),
-          ]
-        )
+        (
+          Object.entries(MUTATION_LIMITS) as [
+            MutationName,
+            (typeof MUTATION_LIMITS)[MutationName],
+          ][]
+        ).map(([name, cfg]) => [
+          name,
+          new RateLimiterMemory({
+            points: cfg.points,
+            duration: cfg.duration,
+          }),
+        ]),
       );
     }
   }
@@ -122,8 +148,8 @@ export class RateLimiterService {
    * exceeded.  The error carries the mutation name so callers can surface a
    * clear, client-parseable message.
    */
-  async checkMutationLimit(mutation: MutationName, key: string): Promise<void> {
-    const limiter = this.mutationLimiters.get(mutation);
+  async checkMutationLimit(mutation: string, key: string): Promise<void> {
+    const limiter = this.mutationLimiters.get(mutation as MutationName);
     if (!limiter) {
       // Unknown mutation — fall through without limiting rather than blocking
       // legitimate traffic for a mis-configured caller.
@@ -132,15 +158,16 @@ export class RateLimiterService {
 
     try {
       await limiter.consume(key);
-    } catch (error: any) {
-      if (error.remainingPoints !== undefined) {
-        const cfg = MUTATION_LIMITS[mutation];
-        const retryAfter = Math.round(error.msBeforeNext / 1000) || 1;
+    } catch (error: unknown) {
+      const rejection = asRateLimitRejection(error);
+      if (rejection) {
+        const cfg = MUTATION_LIMITS[mutation as MutationName];
+        const retryAfter = Math.round(rejection.msBeforeNext / 1000) || 1;
         const err = new Error(
-          `Rate limit exceeded for '${mutation}': max ${cfg.points} per ${cfg.duration}s. Retry after ${retryAfter}s.`
+          `Rate limit exceeded for '${mutation}': max ${cfg.points} per ${cfg.duration}s. Retry after ${retryAfter}s.`,
         );
-        (err as any).retryAfter = retryAfter;
-        (err as any).mutation = mutation;
+        (err as RateLimitError).retryAfter = retryAfter;
+        (err as RateLimitError).mutation = mutation;
         throw err;
       }
       throw error;
@@ -153,11 +180,12 @@ export class RateLimiterService {
   async checkRequestLimit(key: string): Promise<void> {
     try {
       await this.limiter.consume(key);
-    } catch (error: any) {
-      if (error.remainingPoints !== undefined) {
-        const retryAfter = Math.round(error.msBeforeNext / 1000) || 1;
+    } catch (error: unknown) {
+      const rejection = asRateLimitRejection(error);
+      if (rejection) {
+        const retryAfter = Math.round(rejection.msBeforeNext / 1000) || 1;
         const err = new Error("Too many requests");
-        (err as any).retryAfter = retryAfter;
+        (err as RateLimitError).retryAfter = retryAfter;
         throw err;
       }
       throw error;
@@ -170,11 +198,12 @@ export class RateLimiterService {
   async checkIpLimit(ip: string): Promise<void> {
     try {
       await this.ipLimiter.consume(ip);
-    } catch (error: any) {
-      if (error.remainingPoints !== undefined) {
-        const retryAfter = Math.round(error.msBeforeNext / 1000) || 1;
+    } catch (error: unknown) {
+      const rejection = asRateLimitRejection(error);
+      if (rejection) {
+        const retryAfter = Math.round(rejection.msBeforeNext / 1000) || 1;
         const err = new Error("IP rate limit exceeded");
-        (err as any).retryAfter = retryAfter;
+        (err as RateLimitError).retryAfter = retryAfter;
         throw err;
       }
       throw error;
@@ -187,11 +216,12 @@ export class RateLimiterService {
   async checkUserLimit(address: string): Promise<void> {
     try {
       await this.userLimiter.consume(address);
-    } catch (error: any) {
-      if (error.remainingPoints !== undefined) {
-        const retryAfter = Math.round(error.msBeforeNext / 1000) || 1;
+    } catch (error: unknown) {
+      const rejection = asRateLimitRejection(error);
+      if (rejection) {
+        const retryAfter = Math.round(rejection.msBeforeNext / 1000) || 1;
         const err = new Error("User rate limit exceeded");
-        (err as any).retryAfter = retryAfter;
+        (err as RateLimitError).retryAfter = retryAfter;
         throw err;
       }
       throw error;

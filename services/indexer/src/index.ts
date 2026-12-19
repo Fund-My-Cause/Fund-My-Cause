@@ -3,12 +3,17 @@ import express, { Express } from "express";
 import {
   buildPage,
   createLogger,
+  loadDbPoolConfig,
   resolvePaginationArgs,
   CursorDecodeError,
 } from "@fund-my-cause/shared-utils";
 import { SorobanRPCClient } from "./rpc-client.js";
 import { HealthChecker } from "./health-checker.js";
 import { EventStore } from "./event-store.js";
+import { loadStoreConfig } from "./store-config.js";
+import type { EventRepository } from "./repository.js";
+import { EventStoreRepository } from "./repository-impl.js";
+import { runMigrations } from "./migrations/run-migrations.js";
 import { createEventDispatcher } from "./handlers/index.js";
 
 // Environment variables
@@ -26,9 +31,7 @@ const CONTRACT_IDS = [
   REGISTRY_CONTRACT_ID,
   QF_CONTRACT_ID,
   ACHIEVEMENTS_CONTRACT_ID,
-].filter(
-  (id): id is string => id.length > 0,
-);
+].filter((id): id is string => id.length > 0);
 
 // Resolve store / RPC capacity configuration from environment (#902)
 const storeConfig = loadStoreConfig();
@@ -192,7 +195,13 @@ app.get("/ready", (req, res) => {
 //   offset      zero-based offset (default 0)
 //   after       opaque cursor from a previous response (overrides offset)
 app.get("/events", (req, res) => {
-  const { contractId, type, limit: rawLimit, offset: rawOffset, after } = req.query;
+  const {
+    contractId,
+    type,
+    limit: rawLimit,
+    offset: rawOffset,
+    after,
+  } = req.query;
 
   let pagination: { limit: number; offset: number };
   try {
@@ -214,9 +223,15 @@ app.get("/events", (req, res) => {
   // Fetch all matching events, then apply pagination.
   let allEvents: ReturnType<typeof eventStore.getAllEvents>;
   if (contractId) {
-    allEvents = eventStore.queryByContract(contractId as string, Infinity as unknown as number);
+    allEvents = eventStore.queryByContract(
+      contractId as string,
+      Infinity as unknown as number,
+    );
   } else if (type) {
-    allEvents = eventStore.queryByType(type as string, Infinity as unknown as number);
+    allEvents = eventStore.queryByType(
+      type as string,
+      Infinity as unknown as number,
+    );
   } else {
     allEvents = eventStore.getAllEvents(Infinity as unknown as number);
   }
