@@ -1,0 +1,43 @@
+# Lint and type-check configuration for the Python backend (Issue #1949).
+#
+# Run with `make lint-py` from the repository root. Packages in this tree use
+# flat imports (e.g. `import scoring` inside fraud_detection/), so mypy is run
+# once per package directory rather than over the whole tree; see the
+# Makefile target for the list.
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+extend-exclude = ["__pycache__", ".venv", "venv"]
+
+[tool.ruff.lint]
+select = [
+    "E4", "E7", "E9", "W",  # pycodestyle subset + syntax errors
+    "F",                     # pyflakes
+    "I",                     # import sorting
+    "B",                     # bugbear
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Test modules import the code under test after adjusting sys.path.
+"**/test_*.py" = ["E402"]
+"**/tests_*.py" = ["E402"]
+"**/conftest.py" = ["E402"]
+# Module-level imports follow runtime setup on purpose: pipeline.py configures
+# structlog before any logger is created (#1683), and routes.py binds shared
+# singletons before the router is built.
+"fraud_detection/pipeline.py" = ["E402"]
+"fraud_detection/stages/routes.py" = ["E402"]
+# FastAPI's dependency-injection idiom is `param = Depends(...)` in defaults.
+"recommendations/service.py" = ["B008"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+check_untyped_defs = false
+# Test modules reach into private module state on purpose; they are checked by
+# pytest, not by the type gate.
+exclude = ["(^|/)test_[^/]*\\.py$", "(^|/)tests_[^/]*\\.py$", "(^|/)conftest\\.py$"]

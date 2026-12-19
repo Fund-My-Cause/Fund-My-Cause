@@ -105,12 +105,11 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional, Protocol
 
 import structlog
+from error_schema import internal_error
 from fastapi import Depends, FastAPI, Query, Request, Response
 from fastapi.responses import JSONResponse
-from starlette.middleware.base import BaseHTTPMiddleware
-
 from scoring_config import SCORING_CONFIG
-from error_schema import internal_error
+from starlette.middleware.base import BaseHTTPMiddleware
 
 # ---------------------------------------------------------------------------
 # Shared DB pool config (#1128) — see backend/shared/db_config.py. Neither

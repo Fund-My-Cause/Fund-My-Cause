@@ -13,8 +13,6 @@ from __future__ import annotations
 import json
 
 import pytest
-from fastapi.responses import JSONResponse
-
 from error_schema import (
     AppError,
     BadRequestError,
@@ -31,6 +29,7 @@ from error_schema import (
     service_unavailable,
     unprocessable_entity,
 )
+from fastapi.responses import JSONResponse
 
 
 class TestErrorEnvelopeShape:
@@ -196,9 +195,8 @@ class TestErrorHandlerMiddleware:
     """The single error-handling middleware must produce the envelope."""
 
     def _make_app(self):
-        from fastapi import FastAPI
-
         from error_schema import install_error_handlers
+        from fastapi import FastAPI
 
         app = FastAPI()
         install_error_handlers(app)

@@ -1,4 +1,4 @@
-.PHONY: contracts-size contracts\:coverage help test-contract deploy-testnet dev-frontend test-frontend lint install-deps clean format fmt-check build size test docs docs-open docs-check audit
+.PHONY: contracts-size contracts\:coverage help test-contract deploy-testnet dev-frontend test-frontend lint lint-py install-deps clean format fmt-check build size test docs docs-open docs-check audit
 
 # Default target - show help
 help: ## Show this help
@@ -89,6 +89,16 @@ lint: ## Run linters (Rust fmt/clippy + ESLint + import aliases)
 	cd apps/interface && npm run lint
 	@echo "Checking import aliases..."
 	npm run lint:imports
+
+# Lint and type-check the Python backend (ruff + mypy, config in backend/pyproject.toml) (#1949)
+lint-py: ## Run ruff and mypy on the Python backend
+	@echo "Running ruff on backend..."
+	cd backend && ruff check .
+	@echo "Running mypy on backend packages..."
+	@for pkg in fraud_detection recommendations shared; do \
+		echo "  mypy $$pkg"; \
+		(cd backend/$$pkg && mypy --config-file ../pyproject.toml .) || exit 1; \
+	done
 
 # Install all dependencies
 install-deps: ## Install all dependencies

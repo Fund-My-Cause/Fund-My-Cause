@@ -1,14 +1,15 @@
 """Tests for configuration validator"""
 
 import os
+
 import pytest
 from config_validator import (
     ConfigRule,
     ConfigValidator,
-    require_env,
-    get_optional_env,
-    get_env_int,
     get_env_bool,
+    get_env_int,
+    get_optional_env,
+    require_env,
 )
 
 

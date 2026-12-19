@@ -10,9 +10,7 @@ Verifies that:
 
 from __future__ import annotations
 
-import pytest
-
-from stages.idempotency import IdempotencyStore, IDEMPOTENCY_KEY_HEADER, IDEMPOTENCY_KEY_MAX_LEN
+from stages.idempotency import IDEMPOTENCY_KEY_HEADER, IDEMPOTENCY_KEY_MAX_LEN, IdempotencyStore
 
 
 class TestPipelineStagesComposition:
@@ -21,7 +19,6 @@ class TestPipelineStagesComposition:
     def test_idempotency_stage_with_max_key_length_constraint(self):
         """Idempotency should respect max key length to guard against attacks."""
         store = IdempotencyStore(ttl_seconds=60)
-        long_key = "x" * IDEMPOTENCY_KEY_MAX_LEN
         short_key = "x" * (IDEMPOTENCY_KEY_MAX_LEN - 1)
 
         store.set(short_key, {"status": "ok"})
@@ -70,7 +67,6 @@ class TestPipelineStagesComposition:
 
     def test_idempotency_key_as_header_name(self):
         """The header name constant should be usable in HTTP contexts."""
-        import re
 
         assert isinstance(IDEMPOTENCY_KEY_HEADER, str)
         assert IDEMPOTENCY_KEY_HEADER.lower() == IDEMPOTENCY_KEY_HEADER

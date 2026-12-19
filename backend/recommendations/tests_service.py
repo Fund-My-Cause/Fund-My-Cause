@@ -1,23 +1,21 @@
 """Tests for the campaign recommendation service (#635)."""
 
-import pytest
+import service as svc
 from fastapi.testclient import TestClient
-
 from service import (
-    Campaign,
-    IndexedActivity,
     _ACTIVITY,
     _CACHE,
     _CAMPAIGNS,
-    _cache_set,
-    _recommend,
-    app,
     CACHE_MAX_SIZE,
+    Campaign,
+    IndexedActivity,
     InMemoryCampaignRepository,
     RecommendationService,
     TTLCache,
+    _cache_set,
+    _recommend,
+    app,
 )
-import service as svc
 
 client = TestClient(app)
 
@@ -67,7 +65,9 @@ def test_all_campaign_fields_used():
     Every field declared on Campaign must appear at least once in the
     recommendation logic (score functions or API response).
     """
-    import dataclasses, service as svc
+    import dataclasses
+
+    import service as svc
 
     field_names = {f.name for f in dataclasses.fields(Campaign)}
 
@@ -87,7 +87,10 @@ def test_all_indexed_activity_fields_used():
     Every field declared on IndexedActivity must be referenced in the
     recommendation logic.
     """
-    import dataclasses, service as svc, inspect
+    import dataclasses
+    import inspect
+
+    import service as svc
 
     field_names = {f.name for f in dataclasses.fields(IndexedActivity)}
     source = inspect.getsource(svc)

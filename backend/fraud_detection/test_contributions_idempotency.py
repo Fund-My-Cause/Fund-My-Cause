@@ -11,16 +11,11 @@ Coverage:
   - Invalid payload still returns 422 (key is validated before body).
 """
 
-import time
 import uuid
-import pytest
-from fastapi.testclient import TestClient
 
+from fastapi.testclient import TestClient
 from pipeline import (
     _CONTRIBUTIONS,
-    _QUEUE,
-    _REFUNDS,
-    _CAMPAIGN_RECORDS,
     _IDEMPOTENCY_STORE,
     IDEMPOTENCY_KEY_HEADER,
     IDEMPOTENCY_KEY_MAX_LEN,

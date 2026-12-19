@@ -85,9 +85,9 @@ class ConfigValidator:
 
             # Type conversion
             try:
-                if rule.type_ == int:
+                if rule.type_ is int:
                     config[key] = int(value)
-                elif rule.type_ == bool:
+                elif rule.type_ is bool:
                     config[key] = value.lower() in ("true", "1", "yes", "on")
                 else:
                     config[key] = value
@@ -214,7 +214,7 @@ def get_env_int(
 
     try:
         int_value = int(value)
-    except ValueError:
+    except ValueError as err:
         error_msg = f'Invalid integer value for {name}: "{value}"'
         if description:
             error_msg += f" ({description})"
@@ -224,7 +224,7 @@ def get_env_int(
             value=value,
             description=description,
         )
-        raise ValueError(error_msg)
+        raise ValueError(error_msg) from err
 
     if min_value is not None and int_value < min_value:
         error_msg = f"Value for {name} is too small: {int_value} < {min_value}"

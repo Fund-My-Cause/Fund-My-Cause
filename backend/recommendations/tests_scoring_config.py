@@ -21,14 +21,12 @@ Covers
 import math
 
 import pytest
-
 from scoring_config import (
     DEFAULT_SCORING_CONFIG,
     ScoringWeightsConfig,
     load_scoring_config,
     validate_scoring_config,
 )
-
 
 # ---------------------------------------------------------------------------
 # Helpers
