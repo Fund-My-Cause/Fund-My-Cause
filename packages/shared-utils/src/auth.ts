@@ -19,16 +19,22 @@ export class AuthService {
     ];
 
     if (!secret || secret.trim() === "") {
-      throw new Error("JWT_SECRET environment variable is required and must not be empty");
+      throw new Error(
+        "JWT_SECRET environment variable is required and must not be empty",
+      );
     }
 
     // Check for known defaults before length check
     if (knownDefaults.includes(secret)) {
-      throw new Error("JWT_SECRET appears to be a default/example value and must be changed");
+      throw new Error(
+        "JWT_SECRET appears to be a default/example value and must be changed",
+      );
     }
 
     if (secret.length < 32) {
-      throw new Error("JWT_SECRET must be at least 32 characters for secure operation");
+      throw new Error(
+        "JWT_SECRET must be at least 32 characters for secure operation",
+      );
     }
   }
 
@@ -52,7 +58,7 @@ export class AuthService {
         {
           expiresIn: this.tokenExpiry as jwt.SignOptions["expiresIn"],
           algorithm: "HS256",
-        }
+        },
       );
 
       return token;
@@ -91,7 +97,7 @@ export class AuthService {
       return null;
     }
 
-    return parts[1];
+    return parts[1] ?? null;
   }
 
   /**

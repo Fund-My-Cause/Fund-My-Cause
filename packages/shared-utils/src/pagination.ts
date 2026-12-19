@@ -131,7 +131,10 @@ export function decodeCursor(cursor: string): number {
   }
 
   const offset = parseInt(decoded, 10);
-  if (!Number.isFinite(offset) || String(Math.floor(offset)) !== decoded.trim()) {
+  if (
+    !Number.isFinite(offset) ||
+    String(Math.floor(offset)) !== decoded.trim()
+  ) {
     throw new CursorDecodeError(cursor);
   }
 
@@ -167,13 +170,13 @@ export function resolvePaginationArgs(args: PaginationArgs = {}): {
  *
  * @param items      The items for the current page (length ≤ limit).
  * @param offset     The zero-based offset at which the page starts.
- * @param limit      The page size used for the query.
+ * @param _limit     The page size used for the query (unused; kept for API parity).
  * @param totalCount The total number of matching records.
  */
 export function buildConnection<T>(
   items: T[],
   offset: number,
-  limit: number,
+  _limit: number,
   totalCount: number,
 ): Connection<T> {
   const edges: PageEdge<T>[] = items.map((node, i) => ({
@@ -203,7 +206,7 @@ export function buildConnection<T>(
 export function buildPage<T>(
   items: T[],
   offset: number,
-  limit: number,
+  _limit: number,
   totalCount: number,
 ): Page<T> {
   const startCursor = items.length > 0 ? encodeCursor(offset) : null;
