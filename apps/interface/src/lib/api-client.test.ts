@@ -100,5 +100,31 @@ describe("apiClient", () => {
 
       expect(authorization).toBe("Bearer test-token");
     });
+
+    it("returns undefined for a successful no-content response", async () => {
+      server.use(
+        http.delete(
+          preferencesUrl,
+          () => new HttpResponse(null, { status: 204 }),
+        ),
+      );
+
+      await expect(apiClient.delete(preferencesUrl)).resolves.toBeUndefined();
+    });
+
+    it("preserves caller cancellation signals", async () => {
+      let receivedSignal: AbortSignal | null = null;
+      server.use(
+        http.get(preferencesUrl, ({ request }) => {
+          receivedSignal = request.signal;
+          return HttpResponse.json({ ok: true });
+        }),
+      );
+      const controller = new AbortController();
+
+      await apiClient.get(preferencesUrl, { signal: controller.signal });
+
+      expect(receivedSignal).toBe(controller.signal);
+    });
   });
 });

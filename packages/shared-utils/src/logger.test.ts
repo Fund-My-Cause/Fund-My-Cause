@@ -33,4 +33,25 @@ describe("shared logger", () => {
       trace_id: "trace-456",
     });
   });
+
+  it("uses the configured log level when creating a logger", () => {
+    const previousLevel = process.env.LOG_LEVEL;
+    process.env.LOG_LEVEL = "debug";
+
+    try {
+      expect(createLogger("test:level").level).toBe("debug");
+    } finally {
+      if (previousLevel === undefined) delete process.env.LOG_LEVEL;
+      else process.env.LOG_LEVEL = previousLevel;
+    }
+  });
+
+  it("does not add a trace_id when no trace is provided", () => {
+    expect(createLogger("test:no-trace").bindings()).toMatchObject({
+      module: "test:no-trace",
+    });
+    expect(createLogger("test:no-trace").bindings()).not.toHaveProperty(
+      "trace_id",
+    );
+  });
 });

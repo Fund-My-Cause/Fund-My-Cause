@@ -69,6 +69,15 @@ describe("payment handlers", () => {
       );
     });
 
+    it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+      "rejects non-finite amount %s",
+      (amount) => {
+        expect(() => handleContributionReceived({ ...validPayload, amount })).toThrow(
+          "amount must be > 0",
+        );
+      },
+    );
+
     it("accepts positive amounts", () => {
       const payload1 = { ...validPayload, amount: 0.01 };
       const payload2 = { ...validPayload, amount: 1000000 };

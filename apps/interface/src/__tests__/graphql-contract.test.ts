@@ -15,7 +15,19 @@
  *      accidental field removals are caught with a clear failure message.
  */
 
-import { buildSchema, parse, validate, GraphQLObjectType, GraphQLEnumType } from "graphql";
+import {
+  buildSchema,
+  parse,
+  validate,
+  GraphQLObjectType,
+  GraphQLEnumType,
+} from "graphql";
+import {
+  CampaignDocument,
+  CampaignsDocument,
+  ContributionsDocument,
+  UserDocument,
+} from "@/lib/graphql/generated";
 
 // ---------------------------------------------------------------------------
 // Schema SDL — keep in sync with services/graphql-api/src/schema.ts
@@ -424,9 +436,7 @@ function assertValidOperation(operationSDL: string, label: string): void {
   const errors = validate(schema, document);
   if (errors.length > 0) {
     const messages = errors.map((e) => `  • ${e.message}`).join("\n");
-    throw new Error(
-      `Schema contract violation in "${label}":\n${messages}`,
-    );
+    throw new Error(`Schema contract violation in "${label}":\n${messages}`);
   }
 }
 
@@ -458,6 +468,21 @@ describe("GraphQL contract — operation validation", () => {
   it("user.graphql: User query is valid against the schema", () => {
     assertValidOperation(USER_OPERATION, "User");
   });
+});
+
+describe("GraphQL generated operation contract", () => {
+  it.each([
+    ["Campaign", CampaignDocument],
+    ["Campaigns", CampaignsDocument],
+    ["Contributions", ContributionsDocument],
+    ["User", UserDocument],
+  ])(
+    "validates generated %s operation against the schema",
+    (_name, document) => {
+      const errors = validate(schema, document);
+      expect(errors).toEqual([]);
+    },
+  );
 });
 
 describe("GraphQL contract — Campaign type field presence", () => {
@@ -575,7 +600,9 @@ describe("GraphQL contract — Query root field presence", () => {
 });
 
 describe("GraphQL contract — CampaignConnection pagination shape", () => {
-  const connectionType = schema.getType("CampaignConnection") as GraphQLObjectType;
+  const connectionType = schema.getType(
+    "CampaignConnection",
+  ) as GraphQLObjectType;
   const edgeType = schema.getType("CampaignEdge") as GraphQLObjectType;
   const pageInfoType = schema.getType("PageInfo") as GraphQLObjectType;
 

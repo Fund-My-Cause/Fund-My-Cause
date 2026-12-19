@@ -77,6 +77,8 @@
 //! `unlock_achievement`.
 
 #![no_std]
+#![warn(clippy::pedantic, clippy::nursery, clippy::suspicious, clippy::perf)]
+#![allow(clippy::module_name_repetitions)]
 #![deny(warnings)]
 #![deny(clippy::pedantic)]
 // The SDK deprecated `Events::publish` in favour of the `#[contractevent]` macro.

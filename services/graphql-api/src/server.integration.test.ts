@@ -124,6 +124,17 @@ describe("GraphQL API integration", () => {
     expect(result.errors?.[0]?.message).toMatch(/fieldThatDoesNotExist/);
   });
 
+  it("serves a health operation through Apollo without binding an HTTP port", async () => {
+    const context = createMockContext();
+
+    const result = await execute(server, `query { __typename }`, {}, context);
+
+    expect(result.errors).toBeUndefined();
+    expect(result.data).toEqual({ __typename: "Query" });
+    // This test exercises the in-process app/schema boundary and never starts
+    // an HTTP listener, keeping integration coverage independent of ports.
+  });
+
   it("runs a full paginated campaigns query end-to-end", async () => {
     const context = createMockContext();
     const campaigns = [

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { RateLimiterService } from "./rate-limiter.js";
+import { MUTATION_LIMITS, RateLimiterService } from "./rate-limiter.js";
 
 describe("RateLimiterService", () => {
   let rateLimiter: RateLimiterService;
@@ -9,9 +9,45 @@ describe("RateLimiterService", () => {
     rateLimiter = new RateLimiterService();
   });
 
+  describe("checkMutationLimit", () => {
+    it("enforces each configured mutation limit independently", async () => {
+      const key = "mutation-wallet";
+      const campaignLimit = MUTATION_LIMITS.createCampaign.points;
+      const contributionLimit = MUTATION_LIMITS.recordContribution.points;
+
+      for (let i = 0; i < campaignLimit; i++) {
+        await rateLimiter.checkMutationLimit("createCampaign", key);
+      }
+      await expect(
+        rateLimiter.checkMutationLimit("createCampaign", key),
+      ).rejects.toMatchObject({
+        mutation: "createCampaign",
+        retryAfter: expect.any(Number),
+      });
+
+      for (let i = 0; i < contributionLimit; i++) {
+        await rateLimiter.checkMutationLimit("recordContribution", key);
+      }
+      await expect(
+        rateLimiter.checkMutationLimit("recordContribution", key),
+      ).rejects.toMatchObject({
+        mutation: "recordContribution",
+        retryAfter: expect.any(Number),
+      });
+    });
+
+    it("allows unknown mutation names without consuming a bucket", async () => {
+      await expect(
+        rateLimiter.checkMutationLimit("unknownMutation" as never, "wallet"),
+      ).resolves.toBeUndefined();
+    });
+  });
+
   describe("checkRequestLimit (100 requests / 60s)", () => {
     it("allows requests under the limit", async () => {
-      await expect(rateLimiter.checkRequestLimit("req-key-1")).resolves.toBeUndefined();
+      await expect(
+        rateLimiter.checkRequestLimit("req-key-1"),
+      ).resolves.toBeUndefined();
     });
 
     it("throws once the limit is exceeded, with a retryAfter", async () => {
@@ -37,16 +73,22 @@ describe("RateLimiterService", () => {
       for (let i = 0; i < 100; i++) {
         await rateLimiter.checkRequestLimit(key);
       }
-      await expect(rateLimiter.checkRequestLimit(key)).rejects.toThrow("Too many requests");
+      await expect(rateLimiter.checkRequestLimit(key)).rejects.toThrow(
+        "Too many requests",
+      );
 
       // A different key should be unaffected.
-      await expect(rateLimiter.checkRequestLimit("req-key-3-other")).resolves.toBeUndefined();
+      await expect(
+        rateLimiter.checkRequestLimit("req-key-3-other"),
+      ).resolves.toBeUndefined();
     });
   });
 
   describe("checkIpLimit (1000 requests / hour)", () => {
     it("allows requests under the limit", async () => {
-      await expect(rateLimiter.checkIpLimit("1.2.3.4")).resolves.toBeUndefined();
+      await expect(
+        rateLimiter.checkIpLimit("1.2.3.4"),
+      ).resolves.toBeUndefined();
     });
 
     it("throws a distinct IP rate limit error once exhausted", async () => {
@@ -71,7 +113,9 @@ describe("RateLimiterService", () => {
 
   describe("checkUserLimit (10000 requests / hour)", () => {
     it("allows requests under the limit", async () => {
-      await expect(rateLimiter.checkUserLimit("GUSERADDRESS")).resolves.toBeUndefined();
+      await expect(
+        rateLimiter.checkUserLimit("GUSERADDRESS"),
+      ).resolves.toBeUndefined();
     });
 
     it("throws a distinct user rate limit error once exhausted", async () => {
@@ -122,7 +166,9 @@ describe("RateLimiterService", () => {
     });
 
     it("does not throw when resetting a key that was never consumed", async () => {
-      await expect(rateLimiter.reset("never-used-key")).resolves.toBeUndefined();
+      await expect(
+        rateLimiter.reset("never-used-key"),
+      ).resolves.toBeUndefined();
     });
   });
 });
