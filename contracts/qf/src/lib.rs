@@ -34,6 +34,9 @@
 //! ```
 
 #![no_std]
+#![warn(clippy::pedantic, clippy::nursery, clippy::suspicious, clippy::perf)]
+#![allow(clippy::module_name_repetitions)]
+
 use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, Vec, Map, String};
 
 // ================================================================

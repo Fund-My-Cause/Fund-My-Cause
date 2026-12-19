@@ -1,4 +1,6 @@
 #![no_std]
+#![warn(clippy::pedantic, clippy::nursery, clippy::suspicious, clippy::perf)]
+#![allow(clippy::module_name_repetitions)]
 
 mod access_control;
 mod error;

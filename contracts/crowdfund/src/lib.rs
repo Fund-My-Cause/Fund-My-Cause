@@ -62,7 +62,8 @@
 //! in [`types`] for the full list of event payloads.
 
 #![no_std]
-#![allow(clippy::too_many_arguments)]
+#![warn(clippy::pedantic, clippy::nursery, clippy::suspicious, clippy::perf)]
+#![allow(clippy::module_name_repetitions, clippy::too_many_arguments)]
 // The SDK deprecated `Events::publish` in favour of the `#[contractevent]` macro.
 // Migrating changes how events are encoded on the wire, so it is a behaviour change
 // for every off-chain consumer, not a lint cleanup, and is tracked separately.
