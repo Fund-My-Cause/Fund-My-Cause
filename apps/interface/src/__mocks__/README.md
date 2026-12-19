@@ -1,4 +1,4 @@
-# apps/interface/mocks
+# apps/interface/src/**mocks**
 
 Reusable test mocks for wallet-dependent unit tests.
 
@@ -14,14 +14,14 @@ This directory provides drop-in fakes so every wallet-touching test runs
 
 ---
 
-## `stellarWallet.ts`
+## `wallet/stellarWallet.ts`
 
 Two factory functions that implement the project's wallet interfaces:
 
-| Factory                     | Interface implemented               | Use when…                                        |
-| --------------------------- | ----------------------------------- | ------------------------------------------------ |
-| `createMockWalletAdapter`   | `WalletAdapter` (SDK wallet module) | Testing components / hooks that call the adapter |
-| `createMockWalletProvider`  | `WalletProvider` (higher-level)     | Testing context consumers, contribution flow     |
+| Factory                    | Interface implemented               | Use when…                                        |
+| -------------------------- | ----------------------------------- | ------------------------------------------------ |
+| `createMockWalletAdapter`  | `WalletAdapter` (SDK wallet module) | Testing components / hooks that call the adapter |
+| `createMockWalletProvider` | `WalletProvider` (higher-level)     | Testing context consumers, contribution flow     |
 
 ### Quick start
 
@@ -31,11 +31,11 @@ import {
   createMockWalletProvider,
   MOCK_PUBLIC_KEY,
   TESTNET_PASSPHRASE,
-} from "@/mocks/stellarWallet";   // or adjust path as needed
+} from "@/__mocks__/wallet/stellarWallet"; // or adjust path as needed
 ```
 
 > **Alias tip** — if your tsconfig has `"@/*": ["src/*"]`, place this file
-> under `src/mocks/` instead and import as `@/mocks/stellarWallet`.
+> already located under `src/__mocks__/` and imported as `@/__mocks__/wallet/stellarWallet`.
 
 ### Auto-approve everything (happy path)
 
@@ -66,9 +66,9 @@ const wallet = createMockWalletAdapter({
   signError: "User rejected the transaction",
 });
 
-await expect(
-  wallet.signTransaction("xdr", TESTNET_PASSPHRASE)
-).rejects.toThrow("User rejected the transaction");
+await expect(wallet.signTransaction("xdr", TESTNET_PASSPHRASE)).rejects.toThrow(
+  "User rejected the transaction",
+);
 ```
 
 ### Custom address / network
@@ -76,7 +76,10 @@ await expect(
 ```ts
 const wallet = createMockWalletAdapter({
   publicKey: "GCREATOR0000000000000000000000000000000000000000000000000",
-  network: { network: "MAINNET", networkPassphrase: "Public Global Stellar Network ; September 2015" },
+  network: {
+    network: "MAINNET",
+    networkPassphrase: "Public Global Stellar Network ; September 2015",
+  },
 });
 ```
 
@@ -153,7 +156,7 @@ jest.mock("@stellar/freighter-api", () => ({
 ### After
 
 ```ts
-import { createMockWalletAdapter } from "../../mocks/stellarWallet";
+import { createMockWalletAdapter } from "@/__mocks__/wallet/stellarWallet";
 
 const wallet = createMockWalletAdapter();
 // wallet.connect, wallet.signTransaction, etc. are ready to go
@@ -163,6 +166,6 @@ const wallet = createMockWalletAdapter();
 
 ## Adding new mocks
 
-1. Add a new export to `stellarWallet.ts` (or create a sibling file).
-2. Write tests in `stellarWallet.test.ts` (or a sibling `*.test.ts`).
+1. Add a new export to `wallet/stellarWallet.ts` (or create a sibling file).
+2. Write tests in `wallet/stellarWallet.test.ts` (or a sibling `*.test.ts`).
 3. Update this README.

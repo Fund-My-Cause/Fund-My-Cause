@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  *
- * Unit tests for apps/interface/mocks/stellarWallet.ts
+ * Unit tests for apps/interface/src/__mocks__/wallet/stellarWallet.ts
  *
  * Verifies the mock itself behaves correctly so tests that depend on it
  * can trust the mock's semantics, and demonstrates the mock's API as
@@ -33,7 +33,7 @@ import {
   MOCK_PUBLIC_KEY,
   TESTNET_PASSPHRASE,
   MAINNET_PASSPHRASE,
-} from "./stellarWallet";
+} from "@/__mocks__/wallet/stellarWallet";
 
 // ── createMockWalletAdapter ───────────────────────────────────────────────────
 
@@ -87,7 +87,8 @@ describe("createMockWalletAdapter", () => {
 
   describe("custom config", () => {
     it("uses the provided publicKey", async () => {
-      const customKey = "GCUSTOM0000000000000000000000000000000000000000000000000";
+      const customKey =
+        "GCUSTOM0000000000000000000000000000000000000000000000000";
       const wallet = createMockWalletAdapter({ publicKey: customKey });
       expect(await wallet.connect()).toBe(customKey);
     });
@@ -112,7 +113,9 @@ describe("createMockWalletAdapter", () => {
       const wallet = createMockWalletAdapter({
         connectError: "User denied wallet access",
       });
-      await expect(wallet.connect()).rejects.toThrow("User denied wallet access");
+      await expect(wallet.connect()).rejects.toThrow(
+        "User denied wallet access",
+      );
     });
 
     it("signTransaction rejects when signError is configured", async () => {
@@ -169,7 +172,8 @@ describe("createMockWalletAdapter", () => {
 
     it("supports mockResolvedValueOnce for one-off overrides", async () => {
       const wallet = createMockWalletAdapter();
-      const overrideKey = "GOVERRIDDEN000000000000000000000000000000000000000000000";
+      const overrideKey =
+        "GOVERRIDDEN000000000000000000000000000000000000000000000";
       wallet.connect.mockResolvedValueOnce(overrideKey);
       expect(await wallet.connect()).toBe(overrideKey);
       // Second call falls back to default
