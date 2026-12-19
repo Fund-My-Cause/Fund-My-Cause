@@ -61,7 +61,7 @@ export default [
         },
       ],
       "@typescript-eslint/no-explicit-any": "error",
-      "react-hooks/exhaustive-deps": "off",
+      "react-hooks/exhaustive-deps": "error",
       "local-rules/pascal-case-component-files": "error",
       "@next/next/no-img-element": "error",
       "@next/next/no-html-link-for-pages": "error",
@@ -141,7 +141,7 @@ export default [
       "no-undef": "off",
       "no-console": ["error", { allow: ["warn", "error"] }],
       "no-debugger": "error",
-      "react-hooks/exhaustive-deps": "warn",
+      "react-hooks/exhaustive-deps": "error",
     },
   },
   {
