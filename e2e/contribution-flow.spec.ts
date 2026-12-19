@@ -3,8 +3,10 @@ import {
   expect,
   newWalletContext,
   DEFAULT_MOCK_ADDRESS,
-} from "./fixtures/wallet";
-import testCampaign from "./fixtures/test-campaign.json";
+} from "../fixtures/wallet";
+import { createE2ETestCampaign } from "../fixtures/test-factories";
+
+const testCampaign = createE2ETestCampaign();
 
 /**
  * Issue #1736 — E2E: Full Contribution Flow with stable selectors
@@ -14,7 +16,7 @@ import testCampaign from "./fixtures/test-campaign.json";
  *
  * Also covers the rejected-transaction path and edge cases with stable selectors.
  *
- * The Freighter wallet is fully mocked via `e2e/fixtures/wallet.ts` — the
+ * The Freighter wallet is fully mocked via `fixtures/wallet.ts` — the
  * postMessage responder auto-approves SUBMIT_TRANSACTION so tests are
  * deterministic in CI without a real extension.
  *
@@ -625,8 +627,8 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
 // Donations use the same pledge journey as above, so the shared helpers are
 // reused. These two checks are donation-specific: the confirmation snapshot
 // and repeated submissions must not leave the UI in a broken state. The
-// Freighter extension is mocked via e2e/fixtures/wallet.ts, and amounts come
-// from the fixed fixture e2e/fixtures/test-campaign.json.
+// Freighter extension is mocked via fixtures/wallet.ts, and amounts come
+// from the fixed fixture fixtures/test-factories.ts (createE2ETestCampaign).
 
 const CONFIRMATION_TEXT =
   /success|confirmed|thank you|submitted|pledge received/i;

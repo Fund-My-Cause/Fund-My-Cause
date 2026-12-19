@@ -26,7 +26,7 @@
  * which keeps accessibility checks in their own spec.
  */
 
-import { test, expect } from "./fixtures/wallet";
+import { test, expect } from "../fixtures/wallet";
 import * as path from "path";
 
 test.describe("Campaign Creation Flow (#1735)", () => {

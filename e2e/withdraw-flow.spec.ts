@@ -10,7 +10,7 @@
  * which only renders once `isCreator && (status === "Successful" ||
  * (deadlinePassed && goalMet && status === "Active"))`.
  *
- * The Freighter extension is mocked via e2e/fixtures/wallet.ts so tests run
+ * The Freighter extension is mocked via fixtures/wallet.ts so tests run
  * deterministically in CI without a real extension. That mock always connects
  * as a fixed address (`GMOCK...`), which by construction never matches a real
  * campaign's creator. The creator success path (sign -> submit -> success) can
@@ -25,7 +25,7 @@
  * - Wallet integration with mock signing
  */
 
-import { test, expect } from "./fixtures/wallet";
+import { test, expect } from "../fixtures/wallet";
 
 async function openFirstCampaign(page: import("@playwright/test").Page) {
   await page.goto("/campaigns");
