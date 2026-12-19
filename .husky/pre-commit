@@ -1,6 +1,21 @@
 # Run lint-staged
 npx --no -- lint-staged --concurrent false
 
+# Gitleaks scan of staged content (issue #1951). Allowlist and false-positive
+# handling live in .gitleaks.toml; see docs/git-hooks.md#secret-scanning.
+# CI (.github/workflows/secrets-scanning.yml) runs the same config as a backstop.
+if command -v gitleaks >/dev/null 2>&1; then
+  if ! gitleaks protect --staged --config .gitleaks.toml --redact --no-banner; then
+    echo ""
+    echo "❌ gitleaks found a potential secret in the staged changes."
+    echo "   Remove it, or if it is a false positive, see docs/git-hooks.md#secret-scanning."
+    exit 1
+  fi
+else
+  echo "⚠️  gitleaks not installed; skipping local gitleaks scan (CI will still run it)."
+  echo "   Install: https://github.com/gitleaks/gitleaks#installing"
+fi
+
 # Secrets scanning: check staged files for common secret patterns
 echo "Running secrets scan on staged files..."
 

@@ -9,6 +9,20 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const pascalCaseComponentFiles = require("./eslint-rules/pascal-case-component-files.js");
 const noMixedNullUndefined = require("./eslint-rules/no-mixed-null-undefined.js");
+const todoIssueLink = require("./eslint-rules/todo-issue-link.js");
+// Length/complexity ratchet (issue #1952). Thresholds and the baseline of
+// existing offenders live in eslint-ratchet.json; see scripts/lint-ratchet.mjs.
+const lintRatchet = require("./eslint-ratchet.json");
+
+// Keep this list in sync with SCOPE_DIRS in scripts/lint-ratchet.mjs.
+const RATCHET_SCOPE = [
+  "apps/interface/src/**/*.{ts,tsx}",
+  "apps/components-lib/src/**/*.{ts,tsx}",
+  "packages/types/src/**/*.{ts,tsx}",
+];
+
+// Escape glob metacharacters so paths such as app/[locale]/ match literally.
+const escapeGlob = (p) => p.replace(/[[\]()*?{}!+@]/g, "\\$&");
 
 export default [
   {
@@ -47,10 +61,12 @@ export default [
       "local-rules": {
         rules: {
           "pascal-case-component-files": pascalCaseComponentFiles,
+          "todo-issue-link": todoIssueLink,
         },
       },
     },
     rules: {
+      "local-rules/todo-issue-link": "error",
       "@typescript-eslint/no-unused-vars": [
         "error",
         {
@@ -94,11 +110,13 @@ export default [
       "local-rules": {
         rules: {
           "no-mixed-null-undefined": noMixedNullUndefined,
+          "todo-issue-link": todoIssueLink,
         },
       },
     },
     rules: {
       "local-rules/no-mixed-null-undefined": "error",
+      "local-rules/todo-issue-link": "error",
     },
   },
   {
@@ -165,42 +183,31 @@ export default [
       "react-hooks/exhaustive-deps": "off",
     },
   },
+  // Components library: TODO/FIXME must link an issue (issue #1954).
   {
-    // Non-frontend code (#1940): same any/unused rules as the interface app.
-    files: ["services/**/*.{ts,tsx}"],
-    ignores: [
-      "services/**/*.test.{ts,tsx}",
-      "services/**/__tests__/**/*.{ts,tsx}",
-      "services/**/__mocks__/**/*.{ts,tsx}",
-      "services/**/test/**/*.{ts,tsx}",
-      "services/**/test-helpers.ts",
-    ],
+    files: ["apps/components-lib/src/**/*.{ts,tsx}"],
+    plugins: {
+      "local-rules": { rules: { "todo-issue-link": todoIssueLink } },
+    },
     rules: {
-      "@typescript-eslint/no-unused-vars": [
-        "error",
-        {
-          argsIgnorePattern: "^_",
-          varsIgnorePattern: "^_",
-          destructuredArrayIgnorePattern: "^_",
-          caughtErrors: "none",
-        },
-      ],
-      "@typescript-eslint/no-explicit-any": "error",
+      "local-rules/todo-issue-link": "error",
     },
   },
+  // Length and complexity: global limits for all in-scope files...
   {
-    // Explicit test overrides for services (#1940): fixtures may use `any`
-    // and unused helpers.
-    files: [
-      "services/**/*.test.{ts,tsx}",
-      "services/**/__tests__/**/*.{ts,tsx}",
-      "services/**/__mocks__/**/*.{ts,tsx}",
-      "services/**/test/**/*.{ts,tsx}",
-      "services/**/test-helpers.ts",
-    ],
+    files: RATCHET_SCOPE,
     rules: {
-      "@typescript-eslint/no-explicit-any": "off",
-      "@typescript-eslint/no-unused-vars": "off",
+      "max-lines": ["error", { max: lintRatchet.maxLines }],
+      complexity: ["error", lintRatchet.maxComplexity],
     },
   },
+  // ...then per-file ratchet limits for existing offenders (later blocks win).
+  // Their limits equal today's values, so they can shrink but not grow.
+  ...Object.entries(lintRatchet.files).map(([file, limit]) => ({
+    files: [escapeGlob(file)],
+    rules: {
+      "max-lines": ["error", { max: limit.lines }],
+      complexity: ["error", limit.complexity],
+    },
+  })),
 ];
