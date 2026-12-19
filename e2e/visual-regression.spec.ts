@@ -52,12 +52,12 @@ test.describe("Visual Regression – key pages", () => {
     await page.goto("/campaigns");
     await page.waitForLoadState("networkidle");
 
+    // Requires at least one campaign (same precondition as contribution-flow).
+    // Fails instead of silently skipping when none exists (issue #1925).
     const firstLink = page.locator("a[href*='/campaigns/']").first();
+    await expect(firstLink).toBeVisible({ timeout: 10_000 });
     const href = await firstLink.getAttribute("href");
-    if (!href) {
-      test.skip();
-      return;
-    }
+    expect(href, "first campaign link must have an href").toBeTruthy();
 
     await page.goto(href);
     await page.waitForLoadState("networkidle");
