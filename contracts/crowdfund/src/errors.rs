@@ -168,6 +168,8 @@ impl From<common::CommonError> for ContractError {
     /// Folds the shared [`common::CommonError`] variants into this contract's
     /// error space, preserving stable on-chain discriminants.
     ///
+    /// All 8 `CommonError` variants are comprehensively mapped:
+    ///
     /// | `CommonError` variant   | Maps to                           |
     /// |-------------------------|-----------------------------------|
     /// | `Unauthorized`          | `ContractError::Unauthorized` (33) |
