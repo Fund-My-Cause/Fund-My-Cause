@@ -326,10 +326,12 @@ export class PagerDutyIntegration {
         params: schedule_id ? { schedule_ids: [schedule_id] } : {},
       });
 
-      return response.data.oncalls.map((oncall: any) => ({
-        id: oncall.user.id,
-        name: oncall.user.summary,
-      }));
+      return response.data.oncalls.map(
+        (oncall: { user: { id: string; summary: string } }) => ({
+          id: oncall.user.id,
+          name: oncall.user.summary,
+        }),
+      );
     } catch (error) {
       logger.error({ err: error }, "Failed to get on-call users");
       return [];
@@ -400,7 +402,7 @@ export class PagerDutyIntegration {
   /**
    * Get incident alerts
    */
-  async getIncidentAlerts(incident_id: string): Promise<any[]> {
+  async getIncidentAlerts(incident_id: string): Promise<unknown[]> {
     try {
       const response = await this.client.get(
         `/incidents/${incident_id}/alerts`,
@@ -415,7 +417,7 @@ export class PagerDutyIntegration {
   /**
    * Get service details
    */
-  async getService(service_id: string): Promise<any> {
+  async getService(service_id: string): Promise<unknown> {
     try {
       const response = await this.client.get(`/services/${service_id}`);
       return response.data.service;
@@ -431,10 +433,12 @@ export class PagerDutyIntegration {
   async listServices(): Promise<Array<{ id: string; name: string }>> {
     try {
       const response = await this.client.get("/services");
-      return response.data.services.map((service: any) => ({
-        id: service.id,
-        name: service.name,
-      }));
+      return response.data.services.map(
+        (service: { id: string; name: string }) => ({
+          id: service.id,
+          name: service.name,
+        }),
+      );
     } catch (error) {
       logger.error({ err: error }, "Failed to list services");
       return [];

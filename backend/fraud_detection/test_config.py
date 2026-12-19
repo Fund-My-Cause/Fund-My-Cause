@@ -10,7 +10,7 @@ Tests that:
 """
 
 import pytest
-from config import load_fraud_detection_config, FraudDetectionConfig
+from config import FraudDetectionConfig, load_fraud_detection_config
 
 
 class TestFraudDetectionConfig:

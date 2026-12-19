@@ -509,7 +509,12 @@ fn benchmark_views(c: &mut Criterion) {
             let client = CrowdfundContractClient::new(&env, &contract_id);
             env.ledger().set_timestamp(100);
             client.initialize(
-                &creator, &token_id, &100_000, &10_000, &100, &0i128,
+                &creator,
+                &token_id,
+                &100_000,
+                &10_000,
+                &100,
+                &0i128,
                 &String::from_str(&env, "Fee Campaign"),
                 &String::from_str(&env, "Platform fee test"),
                 &None,
@@ -518,7 +523,10 @@ fn benchmark_views(c: &mut Criterion) {
                     fee_bps: 250,
                     fee_mode: crowdfund::FeeMode::OnSuccess,
                 }),
-                &None, &Category::Other, &None, &None,
+                &None,
+                &Category::Other,
+                &None,
+                &None,
             );
             black_box(client.get_campaign_info());
         })
@@ -591,13 +599,7 @@ fn benchmark_recurring(c: &mut Criterion) {
                 create_test_campaign(&env, 100_000, 10_000, 100, 0);
             let contributor = Address::generate(&env);
             token_admin_client.mint(&contributor, &10_000);
-            black_box(client.set_recurring_plan(
-                &contributor,
-                &1_000,
-                &token_id,
-                &1_000u64,
-                &None,
-            ));
+            black_box(client.set_recurring_plan(&contributor, &1_000, &token_id, &1_000u64, &None));
         })
     });
 

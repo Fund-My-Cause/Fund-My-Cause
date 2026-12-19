@@ -7,24 +7,26 @@ on:
   push:
     branches: [main, develop]
     paths:
-      - 'services/indexer/**'
-      - 'services/graphql-api/**'
-      - 'services/monitoring-service/**'
-      - 'packages/types/**'
-      - 'sdks/js/**'
-      - '.github/workflows/backend_ci.yml'
+      - "services/indexer/**"
+      - "services/graphql-api/**"
+      - "services/monitoring-service/**"
+      - "backend/**"
+      - "packages/types/**"
+      - "sdks/js/**"
+      - ".github/workflows/backend_ci.yml"
   pull_request:
     branches: [main, develop]
     paths:
-      - 'services/indexer/**'
-      - 'services/graphql-api/**'
-      - 'services/monitoring-service/**'
-      - 'packages/types/**'
-      - 'sdks/js/**'
-      - '.github/workflows/backend_ci.yml'
+      - "services/indexer/**"
+      - "services/graphql-api/**"
+      - "services/monitoring-service/**"
+      - "backend/**"
+      - "packages/types/**"
+      - "sdks/js/**"
+      - ".github/workflows/backend_ci.yml"
 
 env:
-  NODE_VERSION: '20'
+  NODE_VERSION: "20"
 
 jobs:
   # ── Lint ─────────────────────────────────────────────────────────────────────
@@ -219,3 +221,24 @@ jobs:
       - name: Integration tests
         working-directory: services/graphql-api
         run: npx vitest run --project=integration
+
+  # ── Python backend (#1949) ────────────────────────────────────────────────────
+  python-lint:
+    name: Python lint (ruff + mypy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install lint tools and backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r backend/requirements-lint.txt \
+            -r backend/fraud_detection/requirements.txt \
+            -r backend/recommendations/requirements.txt
+
+      - name: Lint and type-check backend (make lint-py)
+        run: make lint-py

@@ -28,7 +28,9 @@ mod common;
 
 use soroban_sdk::{testutils::Address as _, Address, Env};
 
-use common::{deploy, deploy_and_init, assert_list_exact, assert_status_count, register_n_with_status};
+use common::{
+    assert_list_exact, assert_status_count, deploy, deploy_and_init, register_n_with_status,
+};
 use registry::{CampaignStatus, ContractError};
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -396,8 +398,16 @@ fn test_admin_authority_remains_stable_across_status_transitions() {
     let campaign = Address::generate(&env);
     client.register_with_status(&campaign, &CampaignStatus::Active);
 
-    client.update_status(&campaign, &CampaignStatus::Active, &CampaignStatus::Successful);
-    client.update_status(&campaign, &CampaignStatus::Successful, &CampaignStatus::Failed);
+    client.update_status(
+        &campaign,
+        &CampaignStatus::Active,
+        &CampaignStatus::Successful,
+    );
+    client.update_status(
+        &campaign,
+        &CampaignStatus::Successful,
+        &CampaignStatus::Failed,
+    );
 
     assert_eq!(
         client

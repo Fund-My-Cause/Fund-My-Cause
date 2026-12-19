@@ -14,7 +14,7 @@ export class PubSubService {
   /**
    * Publish an event
    */
-  async publish(channel: string, payload: any): Promise<void> {
+  async publish(channel: string, payload: unknown): Promise<void> {
     try {
       await this.pubsub.publish(channel, payload);
     } catch (error) {

@@ -2,31 +2,39 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CampaignData } from "@/types/soroban";
-import { createAnalyticsWebSocket, fetchAnalyticsSnapshot, RealtimeAnalyticsPayload } from "@/services/analytics.service";
+import {
+  createAnalyticsWebSocket,
+  fetchAnalyticsSnapshot,
+  RealtimeAnalyticsPayload,
+} from "@/services/analytics.service";
 
 export function useRealTimeAnalytics(campaigns: CampaignData[]) {
-  const [realtimeCampaigns, setRealtimeCampaigns] = useState<CampaignData[]>(campaigns);
+  const [realtimeCampaigns, setRealtimeCampaigns] =
+    useState<CampaignData[]>(campaigns);
   const [connected, setConnected] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<number>(Date.now());
   const [error, setError] = useState<string | null>(null);
 
   const campaignIds = useMemo(
     () => campaigns.map((campaign) => campaign.contractId),
-    [campaigns]
+    [campaigns],
   );
 
   useEffect(() => {
     setRealtimeCampaigns(campaigns);
   }, [campaigns]);
 
+  const campaignIdsKey = campaignIds.join(",");
+
   useEffect(() => {
-    if (typeof window === "undefined" || campaignIds.length === 0) {
+    if (typeof window === "undefined" || campaignIdsKey === "") {
       return;
     }
+    const ids = campaignIdsKey.split(",");
 
     let disconnected = false;
     const socket = createAnalyticsWebSocket(
-      campaignIds,
+      ids,
       (payload: RealtimeAnalyticsPayload) => {
         if (disconnected) return;
         setRealtimeCampaigns(payload.campaigns);
@@ -41,10 +49,10 @@ export function useRealTimeAnalytics(campaigns: CampaignData[]) {
         if (disconnected) return;
         setConnected(false);
         setError("Live analytics unavailable. Showing latest cached snapshot.");
-      }
+      },
     );
 
-    void fetchAnalyticsSnapshot(campaignIds)
+    void fetchAnalyticsSnapshot(ids)
       .then((snapshot) => {
         if (disconnected) return;
         if (snapshot.campaigns.length > 0) {
@@ -61,7 +69,7 @@ export function useRealTimeAnalytics(campaigns: CampaignData[]) {
       disconnected = true;
       socket.disconnect();
     };
-  }, [campaignIds.join(",")]);
+  }, [campaignIdsKey]);
 
   return {
     analytics: realtimeCampaigns,

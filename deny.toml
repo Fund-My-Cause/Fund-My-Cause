@@ -1,0 +1,63 @@
+# cargo-deny configuration (Issue #1950).
+#
+# Checks run in CI (.github/workflows/security-audit.yml, job `cargo-deny`):
+#   cargo deny check
+# Triage of findings, and how to add an exception, is documented in
+# security/cargo-deny-triage.md. Every exception must carry a reason.
+
+[graph]
+# Check the full dependency graph, not just the current platform.
+all-features = true
+
+[advisories]
+version = 2
+# Yanked crates fail the build; they can be replaced or pinned with a reason.
+yanked = "deny"
+# Advisory exceptions go here, each with an `id` and a `reason`.
+# Keep this list short; see the triage doc before adding an entry.
+ignore = []
+
+[licenses]
+version = 2
+confidence-threshold = 0.93
+# Permissive licenses only. Dual-licensed crates such as "MIT OR Apache-2.0"
+# are accepted when at least one of their options is on this list.
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "CC0-1.0",
+    "ISC",
+    "MIT",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+
+[bans]
+# Duplicate versions are denied, except for the crates listed in `skip` below.
+# Each entry is a baseline from the initial audit; remove it when the duplicate
+# is gone. New duplicates fail the check.
+multiple-versions = "deny"
+wildcards = "deny"
+allow-wildcard-paths = true
+highlight = "all"
+skip = [
+    { crate = "getrandom", reason = "0.2 comes in via rand_core 0.6 (crypto-bigint, ed25519-dalek); 0.3/0.4 via newer crates" },
+    { crate = "hashbrown", reason = "0.13 comes in via ark-ec (arkworks); other majors via indexmap and std-side crates" },
+    { crate = "indexmap", reason = "1.x retained by an older dependency; 2.x used elsewhere in the tree" },
+    { crate = "r-efi", reason = "both versions come in via getrandom on the UEFI/Windows targets" },
+    { crate = "rand", reason = "0.8 comes in via ark-std (arkworks); 0.9 via newer crates" },
+    { crate = "rand_chacha", reason = "0.3 comes in via rand 0.8 (ark-std, soroban-env-host); 0.9 via rand 0.9" },
+    { crate = "rand_core", reason = "0.6 comes in via crypto-bigint and ed25519-dalek; 0.9 via rand 0.9" },
+    { crate = "stellar-strkey", reason = "0.0.13 comes in via soroban-env-host and soroban-sdk; 0.0.16 via other stellar crates" },
+    { crate = "syn", reason = "1.x comes in via ark-ff-macros (arkworks proc macros); 2.x via everything else" },
+    { crate = "wasmparser", reason = "0.116 comes in via soroban-env-common and soroban-env-host; 0.244 via other wasm tooling" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

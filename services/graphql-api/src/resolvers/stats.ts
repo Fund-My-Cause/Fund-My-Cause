@@ -3,7 +3,7 @@ import type { IResolvers } from "@graphql-tools/utils";
 import type { Context } from "../types.js";
 import { CACHE_TTL, CacheKeys } from "../services/cache.js";
 
-export const statsResolvers: IResolvers<any, Context> = {
+export const statsResolvers: IResolvers<unknown, Context> = {
   Query: {
     async stats(_, __, context: Context) {
       const cacheKey = CacheKeys.platformStats;

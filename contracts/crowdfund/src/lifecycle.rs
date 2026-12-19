@@ -163,7 +163,7 @@ pub(crate) fn initialize(
 #[cfg(test)]
 mod issue_1898_tests {
     use super::*;
-    use crate::{types::Status, storage::KEY_STATUS};
+    use crate::{storage::KEY_STATUS, types::Status};
     use soroban_sdk::Env;
 
     /// Contribution eligibility is consistent for every lifecycle status.

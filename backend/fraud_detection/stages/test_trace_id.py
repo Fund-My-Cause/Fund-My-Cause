@@ -9,8 +9,6 @@ Verifies that:
 
 from __future__ import annotations
 
-import pytest
-
 from stages.trace_id import TRACE_ID_HEADER, is_valid_trace_id
 
 

@@ -15,12 +15,16 @@ import {
 } from "@/services/search.service";
 import type {
   SearchFilters,
+  SearchResult,
   UserPreferences,
   SortOption,
   FilterStatus,
 } from "@/services/search.service";
 
-export type { SearchFilters };
+export type { SearchFilters, SearchResult, SortOption, FilterStatus };
+export type { ScoredCampaign, SearchFacets } from "@/services/search.service";
+export { useSavedSearches } from "@/hooks/useSavedSearches";
+export type { SavedSearch } from "@/services/savedSearch.service";
 
 const BASE_PATH = "/campaigns";
 
@@ -103,8 +107,7 @@ export function useAdvancedSearch(campaigns: Campaign[]) {
       setPreferences(updated);
       savePreferences(updated);
     }
-    // preferences omitted intentionally: query recording must execute strictly when query string changes
-  }, [filters.query]);
+  }, [filters.query, preferences]);
 
   // ── Derived state ──────────────────────────────────────────────────────────
 

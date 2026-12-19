@@ -1,12 +1,11 @@
 /** @type {import('jest').Config} */
 const config = {
   testEnvironment: "jsdom",
-  // Include tests under src/ AND the mocks/ directory (issue #1167)
+  // All tests live under src/ (manual mocks and their tests live in
+  // src/__mocks__, the single mock location — issue #1923).
   testMatch: [
     "<rootDir>/src/**/*.test.{ts,tsx}",
     "<rootDir>/src/**/*.spec.{ts,tsx}",
-    "<rootDir>/mocks/**/*.test.{ts,tsx}",
-    "<rootDir>/mocks/**/*.spec.{ts,tsx}",
   ],
   transform: { "^.+\\.tsx?$": ["ts-jest", { tsconfig: { jsx: "react-jsx" } }] },
   moduleNameMapper: {
@@ -22,15 +21,17 @@ const config = {
     "^@fund-my-cause/types/(.*)$": "<rootDir>/../../packages/types/src/$1",
     // SDK wallet module — resolve to TypeScript source for ts-jest (issue #1167)
     "^@fund-my-cause/sdk$": "<rootDir>/../../sdks/js/src/index.ts",
-    "^@fund-my-cause/sdk/wallet$": "<rootDir>/../../sdks/js/src/wallet/index.ts",
+    "^@fund-my-cause/sdk/wallet$":
+      "<rootDir>/../../sdks/js/src/wallet/index.ts",
     "^@fund-my-cause/sdk/(.*)$": "<rootDir>/../../sdks/js/src/$1",
+    "^@fund-my-cause/test-utils$":
+      "<rootDir>/../../packages/test-utils/src/index.ts",
     "^@fixtures/(.*)$": "<rootDir>/../../fixtures/$1",
     "^@/lib/soroban$": "<rootDir>/src/__mocks__/lib/soroban.ts",
     "^@/lib/graphql/client$": "<rootDir>/src/__mocks__/lib/graphql/client.ts",
     "^@/lib/constants$": "<rootDir>/src/__mocks__/lib/constants.ts",
     "^@/i18n/(.*)$": "<rootDir>/src/__mocks__/i18n/$1",
     "^next-intl$": "<rootDir>/src/__mocks__/next-intl.ts",
-    "^next-intl/(.*)$": "<rootDir>/src/__mocks__/next-intl/$1.ts",
     "^@/hooks/useTheme$": "<rootDir>/src/__mocks__/hooks/useTheme.ts",
     "^vitest$": "<rootDir>/src/__mocks__/vitest.ts",
     "\\.css$": "<rootDir>/src/__mocks__/styleMock.js",

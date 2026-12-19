@@ -13,7 +13,7 @@ import { test as base, expect, type BrowserContext } from "@playwright/test";
  * All tests use a per-scenario Freighter mock injected via addInitScript so
  * there is no dependency on the browser extension. The mocks run in the page's
  * own context, which means they can be overridden per test without touching the
- * shared fixture in e2e/fixtures/wallet.ts.
+ * shared fixture in fixtures/wallet.ts.
  *
  * Acceptance criteria (from issue):
  *   ✓ Each test asserts a specific, user-visible error state — not just
@@ -501,6 +501,116 @@ base.describe("Wallet edge case — disconnect mid-flow (#1064)", () => {
       ).not.toBeVisible({ timeout: 2_000 });
 
       await page.close();
+    },
+  );
+});
+
+// ── Scenario 4 & 5: locked wallet and wallet timeout (#1928) ─────────────────
+
+/**
+ * Injects a Freighter mock that connects normally but fails every
+ * `signTransaction` call with the supplied error message. Used to simulate
+ * wallet-side failures that surface only at signing time (locked extension,
+ * unresponsive extension bridge).
+ */
+async function injectSignFailureMock(
+  context: BrowserContext,
+  errorMessage: string,
+) {
+  await context.addInitScript((message: string) => {
+    (window as any).freighterApi = {
+      isConnected: () => Promise.resolve(true),
+      getPublicKey: () =>
+        Promise.resolve(
+          "GMOCK000000000000000000000000000000000000000000000000000000",
+        ),
+      getNetwork: () => Promise.resolve("TESTNET"),
+      getNetworkDetails: () =>
+        Promise.resolve({
+          network: "TESTNET",
+          networkUrl: "https://horizon-testnet.stellar.org",
+          networkPassphrase: "Test SDF Network ; September 2015",
+        }),
+      signTransaction: () => Promise.reject(new Error(message)),
+    };
+  }, errorMessage);
+}
+
+/** Drives the pledge modal up to and including the confirm click. */
+async function submitPledge(page: import("@playwright/test").Page) {
+  await openFirstCampaign(page);
+  await connectWalletIfNeeded(page);
+  await page.getByRole("button", { name: /pledge/i }).click();
+
+  const amountInput = page
+    .locator(
+      "input[name='amount'], input[placeholder*='Amount'], input[placeholder*='amount'], input[type='number']",
+    )
+    .first();
+  await expect(amountInput).toBeVisible({ timeout: 8_000 });
+  await amountInput.fill("10");
+  await page.getByRole("button", { name: /confirm pledge/i }).click();
+}
+
+base.describe("Wallet edge case — locked wallet (#1928)", () => {
+  let context: BrowserContext;
+
+  base.beforeEach(async ({ browser }) => {
+    context = await browser.newContext();
+    await injectSignFailureMock(
+      context,
+      "Wallet is locked. Unlock it to continue.",
+    );
+  });
+
+  base.afterEach(async () => {
+    await context.close();
+  });
+
+  base(
+    "shows a Transaction Failed state with the wallet's locked message, not a success receipt",
+    async () => {
+      const page = await context.newPage();
+      await submitPledge(page);
+
+      const status = page.locator('[role="status"]');
+      await expect(status.getByText("Transaction Failed")).toBeVisible({
+        timeout: 10_000,
+      });
+      await expect(status.getByText(/wallet is locked/i)).toBeVisible();
+      await expect(
+        page.getByText("Pledge submitted successfully!"),
+      ).toHaveCount(0);
+    },
+  );
+});
+
+base.describe("Wallet edge case — wallet timeout (#1928)", () => {
+  let context: BrowserContext;
+
+  base.beforeEach(async ({ browser }) => {
+    context = await browser.newContext();
+    await injectSignFailureMock(
+      context,
+      "Request timeout: the wallet did not respond in time",
+    );
+  });
+
+  base.afterEach(async () => {
+    await context.close();
+  });
+
+  base(
+    "surfaces a Transaction Failed state with the timeout message instead of hanging",
+    async () => {
+      const page = await context.newPage();
+      await submitPledge(page);
+
+      const status = page.locator('[role="status"]');
+      await expect(status.getByText("Transaction Failed")).toBeVisible({
+        timeout: 10_000,
+      });
+      await expect(status.getByText(/did not respond in time/i)).toBeVisible();
     },
   );
 });

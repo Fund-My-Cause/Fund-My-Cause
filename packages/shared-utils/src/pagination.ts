@@ -81,7 +81,7 @@ export interface PaginationArgs {
 
 // ── Errors ────────────────────────────────────────────────────────────────────
 
-import { AppError } from "./errors.js";
+import { AppError } from "./errors";
 
 /** Thrown when a cursor string cannot be decoded. */
 export class CursorDecodeError extends AppError {
@@ -170,13 +170,13 @@ export function resolvePaginationArgs(args: PaginationArgs = {}): {
  *
  * @param items      The items for the current page (length ≤ limit).
  * @param offset     The zero-based offset at which the page starts.
- * @param limit      The page size used for the query.
+ * @param _limit     The page size used for the query (unused; kept for API parity).
  * @param totalCount The total number of matching records.
  */
 export function buildConnection<T>(
   items: T[],
   offset: number,
-  limit: number,
+  _limit: number,
   totalCount: number,
 ): Connection<T> {
   const edges: PageEdge<T>[] = items.map((node, i) => ({
@@ -206,7 +206,7 @@ export function buildConnection<T>(
 export function buildPage<T>(
   items: T[],
   offset: number,
-  limit: number,
+  _limit: number,
   totalCount: number,
 ): Page<T> {
   const startCursor = items.length > 0 ? encodeCursor(offset) : null;

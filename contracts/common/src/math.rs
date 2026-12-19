@@ -19,6 +19,9 @@ pub const REWARD_DIVISOR: i128 = 1_000_000;
 /// Returns `amount * bps / 10_000`, truncated toward zero.
 /// Returns `Err(CommonError::InvalidInput)` on overflow or if `bps > 10_000`.
 ///
+/// # Errors
+/// Returns `CommonError::InvalidInput` on overflow or if `bps > 10_000`.
+///
 /// # Examples
 /// ```
 /// # use common::math::apply_bps;
@@ -41,6 +44,7 @@ pub fn apply_bps(amount: i128, bps: u32) -> Result<i128, crate::CommonError> {
 /// Returns `amount * bps / 10_000`, truncated toward zero.
 /// Saturates at `i128::MAX` on overflow instead of returning an error.
 /// Use this in read-only views where degraded precision is preferred over failure.
+#[must_use]
 pub fn apply_bps_saturating(amount: i128, bps: u32) -> i128 {
     amount.saturating_mul(i128::from(bps)) / BASIS_POINTS_MAX
 }
@@ -51,6 +55,9 @@ pub fn apply_bps_saturating(amount: i128, bps: u32) -> i128 {
 /// on overflow or if `denominator == 0`.
 ///
 /// Useful for vesting schedules, refund proportions, and similar calculations.
+///
+/// # Errors
+/// Returns `CommonError::InvalidInput` on overflow or if `denominator == 0`.
 pub fn proportional(
     numerator: i128,
     denominator: i128,
@@ -72,6 +79,7 @@ pub fn proportional(
 /// extreme values. Returns `0` for non-positive inputs or a zero denominator.
 /// This is the shared replacement for the progress/success-rate calculations
 /// in analytics views.
+#[must_use]
 pub fn ratio_bps(numerator: i128, denominator: i128) -> u32 {
     if numerator <= 0 || denominator <= 0 {
         return 0;

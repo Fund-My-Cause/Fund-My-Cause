@@ -54,7 +54,7 @@ pub fn deploy_and_init(env: &Env) -> (RegistryContractClient, Address) {
 pub fn deploy_and_init_no_mock(env: &Env) -> (RegistryContractClient, Address) {
     let client = deploy(env);
     let admin = Address::generate(env);
-    env.mock_all_auths();          // needed for `initialize` itself
+    env.mock_all_auths(); // needed for `initialize` itself
     client.initialize(&admin);
     (client, admin)
 }
@@ -62,11 +62,7 @@ pub fn deploy_and_init_no_mock(env: &Env) -> (RegistryContractClient, Address) {
 // ── Scenario helpers ──────────────────────────────────────────────────────────
 
 /// Register `n` unique campaigns and return their addresses.
-pub fn register_n_campaigns(
-    env: &Env,
-    client: &RegistryContractClient,
-    n: usize,
-) -> Vec<Address> {
+pub fn register_n_campaigns(env: &Env, client: &RegistryContractClient, n: usize) -> Vec<Address> {
     (0..n)
         .map(|_| {
             let c = Address::generate(env);
@@ -109,11 +105,7 @@ pub fn register_n_with_category(
 }
 
 /// Assert that only `expected` addresses appear in the global registry list.
-pub fn assert_list_exact(
-    client: &RegistryContractClient,
-    expected_len: u32,
-    msg: &str,
-) {
+pub fn assert_list_exact(client: &RegistryContractClient, expected_len: u32, msg: &str) {
     assert_eq!(client.list(&0, &1000).len(), expected_len, "{msg}");
 }
 

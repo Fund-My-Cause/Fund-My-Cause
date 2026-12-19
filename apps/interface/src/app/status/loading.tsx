@@ -10,14 +10,17 @@ import {
   Skeleton,
   SkeletonCard,
   SkeletonList,
-  SkeletonText,
 } from "@fund-my-cause/components";
 
 export default function StatusLoading() {
   return (
     <div style={{ padding: "20px", maxWidth: "1000px", margin: "0 auto" }}>
       <div style={{ marginBottom: "30px" }}>
-        <Skeleton width="300px" height="32px" style={{ marginBottom: "10px" }} />
+        <Skeleton
+          width="300px"
+          height="32px"
+          style={{ marginBottom: "10px" }}
+        />
         <Skeleton width="500px" height="20px" />
       </div>
 
@@ -34,7 +37,11 @@ export default function StatusLoading() {
       </div>
 
       <div style={{ marginTop: "30px" }}>
-        <Skeleton width="200px" height="28px" style={{ marginBottom: "15px" }} />
+        <Skeleton
+          width="200px"
+          height="28px"
+          style={{ marginBottom: "15px" }}
+        />
         <SkeletonList rows={5} />
       </div>
     </div>

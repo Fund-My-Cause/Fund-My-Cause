@@ -14,6 +14,50 @@ export interface UserFixture {
   level: number;
 }
 
+/** Shape of the deterministic E2E campaign (see createE2ETestCampaign). */
+export interface E2ETestCampaign {
+  id: string;
+  contractId: string;
+  title: string;
+  description: string;
+  creator: string;
+  goal: number;
+  goalXlm: number;
+  raised: number;
+  raisedXlm: number;
+  deadline: number;
+  status: string;
+  category: string;
+  token: string;
+  minContribution: number;
+  minContributionXlm: number;
+  totalContributors: number;
+  percentageFunded: number;
+  daysRemaining: number;
+  image: string | null;
+  videoUrl: string | null;
+  platformFeeBps: number;
+  hasRBACEnabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+  donationAmount: string;
+  expectedRaisedAfterDonation: number;
+  expectedProgressAfterDonation: number;
+}
+
+/** Shape of the intentionally invalid campaign form payload. */
+export interface InvalidCampaignPayload {
+  contractId: string;
+  token: string;
+  title: string;
+  description: string;
+  goal: string;
+  minContribution: string;
+  deadline: string;
+  videoUrl: string;
+  feeBps: string;
+}
+
 export interface TransactionFixture {
   txHash: string;
   contributor: string;
@@ -75,6 +119,68 @@ export function createTransactionFixture(
     campaignId: "campaign-test-001",
     campaignTitle: "Clean Water Campaign",
     status: "Confirmed",
+    ...overrides,
+  };
+}
+
+/**
+ * Deterministic campaign used exclusively by E2E tests. Replaces the former
+ * `e2e/fixtures/test-campaign.json`; values are static to prevent flakiness.
+ */
+export function createE2ETestCampaign(
+  overrides: Partial<E2ETestCampaign> = {},
+): E2ETestCampaign {
+  return {
+    id: "CTESTCAMPAIGN111111111111111111111111111111111111111111",
+    contractId: "CTESTCAMPAIGN111111111111111111111111111111111111111111",
+    title: "E2E Test Campaign — Clean Water Initiative",
+    description:
+      "A deterministic, seeded campaign used exclusively by E2E tests. Static values prevent flakiness across runs.",
+    creator: "GCREATOR111111111111111111111111111111111111111111111",
+    goal: 10000000000,
+    goalXlm: 1000,
+    raised: 3000000000,
+    raisedXlm: 300,
+    deadline: 9999999999,
+    status: "ACTIVE",
+    category: "Environment",
+    token: "CTOKEN11111111111111111111111111111111111111111111111",
+    minContribution: 10000000,
+    minContributionXlm: 1,
+    totalContributors: 12,
+    percentageFunded: 30.0,
+    daysRemaining: 365,
+    image: null,
+    videoUrl: null,
+    platformFeeBps: 250,
+    hasRBACEnabled: false,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    donationAmount: "10",
+    expectedRaisedAfterDonation: 310,
+    expectedProgressAfterDonation: 31.0,
+    ...overrides,
+  };
+}
+
+/**
+ * Deliberately invalid campaign payload used to exercise form validation.
+ * Replaces the former `e2e/fixtures/test-campaign-invalid.json`.
+ */
+export function createInvalidCampaignPayload(
+  overrides: Partial<InvalidCampaignPayload> = {},
+): InvalidCampaignPayload {
+  return {
+    contractId: "INVALID_CONTRACT_ID",
+    token: "   ",
+    title:
+      "E2E Campaign Test with an extremely long title that exceeds the maximum limit of one hundred characters to trigger validation error",
+    description: "",
+    goal: "-100",
+    minContribution: "200",
+    deadline: "2020-01-01",
+    videoUrl: "http://not-secure.com",
+    feeBps: "15000",
     ...overrides,
   };
 }

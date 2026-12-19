@@ -1,38 +1,32 @@
 """Tests for the fraud/anomaly detection pipeline (#636, #904)."""
 
+import inspect
 import re
 import time
-import inspect
-import asyncio
-import pytest
-from fastapi.testclient import TestClient
 
+import pipeline as pipeline_module
+import scoring
+from fastapi.testclient import TestClient
 from pipeline import (
+    _CAMPAIGN_RECORDS,
+    _CONTRIBUTIONS,
+    _REFUNDS,
+    DUPLICATE_SCAN_MIN_INTERVAL_SECONDS,
+    SPIKE_MAX_CONTRIBUTIONS,
+    WASH_MIN_OCCURRENCES,
     CampaignRecord,
     ContributionEvent,
     ContributionPayload,
-    DUPLICATE_SCAN_MIN_INTERVAL_SECONDS,
     FlagReason,
     RefundEvent,
     ScoringJob,
-    _CAMPAIGN_RECORDS,
-    _CONTRIBUTIONS,
-    _QUEUE,
-    _REFUNDS,
     _scoring_queue,
-    _scoring_worker,
     app,
     run_full_scan,
     scan_contribution_spikes,
     scan_duplicate_content,
     scan_wash_contributions,
-    WASH_MIN_OCCURRENCES,
-    WASH_WINDOW_SECONDS,
-    SPIKE_MAX_CONTRIBUTIONS,
-    SPIKE_WINDOW_SECONDS,
 )
-import pipeline as pipeline_module
-import scoring
 
 client = TestClient(app)
 
@@ -292,7 +286,7 @@ def test_full_async_path_enqueue_process_result_applied():
         transactionHash="0xWASH",
         timestamp=now + (WASH_MIN_OCCURRENCES - 1) * 10,
     )
-    job = ScoringJob(payload=payload)
+    ScoringJob(payload=payload)
 
     # Simulate what the worker does when it processes the job
     _CONTRIBUTIONS.append(ContributionEvent(

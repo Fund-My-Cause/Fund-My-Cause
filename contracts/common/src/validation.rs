@@ -23,6 +23,9 @@ use crate::error::CommonError;
 /// # Returns
 /// * `Ok(())` if `amount > 0`
 /// * `Err(CommonError::InvalidInput)` otherwise
+///
+/// # Errors
+/// Returns `CommonError::InvalidInput` when `amount <= 0`.
 pub fn validate_positive_amount(amount: i128) -> Result<(), CommonError> {
     if amount <= 0 {
         return Err(CommonError::InvalidInput);
@@ -43,6 +46,10 @@ pub fn validate_positive_amount(amount: i128) -> Result<(), CommonError> {
 /// * `Ok(())` if the goal is valid
 /// * `Err(CommonError::InvalidInput)` if `goal <= 0`
 /// * `Err(CommonError::Overflow)` if `goal > i128::MAX / 2`
+///
+/// # Errors
+/// Returns `CommonError::InvalidInput` if `goal <= 0`, or `CommonError::Overflow`
+/// if `goal > i128::MAX / 2`.
 pub fn validate_goal(goal: i128) -> Result<(), CommonError> {
     if goal <= 0 {
         return Err(CommonError::InvalidInput);
@@ -65,6 +72,9 @@ pub fn validate_goal(goal: i128) -> Result<(), CommonError> {
 /// # Returns
 /// * `Ok(())` if `deadline > current_time`
 /// * `Err(CommonError::InvalidInput)` otherwise
+///
+/// # Errors
+/// Returns `CommonError::InvalidInput` when `deadline <= current_time`.
 pub fn validate_deadline(deadline: u64, current_time: u64) -> Result<(), CommonError> {
     if deadline <= current_time {
         return Err(CommonError::InvalidInput);
@@ -82,6 +92,10 @@ pub fn validate_deadline(deadline: u64, current_time: u64) -> Result<(), CommonE
 /// # Returns
 /// * `Ok(())` if the range is valid
 /// * `Err(CommonError::InvalidInput)` otherwise
+///
+/// # Errors
+/// Returns `CommonError::InvalidInput` when either bound is negative or
+/// `max_amount < min_amount` while `max_amount > 0`.
 pub fn validate_amount_range(min_amount: i128, max_amount: i128) -> Result<(), CommonError> {
     if min_amount < 0 || max_amount < 0 {
         return Err(CommonError::InvalidInput);

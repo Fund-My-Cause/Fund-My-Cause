@@ -26,9 +26,8 @@ normalize
   - Negative value within a negative range normalises correctly.
 """
 
-import math
-import sys
 import os
+import sys
 
 import pytest
 
@@ -36,7 +35,6 @@ import pytest
 sys.path.insert(0, os.path.dirname(__file__))
 
 from shared_math_utils import normalize, round_score
-
 
 # ===========================================================================
 # round_score

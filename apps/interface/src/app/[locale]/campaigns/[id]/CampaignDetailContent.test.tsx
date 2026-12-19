@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- test fixtures intentionally render a plain <img> */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { CampaignDetailContent } from "./CampaignDetailContent";
 import { useCampaign } from "@/hooks/useCampaign";
@@ -32,7 +33,6 @@ jest.mock("@/components/ui/CountdownTimer", () => ({
 jest.mock("@/components/ui/ShareButton", () => ({
   ShareButton: () => <button>Share campaign</button>,
 }));
-jest.mock("@/components/campaigns", () => ({}));
 jest.mock("@/components/ui/SimilarCampaigns", () => ({
   SimilarCampaigns: () => null,
 }));

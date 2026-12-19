@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@fund-my-cause/sdk": ["../sdks/js/src/index.ts"],
+      "@fund-my-cause/sdk/wallet": ["../sdks/js/src/wallet/index.ts"],
+      "@fund-my-cause/components": [
+        "../apps/components-lib/src/ProgressBar.tsx"
+      ]
+    }
+  },
+  "include": ["ContributionWidget.tsx"]
+}

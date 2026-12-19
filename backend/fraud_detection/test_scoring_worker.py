@@ -22,10 +22,8 @@ These tests verify that:
 
 from __future__ import annotations
 
-import sys
 import os
-import math
-import types
+import sys
 
 import pytest
 
@@ -43,7 +41,6 @@ for _p in (_THIS_DIR, _SHARED_DIR):
 from scoring import jaccard_similarity, normalize, round_score, severity_score
 from shared_math_utils import normalize as _sm_normalize
 from shared_math_utils import round_score as _sm_round_score
-
 
 # ===========================================================================
 # 1. jaccard_similarity
@@ -224,7 +221,6 @@ class TestPipelineUsesScoringModule:
         scan_duplicate_content picks up the replacement.
         """
         import pipeline as pipeline_module
-        import scoring as scoring_module
 
         calls: list[tuple[str, str]] = []
 

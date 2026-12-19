@@ -1,7 +1,11 @@
 "use client";
 
 import React, { useRef, useState, useCallback } from "react";
-import ReactCrop, { type Crop, centerCrop, makeAspectCrop } from "react-image-crop";
+import ReactCrop, {
+  type Crop,
+  centerCrop,
+  makeAspectCrop,
+} from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
 
 const ASPECT_RATIO = 16 / 9;
@@ -17,20 +21,28 @@ interface CropToolProps {
  * An in-browser image crop tool that enforces a 16:9 aspect ratio.
  * Converts the cropped region to a WebP blob before calling onConfirm.
  */
-export function CropTool({ imageSrc, onConfirm, onCancel, onError }: CropToolProps) {
+export function CropTool({
+  imageSrc,
+  onConfirm,
+  onCancel,
+  onError,
+}: CropToolProps) {
   const imgRef = useRef<HTMLImageElement>(null);
   const [crop, setCrop] = useState<Crop>();
 
   /** Set an initial centered 16:9 crop once the image dimensions are known. */
-  const onImageLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
-    const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
-    const centered = centerCrop(
-      makeAspectCrop({ unit: "%", width: 90 }, ASPECT_RATIO, w, h),
-      w,
-      h,
-    );
-    setCrop(centered);
-  }, []);
+  const onImageLoad = useCallback(
+    (e: React.SyntheticEvent<HTMLImageElement>) => {
+      const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+      const centered = centerCrop(
+        makeAspectCrop({ unit: "%", width: 90 }, ASPECT_RATIO, w, h),
+        w,
+        h,
+      );
+      setCrop(centered);
+    },
+    [],
+  );
 
   const handleConfirm = useCallback(() => {
     const img = imgRef.current;

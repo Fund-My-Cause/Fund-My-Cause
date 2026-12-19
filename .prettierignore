@@ -1,0 +1,40 @@
+# Prettier ignore list (#1941). Paths follow gitignore syntax.
+
+# Dependencies and build output
+node_modules
+**/node_modules
+dist
+**/dist
+.next
+**/.next
+target
+**/target
+coverage
+**/coverage
+
+# Lockfiles are written by their package managers, not by hand
+package-lock.json
+Cargo.lock
+
+# Generated code (regenerate instead of formatting)
+apps/interface/src/lib/graphql/generated.ts
+**/test_snapshots
+e2e/snapshots
+fixtures/seed-data.json
+fixtures/test-fixtures.json
+
+# Env files, which Prettier would otherwise infer as another language
+.env
+.env.*
+apps/interface/.env.graphql
+
+# Files Prettier cannot parse yet. Each one has a syntax error that needs a
+# content fix first, then it can be removed from this list.
+.github/workflows/cost-monitoring.yml
+.github/workflows/disaster-recovery-testing.yml
+.github/workflows/multi-region-deployment.yml
+apps/components-lib/src/CampaignListSkeleton.tsx
+apps/interface/src/lib/date.ts
+apps/interface/src/app/\[locale\]/campaigns/page.tsx
+e2e/create-campaign-wizard.spec.ts
+services/__tests__/shared-secrets.test.ts

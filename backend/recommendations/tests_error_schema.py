@@ -11,9 +11,6 @@ Verifies that:
 from __future__ import annotations
 
 import pytest
-from fastapi.testclient import TestClient
-from fastapi.responses import JSONResponse
-
 from error_schema import (
     ErrorCode,
     ErrorDetail,
@@ -26,11 +23,13 @@ from error_schema import (
 from errors import (
     AppError,
     BadRequestError,
-    NotFoundError,
     InternalError,
+    NotFoundError,
     ServiceUnavailableError,
     error_handler,
 )
+from fastapi.responses import JSONResponse
+from fastapi.testclient import TestClient
 from service import app
 
 client = TestClient(app)

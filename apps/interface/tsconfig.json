@@ -1,11 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2020",
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "esnext"
-    ],
+    "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -36,16 +32,17 @@
       }
     ],
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
+      "@/*": ["./src/*"],
       "@fund-my-cause/types": ["../../packages/types/src/index.ts"],
       "@fund-my-cause/types/*": ["../../packages/types/src/*"],
-      "@fund-my-cause/shared-utils": ["../../packages/shared-utils/src/index.ts"],
+      "@fund-my-cause/shared-utils": [
+        "../../packages/shared-utils/src/index.ts"
+      ],
       "@fund-my-cause/shared-utils/*": ["../../packages/shared-utils/src/*"],
       "@fund-my-cause/rpc-client": ["../../packages/rpc-client/src/index.ts"],
       "@fund-my-cause/components": ["../components-lib/src/index.ts"],
       "@fund-my-cause/components/*": ["../components-lib/src/*"],
+      "@fund-my-cause/test-utils": ["../../packages/test-utils/src/index.ts"],
       "@fixtures/*": ["../../fixtures/*"]
     }
   },
