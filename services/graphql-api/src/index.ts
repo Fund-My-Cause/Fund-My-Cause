@@ -2,7 +2,8 @@ import express from "express";
 import cors from "cors";
 import { createServer } from "http";
 import { WebSocketServer } from "ws";
-import { useServer } from "graphql-ws/lib/use/ws";
+// Aliased so the `use*` name is not mistaken for a React hook call (react-hooks lint).
+import { useServer as attachWsSchema } from "graphql-ws/lib/use/ws";
 import { ApolloServer } from "@apollo/server";
 import { expressMiddleware } from "@as-integrations/express4";
 import { makeExecutableSchema } from "@graphql-tools/schema";
@@ -20,7 +21,7 @@ import { resolveTraceId, TRACE_ID_HEADER } from "@fund-my-cause/shared-utils";
 import { requestIdMiddleware } from "./middleware/request-id.js";
 import { securityHeaders } from "./middleware/security-headers.js";
 import { armForcedExit, SHUTDOWN_TIMEOUT_MS } from "./shutdown.js";
-import type { Context } from "./types.js";
+import type { AuthenticatedUser, Context } from "./types.js";
 
 const PORT = process.env.GRAPHQL_PORT
   ? parseInt(process.env.GRAPHQL_PORT)
@@ -237,23 +238,27 @@ async function startServer() {
       server: httpServer,
       path: "/graphql",
     });
-    useServer({ schema }, wsServer);
+    attachWsSchema({ schema }, wsServer);
     logger.info("WebSocket server configured");
 
     // Query cost validation middleware
-    const validateQueryCost = (req: any, res: any, next: any) => {
+    const validateQueryCost = (
+      req: express.Request,
+      _res: express.Response,
+      next: express.NextFunction,
+    ) => {
       if (req.method === "POST" && req.body) {
         const { query } = req.body;
         if (query && typeof query === "string") {
           try {
             const document = parse(query);
             queryCostAnalyzer.validateQueryCost(document);
-          } catch (error: any) {
+          } catch (error: unknown) {
             const traceId = resolveTraceId(
               req.headers as Record<string, string | string[] | undefined>,
             );
             requestLogger(traceId).warn(
-              { err: error.message },
+              { err: error instanceof Error ? error.message : String(error) },
               "Query cost validation failed",
             );
             // Don't block the request, just log it. The query will be processed.
@@ -291,7 +296,7 @@ async function startServer() {
             await rateLimiter.checkIpLimit(ip);
 
             // Extract and verify JWT token
-            let user: any = undefined;
+            let user: AuthenticatedUser | undefined = undefined;
             const authHeader = req.headers.authorization;
             if (authHeader) {
               const token = authService.extractTokenFromHeader(authHeader);
@@ -325,13 +330,14 @@ async function startServer() {
               rateLimiter,
               queryCostAnalyzer,
             } as Context;
-          } catch (error: any) {
+          } catch (error: unknown) {
             log.error(
               { err: error, ip: req.ip || "unknown" },
               "Context build error",
             );
-            if (error.retryAfter) {
-              res.set("Retry-After", error.retryAfter.toString());
+            const retryAfter = (error as { retryAfter?: unknown }).retryAfter;
+            if (retryAfter) {
+              res.set("Retry-After", String(retryAfter));
             }
             throw error;
           }
@@ -342,7 +348,7 @@ async function startServer() {
     // Error handling middleware
     app.use(
       (
-        err: any,
+        err: unknown,
         req: express.Request,
         res: express.Response,
         _next: express.NextFunction,
@@ -352,16 +358,19 @@ async function startServer() {
         );
         requestLogger(traceId).error({ err }, "Unhandled request error");
 
-        if (err.message?.includes("rate limit")) {
+        const httpErr = err as { message?: string; retryAfter?: number };
+        if (httpErr.message?.includes("rate limit")) {
           return res.status(429).json({
-            error: err.message,
-            retryAfter: err.retryAfter || 60,
+            error: httpErr.message,
+            retryAfter: httpErr.retryAfter || 60,
           });
         }
 
         res.status(500).json({
           error:
-            NODE_ENV === "production" ? "Internal server error" : err.message,
+            NODE_ENV === "production"
+              ? "Internal server error"
+              : httpErr.message,
         });
       },
     );

@@ -11,7 +11,11 @@
  */
 
 import type { Request, Response, NextFunction } from "express";
-import { generateTraceId, isValidTraceId, TRACE_ID_HEADER } from "@fund-my-cause/shared-utils";
+import {
+  generateTraceId,
+  isValidTraceId,
+  TRACE_ID_HEADER,
+} from "@fund-my-cause/shared-utils";
 
 /**
  * Express middleware that processes incoming request IDs.
@@ -41,7 +45,9 @@ export function requestIdMiddleware(
     : (req.headers[TRACE_ID_HEADER] as string | undefined);
 
   // Resolve or generate trace ID
-  const traceId = isValidTraceId(incomingTraceId) ? incomingTraceId : generateTraceId();
+  const traceId = isValidTraceId(incomingTraceId)
+    ? incomingTraceId
+    : generateTraceId();
 
   // Attach to request for downstream handlers
   req.traceId = traceId;
@@ -59,7 +65,7 @@ export function requestIdMiddleware(
  * @param req The Express request object
  * @returns The trace ID (guaranteed non-empty)
  */
-export function getRequestTraceId(req: any): string {
+export function getRequestTraceId(req: { traceId?: unknown }): string {
   if (!req.traceId || typeof req.traceId !== "string") {
     throw new Error("Request trace ID middleware has not been initialized");
   }

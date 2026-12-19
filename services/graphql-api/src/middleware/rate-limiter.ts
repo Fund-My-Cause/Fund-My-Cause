@@ -1,3 +1,4 @@
+import type { GraphQLResolveInfo } from "graphql";
 import type { RateLimiterService } from "../services/rate-limiter.js";
 import type { Context } from "../types.js";
 import { AppError } from "../errors/AppError.js";
@@ -22,18 +23,22 @@ export function createRateLimitMiddleware(
 
   return async (
     resolver: (
-      parent: any,
-      args: any,
+      parent: unknown,
+      args: unknown,
       context: Context,
-      info: any,
-    ) => Promise<any>,
-    parent: any,
-    args: any,
+      info: GraphQLResolveInfo,
+    ) => Promise<unknown>,
+    parent: unknown,
+    args: unknown,
     context: Context,
-    info: any,
+    info: GraphQLResolveInfo,
   ) => {
     const operationName = info?.fieldName || "mutation";
-    const ip = (context as any)?.req?.ip || (context as any)?.ip || "127.0.0.1";
+    const transport = context as Context & {
+      req?: { ip?: string };
+      ip?: string;
+    };
+    const ip = transport?.req?.ip || transport?.ip || "127.0.0.1";
     const userAddress = context?.user?.address;
 
     try {
@@ -48,11 +53,11 @@ export function createRateLimitMiddleware(
         const key = `${keyPrefix}:${operationName}:${userAddress || ip}`;
         await rateLimiter.checkRequestLimit(key);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       if (error instanceof AppError) {
         throw error;
       }
-      const retryAfter = error.retryAfter || 60;
+      const retryAfter = (error as { retryAfter?: number }).retryAfter || 60;
       throw new AppError(
         `Rate limit exceeded for mutation '${operationName}'. Retry after ${retryAfter}s`,
         {

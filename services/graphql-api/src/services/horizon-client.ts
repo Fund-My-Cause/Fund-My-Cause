@@ -11,6 +11,7 @@
  * one place.
  */
 
+import type pino from "pino";
 import { logger } from "../logger.js";
 import { HorizonCircuitBreaker } from "./horizon-circuit-breaker.js";
 
@@ -26,13 +27,13 @@ export interface HorizonClientConfig {
     cooldownMs?: number;
   };
   /** Optional custom logger */
-  logger?: any;
+  logger?: pino.Logger;
 }
 
 /**
  * Result of a Horizon API call that may fail or be circuit-opened.
  */
-export interface HorizonResponse<T = any> {
+export interface HorizonResponse<T = unknown> {
   ok: boolean;
   status?: number;
   data?: T;
@@ -48,12 +49,12 @@ export interface HorizonResponse<T = any> {
 export class HorizonClient {
   private readonly horizonUrl: string;
   private readonly circuitBreaker: HorizonCircuitBreaker;
-  private readonly log: any;
+  private readonly log: pino.Logger;
 
   constructor(config: HorizonClientConfig) {
     this.horizonUrl = config.horizonUrl.replace(/\/$/, ""); // Remove trailing slash
     this.circuitBreaker = new HorizonCircuitBreaker(
-      config.circuitBreakerOptions
+      config.circuitBreakerOptions,
     );
     this.log = config.logger || logger;
   }
@@ -72,7 +73,7 @@ export class HorizonClient {
    * @param accountId - Stellar account public key
    * @returns Account information or error
    */
-  async getAccount(accountId: string): Promise<HorizonResponse<any>> {
+  async getAccount(accountId: string): Promise<HorizonResponse<unknown>> {
     return this.call(`/accounts/${accountId}`);
   }
 
@@ -85,8 +86,8 @@ export class HorizonClient {
    */
   async getAccountTransactions(
     accountId: string,
-    params?: Record<string, any>
-  ): Promise<HorizonResponse<any>> {
+    params?: Record<string, unknown>,
+  ): Promise<HorizonResponse<unknown>> {
     const searchParams = new URLSearchParams();
     if (params) {
       Object.entries(params).forEach(([key, value]) => {
@@ -97,7 +98,7 @@ export class HorizonClient {
     }
     const queryString = searchParams.toString();
     return this.call(
-      `/accounts/${accountId}/transactions${queryString ? `?${queryString}` : ""}`
+      `/accounts/${accountId}/transactions${queryString ? `?${queryString}` : ""}`,
     );
   }
 
@@ -110,8 +111,8 @@ export class HorizonClient {
    */
   async getAccountOperations(
     accountId: string,
-    params?: Record<string, any>
-  ): Promise<HorizonResponse<any>> {
+    params?: Record<string, unknown>,
+  ): Promise<HorizonResponse<unknown>> {
     const searchParams = new URLSearchParams();
     if (params) {
       Object.entries(params).forEach(([key, value]) => {
@@ -122,7 +123,7 @@ export class HorizonClient {
     }
     const queryString = searchParams.toString();
     return this.call(
-      `/accounts/${accountId}/operations${queryString ? `?${queryString}` : ""}`
+      `/accounts/${accountId}/operations${queryString ? `?${queryString}` : ""}`,
     );
   }
 
@@ -132,7 +133,9 @@ export class HorizonClient {
    * @param transactionHash - Transaction hash/ID
    * @returns Transaction details or error
    */
-  async getTransaction(transactionHash: string): Promise<HorizonResponse<any>> {
+  async getTransaction(
+    transactionHash: string,
+  ): Promise<HorizonResponse<unknown>> {
     return this.call(`/transactions/${transactionHash}`);
   }
 
@@ -142,7 +145,7 @@ export class HorizonClient {
    * @param operationId - Operation ID
    * @returns Operation details or error
    */
-  async getOperation(operationId: string): Promise<HorizonResponse<any>> {
+  async getOperation(operationId: string): Promise<HorizonResponse<unknown>> {
     return this.call(`/operations/${operationId}`);
   }
 
@@ -153,8 +156,8 @@ export class HorizonClient {
    * @returns Submission result or error
    */
   async submitTransaction(
-    transactionEnvelope: string
-  ): Promise<HorizonResponse<any>> {
+    transactionEnvelope: string,
+  ): Promise<HorizonResponse<unknown>> {
     return this.call("/transactions", {
       method: "POST",
       body: JSON.stringify({ tx: transactionEnvelope }),
@@ -166,7 +169,7 @@ export class HorizonClient {
    *
    * @returns Server metadata and status
    */
-  async getRoot(): Promise<HorizonResponse<any>> {
+  async getRoot(): Promise<HorizonResponse<unknown>> {
     return this.call("/");
   }
 
@@ -180,15 +183,15 @@ export class HorizonClient {
    */
   private async call(
     path: string,
-    options: RequestInit = {}
-  ): Promise<HorizonResponse<any>> {
+    options: RequestInit = {},
+  ): Promise<HorizonResponse<unknown>> {
     try {
       // Check circuit breaker state first
       if (!this.circuitBreaker.canExecute()) {
         const error = this.circuitBreaker.getLastError();
         this.log.warn(
           { path, circuitState: this.circuitBreaker.getState() },
-          "Horizon call rejected: circuit breaker is open"
+          "Horizon call rejected: circuit breaker is open",
         );
         return {
           ok: false,
@@ -206,11 +209,11 @@ export class HorizonClient {
           },
           ...options,
           timeout: 30_000, // 30 second timeout
-        } as any);
+        } as RequestInit);
 
         if (!response.ok) {
           throw new Error(
-            `Horizon HTTP ${response.status}: ${response.statusText}`
+            `Horizon HTTP ${response.status}: ${response.statusText}`,
           );
         }
 
@@ -221,19 +224,22 @@ export class HorizonClient {
           data,
         };
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       this.log.error(
         {
           path,
           err: error,
           circuitState: this.circuitBreaker.getState(),
         },
-        "Horizon call failed"
+        "Horizon call failed",
       );
 
       return {
         ok: false,
-        error: error?.message || "Unknown error",
+        error:
+          error instanceof Error
+            ? error.message || "Unknown error"
+            : "Unknown error",
       };
     }
   }
@@ -247,7 +253,7 @@ export class HorizonClient {
 let clientInstance: HorizonClient | null = null;
 
 export function getOrCreateHorizonClient(
-  config: HorizonClientConfig
+  config: HorizonClientConfig,
 ): HorizonClient {
   if (!clientInstance) {
     clientInstance = new HorizonClient(config);

@@ -158,4 +158,42 @@ export default [
       "react-hooks/exhaustive-deps": "off",
     },
   },
+  {
+    // Non-frontend code (#1940): same any/unused rules as the interface app.
+    files: ["services/**/*.{ts,tsx}"],
+    ignores: [
+      "services/**/*.test.{ts,tsx}",
+      "services/**/__tests__/**/*.{ts,tsx}",
+      "services/**/__mocks__/**/*.{ts,tsx}",
+      "services/**/test/**/*.{ts,tsx}",
+      "services/**/test-helpers.ts",
+    ],
+    rules: {
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          destructuredArrayIgnorePattern: "^_",
+          caughtErrors: "none",
+        },
+      ],
+      "@typescript-eslint/no-explicit-any": "error",
+    },
+  },
+  {
+    // Explicit test overrides for services (#1940): fixtures may use `any`
+    // and unused helpers.
+    files: [
+      "services/**/*.test.{ts,tsx}",
+      "services/**/__tests__/**/*.{ts,tsx}",
+      "services/**/__mocks__/**/*.{ts,tsx}",
+      "services/**/test/**/*.{ts,tsx}",
+      "services/**/test-helpers.ts",
+    ],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-unused-vars": "off",
+    },
+  },
 ];

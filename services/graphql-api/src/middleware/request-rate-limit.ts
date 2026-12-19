@@ -17,7 +17,10 @@ export class RequestRateLimiter {
 
   constructor(private readonly config: RateLimitConfig) {}
 
-  private consume(key: string, limit: number): { allowed: boolean; retryAfter: number } {
+  private consume(
+    key: string,
+    limit: number,
+  ): { allowed: boolean; retryAfter: number } {
     const now = Date.now();
     const bucket = this.buckets.get(key);
 
@@ -27,7 +30,10 @@ export class RequestRateLimiter {
     }
 
     if (bucket.count >= limit) {
-      return { allowed: false, retryAfter: Math.ceil((bucket.resetAt - now) / 1000) };
+      return {
+        allowed: false,
+        retryAfter: Math.ceil((bucket.resetAt - now) / 1000),
+      };
     }
 
     bucket.count += 1;
@@ -50,16 +56,32 @@ export class RequestRateLimiter {
    * Per-route-group limit for one IP, e.g. "mutations" or "queries" (#1691).
    * Each group keeps its own bucket, so one busy group cannot use up another's.
    */
-  checkRouteGroup(group: string, ip: string, limit: number): { allowed: boolean; retryAfter: number } {
+  checkRouteGroup(
+    group: string,
+    ip: string,
+    limit: number,
+  ): { allowed: boolean; retryAfter: number } {
     return this.consume(`group:${group}:ip:${ip}`, limit);
   }
 }
 
-function resolveClientIp(req: any, trustProxy: boolean): string {
+interface HttpRequestLike {
+  headers?: Record<string, unknown>;
+  ip?: string;
+  socket?: { remoteAddress?: string };
+}
+
+interface HttpResponseLike {
+  status?: (code: number) => unknown;
+  setHeader?: (name: string, value: string) => unknown;
+  end?: (body?: string) => unknown;
+}
+
+function resolveClientIp(req: HttpRequestLike, trustProxy: boolean): string {
   if (trustProxy) {
     const forwarded = req?.headers?.["x-forwarded-for"];
     if (typeof forwarded === "string" && forwarded.length > 0) {
-      return forwarded.split(",")[0].trim();
+      return (forwarded.split(",")[0] ?? "").trim();
     }
   }
   return req?.ip || req?.socket?.remoteAddress || "unknown";
@@ -69,8 +91,15 @@ function resolveClientIp(req: any, trustProxy: boolean): string {
  * Express/HTTP-layer middleware applied in front of the GraphQL handler so
  * that rate limiting happens before any resolver or parsing work occurs.
  */
-export function createPublicEndpointRateLimit(config: RateLimitConfig, limiter: RequestRateLimiter) {
-  return function rateLimitMiddleware(req: any, res: any, next: (err?: unknown) => void) {
+export function createPublicEndpointRateLimit(
+  config: RateLimitConfig,
+  limiter: RequestRateLimiter,
+) {
+  return function rateLimitMiddleware(
+    req: HttpRequestLike,
+    res: HttpResponseLike,
+    next: (err?: unknown) => void,
+  ) {
     if (!config.enabled) {
       return next();
     }
@@ -101,7 +130,7 @@ export function createPublicEndpointRateLimit(config: RateLimitConfig, limiter: 
               extensions: error.extensions,
             },
           ],
-        })
+        }),
       );
     }
 

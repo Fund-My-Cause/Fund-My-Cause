@@ -1,4 +1,4 @@
-import type { AuthService } from "../services/auth.js";
+import type { GraphQLResolveInfo } from "graphql";
 import type { Context } from "../types.js";
 import { AppError } from "../errors/AppError.js";
 
@@ -41,13 +41,13 @@ export function withAuth<TParent, TArgs, TReturn>(
     parent: TParent,
     args: TArgs,
     context: Context,
-    info: any,
+    info: GraphQLResolveInfo,
   ) => Promise<TReturn> | TReturn,
 ): (
   parent: TParent,
   args: TArgs,
   context: Context,
-  info: any,
+  info: GraphQLResolveInfo,
 ) => Promise<TReturn> {
   return async (parent, args, context, info) => {
     requireAuth(context);
