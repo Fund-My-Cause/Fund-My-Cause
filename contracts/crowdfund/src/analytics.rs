@@ -249,13 +249,13 @@ pub(crate) fn get_analytics(env: Env) -> Result<CampaignAnalytics, ContractError
 
     let start_time: u64 = env.storage().instance().get(&KEY_START_TIME).unwrap_or(0);
     let current_time = env.ledger().timestamp();
-    let elapsed_seconds = if current_time > start_time {
-        current_time - start_time
-    } else {
-        1
-    };
+    let elapsed_seconds = current_time.saturating_sub(start_time).max(1);
     let elapsed_days = (elapsed_seconds / 86400).max(1);
-    let contribution_velocity = total_raised / elapsed_days as i128;
+    let contribution_velocity = if elapsed_days > 0 {
+        total_raised / elapsed_days as i128
+    } else {
+        0
+    };
 
     Ok(CampaignAnalytics {
         total_contributions: contributor_count,
