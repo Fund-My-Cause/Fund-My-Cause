@@ -11,6 +11,12 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import { axe, toHaveNoViolations } from "jest-axe";
+import {
+  buildDescribedBy,
+  getAccessibleInputProps,
+  getErrorId,
+  getInstructionId,
+} from "@/lib/accessibleFormUtils";
 
 expect.extend(toHaveNoViolations);
 
@@ -21,9 +27,13 @@ expect.extend(toHaveNoViolations);
 describe("Accessibility (a11y) Regression Test Suite", () => {
   it("should pass accessibility checks for standard Button component", async () => {
     const { container } = render(
-      <button type="button" className="btn btn-primary" aria-label="Submit contribution">
+      <button
+        type="button"
+        className="btn btn-primary"
+        aria-label="Submit contribution"
+      >
         Donate Now
-      </button>
+      </button>,
     );
 
     const results = await axe(container);
@@ -43,7 +53,7 @@ describe("Accessibility (a11y) Regression Test Suite", () => {
           aria-required="true"
         />
         <button type="submit">Confirm Donation</button>
-      </form>
+      </form>,
     );
 
     const results = await axe(container);
@@ -64,7 +74,7 @@ describe("Accessibility (a11y) Regression Test Suite", () => {
             <a href="/about">About Us</a>
           </li>
         </ul>
-      </nav>
+      </nav>,
     );
 
     const results = await axe(container);
@@ -79,17 +89,24 @@ describe("Accessibility (a11y) Regression Test Suite", () => {
           <p>Help provide clean drinking water to remote villages.</p>
         </header>
         <section aria-label="Campaign Progress">
-          <progress value="75" max="100" aria-label="75% of funding goal reached">
+          <progress
+            value="75"
+            max="100"
+            aria-label="75% of funding goal reached"
+          >
             75%
           </progress>
           <span>750 / 1000 XLM Raised</span>
         </section>
         <footer>
-          <a href="/campaign/clean-water" aria-label="View details for Clean Water Initiative">
+          <a
+            href="/campaign/clean-water"
+            aria-label="View details for Clean Water Initiative"
+          >
             View Campaign
           </a>
         </footer>
-      </article>
+      </article>,
     );
 
     const results = await axe(container);
@@ -98,16 +115,23 @@ describe("Accessibility (a11y) Regression Test Suite", () => {
 
   it("should pass accessibility checks for Modal Dialog with accessible title and description", async () => {
     const { container } = render(
-      <div role="dialog" aria-modal="true" aria-labelledby="modal-heading" aria-describedby="modal-desc">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-heading"
+        aria-describedby="modal-desc"
+      >
         <h2 id="modal-heading">Confirm Transaction</h2>
-        <p id="modal-desc">Are you sure you want to pledge 500 XLM to this campaign?</p>
+        <p id="modal-desc">
+          Are you sure you want to pledge 500 XLM to this campaign?
+        </p>
         <div>
           <button type="button">Cancel</button>
           <button type="button" className="btn-confirm">
             Confirm
           </button>
         </div>
-      </div>
+      </div>,
     );
 
     const results = await axe(container);
@@ -128,7 +152,7 @@ describe("Accessibility - Navbar", () => {
       <div>
         <h1>Fund My Cause</h1>
         <h2>Featured Campaigns</h2>
-      </div>
+      </div>,
     );
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
@@ -138,9 +162,11 @@ describe("Accessibility - Navbar", () => {
     render(
       <button aria-label="Connect wallet">
         <span>Connect</span>
-      </button>
+      </button>,
     );
-    expect(screen.getByRole("button", { name: /connect wallet/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /connect wallet/i }),
+    ).toBeInTheDocument();
   });
 
   it("should have semantic navigation", () => {
@@ -148,19 +174,55 @@ describe("Accessibility - Navbar", () => {
       <nav role="navigation" aria-label="Main navigation">
         <button aria-label="Menu">Menu</button>
         <a href="/">Home</a>
-      </nav>
+      </nav>,
     );
     expect(screen.getByRole("navigation")).toBeInTheDocument();
   });
 });
 
 describe("Accessibility - Forms", () => {
+  it("associates required fields, instructions, and errors with their input", async () => {
+    const props = getAccessibleInputProps(
+      "campaign-title",
+      true,
+      "Title is required",
+      true,
+    );
+    const { container } = render(
+      <form aria-label="Create campaign">
+        <label htmlFor="campaign-title">Campaign title</label>
+        <p id={getInstructionId("campaign-title")}>
+          Use a clear, specific title.
+        </p>
+        <input id="campaign-title" {...props} />
+        <p id={getErrorId("campaign-title")} role="alert">
+          Title is required
+        </p>
+      </form>,
+    );
+
+    const input = screen.getByRole("textbox", { name: "Campaign title" });
+    expect(input).toHaveAttribute("aria-required", "true");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAttribute("aria-errormessage", "error-campaign-title");
+    expect(input).toHaveAttribute(
+      "aria-describedby",
+      "instruction-campaign-title error-campaign-title",
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("omits ARIA references when a field has no error or instructions", () => {
+    expect(getAccessibleInputProps("email", false)).toEqual({});
+    expect(buildDescribedBy("email", false, false)).toBeUndefined();
+  });
+
   it("should have associated labels with inputs", () => {
     render(
       <div>
         <label htmlFor="amount">Amount</label>
         <input id="amount" type="number" />
-      </div>
+      </div>,
     );
     expect(screen.getByLabelText("Amount")).toBeInTheDocument();
   });
@@ -171,7 +233,7 @@ describe("Accessibility - Forms", () => {
         <label htmlFor="email">Email</label>
         <input id="email" type="email" required />
         <button type="submit">Submit</button>
-      </form>
+      </form>,
     );
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
   });
@@ -181,8 +243,10 @@ describe("Accessibility - Forms", () => {
       <div>
         <label htmlFor="amount">Amount</label>
         <input id="amount" type="number" aria-describedby="amount-error" />
-        <span id="amount-error" role="alert">Amount must be positive</span>
-      </div>
+        <span id="amount-error" role="alert">
+          Amount must be positive
+        </span>
+      </div>,
     );
     expect(screen.getByRole("alert")).toBeInTheDocument();
   });
@@ -192,8 +256,13 @@ describe("Accessibility - Interactive Elements", () => {
   it("should have proper ARIA roles", () => {
     render(
       <div role="region" aria-label="Campaign progress">
-        <div role="progressbar" aria-valuenow={50} aria-valuemin={0} aria-valuemax={100} />
-      </div>
+        <div
+          role="progressbar"
+          aria-valuenow={50}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        />
+      </div>,
     );
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
   });
@@ -202,7 +271,7 @@ describe("Accessibility - Interactive Elements", () => {
     render(
       <a href="/campaign/1" aria-label="View campaign: Clean Water Initiative">
         View Campaign
-      </a>
+      </a>,
     );
     expect(screen.getByRole("link")).toHaveAccessibleName();
   });
