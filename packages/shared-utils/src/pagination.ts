@@ -81,7 +81,7 @@ export interface PaginationArgs {
 
 // ── Errors ────────────────────────────────────────────────────────────────────
 
-import { AppError } from "./errors.js";
+import { AppError } from "./errors";
 
 /** Thrown when a cursor string cannot be decoded. */
 export class CursorDecodeError extends AppError {
@@ -131,7 +131,10 @@ export function decodeCursor(cursor: string): number {
   }
 
   const offset = parseInt(decoded, 10);
-  if (!Number.isFinite(offset) || String(Math.floor(offset)) !== decoded.trim()) {
+  if (
+    !Number.isFinite(offset) ||
+    String(Math.floor(offset)) !== decoded.trim()
+  ) {
     throw new CursorDecodeError(cursor);
   }
 

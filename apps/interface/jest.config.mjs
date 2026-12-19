@@ -22,8 +22,11 @@ const config = {
     "^@fund-my-cause/types/(.*)$": "<rootDir>/../../packages/types/src/$1",
     // SDK wallet module — resolve to TypeScript source for ts-jest (issue #1167)
     "^@fund-my-cause/sdk$": "<rootDir>/../../sdks/js/src/index.ts",
-    "^@fund-my-cause/sdk/wallet$": "<rootDir>/../../sdks/js/src/wallet/index.ts",
+    "^@fund-my-cause/sdk/wallet$":
+      "<rootDir>/../../sdks/js/src/wallet/index.ts",
     "^@fund-my-cause/sdk/(.*)$": "<rootDir>/../../sdks/js/src/$1",
+    "^@fund-my-cause/test-utils$":
+      "<rootDir>/../../packages/test-utils/src/index.ts",
     "^@fixtures/(.*)$": "<rootDir>/../../fixtures/$1",
     "^@/lib/soroban$": "<rootDir>/src/__mocks__/lib/soroban.ts",
     "^@/lib/graphql/client$": "<rootDir>/src/__mocks__/lib/graphql/client.ts",

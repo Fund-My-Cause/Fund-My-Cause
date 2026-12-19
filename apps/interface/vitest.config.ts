@@ -14,6 +14,9 @@ export default defineConfig({
       "@fund-my-cause/shared-utils": fileURLToPath(
         new URL("../../packages/shared-utils/src/index.ts", import.meta.url),
       ),
+      "@fund-my-cause/test-utils": fileURLToPath(
+        new URL("../../packages/test-utils/src/index.ts", import.meta.url),
+      ),
       "@fund-my-cause/types": fileURLToPath(
         new URL("../../packages/types/src/index.ts", import.meta.url),
       ),
