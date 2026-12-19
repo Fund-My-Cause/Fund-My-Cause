@@ -125,6 +125,27 @@ fn concurrent_first_contribution_auto_unlock_is_idempotent() {
     assert_eq!(points_after_second, points_after_first + 10);
 }
 
+/// A burst of distinct claims must produce one record per type and never
+/// award the same claim twice, even when the leaderboard request is capped.
+#[test]
+fn multiple_claims_preserve_unique_records_and_bounded_leaderboard() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client, _admin, _platform) = deploy_and_init(&env);
+    let user = Address::generate(&env);
+
+    for kind in [2u32, 5, 6, 8, 9] {
+        client.unlock_achievement(&user, &kind, &String::from_str(&env, "batch"));
+        assert_eq!(
+            client.try_unlock_achievement(&user, &kind, &String::from_str(&env, "duplicate")),
+            Err(Ok(ContractError::AchievementAlreadyUnlocked))
+        );
+    }
+
+    assert_eq!(client.get_achievements(&user).len(), 5);
+    assert_eq!(client.get_leaderboard_entries(&1, &2).unwrap().len(), 1);
+}
+
 /// Concurrent duplicate `record_referral` calls at the REFERRAL_CHAMPION
 /// threshold (3 referrals).  If the third and a hypothetical fourth call
 /// arrive "simultaneously", the fourth must be a clean no-op for the

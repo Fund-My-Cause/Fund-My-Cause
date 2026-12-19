@@ -82,6 +82,38 @@ describe("resolver pagination boundaries", () => {
       expect(result.pageInfo.hasPreviousPage).toBe(false);
     });
 
+    it("Query.activeCampaigns rejects a malformed cursor before loading", async () => {
+      const context = createMockContext();
+
+      await expect(
+        (campaignResolvers.Query as any).activeCampaigns(
+          null,
+          { first: 10, after: "not-a-cursor" },
+          context,
+        ),
+      ).rejects.toThrow();
+      expect(context.dataLoader.campaignsByStatus.load).not.toHaveBeenCalled();
+    });
+
+    it("Query.activeCampaigns returns an empty terminal page", async () => {
+      const context = createMockContext();
+      (context.dataLoader.campaignsByStatus.load as any).mockResolvedValue([]);
+
+      const result = await (campaignResolvers.Query as any).activeCampaigns(
+        null,
+        { first: 10 },
+        context,
+      );
+
+      expect(result.edges).toEqual([]);
+      expect(result.pageInfo).toEqual({
+        hasNextPage: false,
+        hasPreviousPage: false,
+        startCursor: null,
+        endCursor: null,
+      });
+    });
+
     it("Query.contributions respects first parameter for page size", async () => {
       const context = createMockContext();
       const contributions = Array(30)

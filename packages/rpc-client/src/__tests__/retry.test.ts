@@ -13,8 +13,12 @@ describe("withRetry", () => {
   it("retries on 5xx errors and eventually succeeds", async () => {
     const fn = vi
       .fn()
-      .mockRejectedValueOnce(Object.assign(new Error("Server error"), { status: 500 }))
-      .mockRejectedValueOnce(Object.assign(new Error("Server error"), { status: 503 }))
+      .mockRejectedValueOnce(
+        Object.assign(new Error("Server error"), { status: 500 }),
+      )
+      .mockRejectedValueOnce(
+        Object.assign(new Error("Server error"), { status: 503 }),
+      )
       .mockResolvedValue("success");
 
     const result = await withRetry(fn, { maxRetries: 3, baseDelayMs: 0 });
@@ -23,18 +27,24 @@ describe("withRetry", () => {
   });
 
   it("does not retry on 4xx errors", async () => {
-    const fn = vi.fn().mockRejectedValue(
-      Object.assign(new Error("Bad request"), { status: 400 })
-    );
+    const fn = vi
+      .fn()
+      .mockRejectedValue(
+        Object.assign(new Error("Bad request"), { status: 400 }),
+      );
 
-    await expect(withRetry(fn, { maxRetries: 3 })).rejects.toThrow("Bad request");
+    await expect(withRetry(fn, { maxRetries: 3 })).rejects.toThrow(
+      "Bad request",
+    );
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
   it("does not retry on 404 errors", async () => {
-    const fn = vi.fn().mockRejectedValue(
-      Object.assign(new Error("Not found"), { status: 404 })
-    );
+    const fn = vi
+      .fn()
+      .mockRejectedValue(
+        Object.assign(new Error("Not found"), { status: 404 }),
+      );
 
     await expect(withRetry(fn, { maxRetries: 3 })).rejects.toThrow("Not found");
     expect(fn).toHaveBeenCalledTimes(1);
@@ -54,27 +64,41 @@ describe("withRetry", () => {
   it("does not retry on timeout when retryOnTimeout is false", async () => {
     const fn = vi.fn().mockRejectedValue(new Error("Request timeout"));
 
-    await expect(withRetry(fn, { maxRetries: 1, retryOnTimeout: false })).rejects.toThrow("timeout");
+    await expect(
+      withRetry(fn, { maxRetries: 1, retryOnTimeout: false }),
+    ).rejects.toThrow("timeout");
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
   it("throws RetryExhaustedError when all retries are exhausted", async () => {
-    const fn = vi.fn().mockRejectedValue(
-      Object.assign(new Error("Server error"), { status: 500 })
-    );
+    const fn = vi
+      .fn()
+      .mockRejectedValue(
+        Object.assign(new Error("Server error"), { status: 500 }),
+      );
 
-    await expect(withRetry(fn, { maxRetries: 2 })).rejects.toThrow(RetryExhaustedError);
+    await expect(withRetry(fn, { maxRetries: 2 })).rejects.toThrow(
+      RetryExhaustedError,
+    );
     expect(fn).toHaveBeenCalledTimes(3);
   });
 
   it("applies exponential backoff with increasing delays", async () => {
     const fn = vi
       .fn()
-      .mockRejectedValueOnce(Object.assign(new Error("Server error"), { status: 500 }))
-      .mockRejectedValueOnce(Object.assign(new Error("Server error"), { status: 500 }))
+      .mockRejectedValueOnce(
+        Object.assign(new Error("Server error"), { status: 500 }),
+      )
+      .mockRejectedValueOnce(
+        Object.assign(new Error("Server error"), { status: 500 }),
+      )
       .mockResolvedValue("success");
 
-    const result = await withRetry(fn, { maxRetries: 2, baseDelayMs: 100, backoffMultiplier: 2 });
+    const result = await withRetry(fn, {
+      maxRetries: 2,
+      baseDelayMs: 100,
+      backoffMultiplier: 2,
+    });
     expect(result.data).toBe("success");
     expect(result.attempts).toBe(3);
     expect(result.totalDelayMs).toBe(300);
@@ -83,8 +107,12 @@ describe("withRetry", () => {
   it("caps delay at maxDelayMs", async () => {
     const fn = vi
       .fn()
-      .mockRejectedValueOnce(Object.assign(new Error("Server error"), { status: 500 }))
-      .mockRejectedValueOnce(Object.assign(new Error("Server error"), { status: 500 }))
+      .mockRejectedValueOnce(
+        Object.assign(new Error("Server error"), { status: 500 }),
+      )
+      .mockRejectedValueOnce(
+        Object.assign(new Error("Server error"), { status: 500 }),
+      )
       .mockResolvedValue("success");
 
     await withRetry(fn, { maxRetries: 5, baseDelayMs: 0, maxDelayMs: 15000 });
@@ -93,7 +121,28 @@ describe("withRetry", () => {
 
   it("does not retry on non-retryable errors", async () => {
     const fn = vi.fn().mockRejectedValue(new Error("Some random error"));
-    await expect(withRetry(fn, { maxRetries: 3 })).rejects.toThrow("Some random error");
+    await expect(withRetry(fn, { maxRetries: 3 })).rejects.toThrow(
+      "Some random error",
+    );
     expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the configured retryable status set for the shared client", async () => {
+    const fn = vi
+      .fn()
+      .mockRejectedValueOnce(
+        Object.assign(new Error("Rate limited"), { status: 429 }),
+      )
+      .mockResolvedValue("recovered");
+
+    const result = await withRetry(fn, {
+      maxRetries: 1,
+      baseDelayMs: 0,
+      retryableStatusCodes: [429],
+    });
+
+    expect(result.data).toBe("recovered");
+    expect(result.attempts).toBe(2);
+    expect(fn).toHaveBeenCalledTimes(2);
   });
 });
