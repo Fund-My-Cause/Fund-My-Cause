@@ -135,6 +135,25 @@ node scripts/check-dead-exports.js --strict
 
 ---
 
+## File Length and Complexity Ratchet (Issue #1952)
+
+ESLint enforces `max-lines` (400) and `complexity` (20) on `apps/interface/src`,
+`apps/components-lib/src` and `packages/types/src`.
+
+- Existing offenders are listed in `eslint-ratchet.json`, each with its current line count and
+  complexity. Those files cannot grow past the recorded values.
+- A new file over the limits fails `npm run lint`.
+- When an offender shrinks, `npm run lint:ratchet` fails until you run
+  `npm run lint:ratchet:update` and commit `eslint-ratchet.json`. This is how the baseline tightens.
+- Do not raise a recorded limit to make a change pass. Split the file or reduce the complexity.
+
+```bash
+npm run lint:ratchet          # check (also runs in CI, frontend_ci.yml)
+npm run lint:ratchet:update   # regenerate the baseline after a refactor shrinks a file
+```
+
+Rust files (for example `contracts/`) are not covered, because ESLint does not lint them.
+
 ## Other Code Quality Tools
 
 ### ESLint

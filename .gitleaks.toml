@@ -22,6 +22,29 @@ regexes = [
   '''your[_-]?secret[_-]?here''',
   '''<YOUR_''',
   '''example\.com''',
+  # Public Soroban contract IDs (C-prefixed strkey, e.g. the testnet XLM token
+  # address used in .env.example files and docs). Contract IDs are not secrets.
+  '''\bC[A-Z2-7]{55}\b''',
+  # Placeholder Stellar secret from the SDK mock (all-A payload).
+  '''SA{55}''',
+  # Public Stellar account addresses (G-prefixed strkey). Public keys are not
+  # secrets. Matched in commit history (e.g. mockWalletProvider.ts publicKey).
+  '''\bG[A-Z2-7]{55}\b''',
+  # Obvious sequential placeholder values in historical auth test files
+  # (auth.preservation.test.ts, auth.bugfix.test.ts). Files no longer exist at HEAD.
+  '''a1b2c3d4e5f6''',
+  '''z9y8x7w6v5u4''',
+  # Placeholder token/contract ID used as a sample across scripts/ and
+  # fixtures/ (55 chars, not a valid strkey, not a credential).
+  '''CAQCBGVLWCSMNRMQ4ZBVWWV5CSTW2UNKHJ42OU7CW7ADGNBORAEOSON''',
+  # Dev-only default credentials. Baseline scan (issue #1951) found these in
+  # docker-compose.full.yml and k8s/*.yaml. They are local/example defaults and
+  # must never be used in a deployed environment. Tracked for removal in favour
+  # of injected secrets; do NOT add new real credentials to this list.
+  '''fundmycause123''',
+  '''\badmin123\b''',
+  '''filebeat123''',
+  '''kibana123''',
 ]
 files = [
   # Test snapshots contain encoded data
