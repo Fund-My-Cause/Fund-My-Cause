@@ -14,7 +14,7 @@ import { rpc, nativeToScVal, scValToNative } from "@stellar/stellar-sdk";
 import { SOROBAN_RPC_URL } from "@fund-my-cause/example-shared";
 
 const CONTRACT_ID = process.env.CONTRACT_ID!;
-const POLL_MS     = 10_000;
+const POLL_MS = 10_000;
 
 if (!CONTRACT_ID) {
   console.error("CONTRACT_ID is required in .env");
@@ -29,7 +29,9 @@ let fromLedger: number | undefined =
   fromArg >= 0 ? Number(process.argv[fromArg + 1]) : undefined;
 
 // Topic filters: listen for all "campaign" events
-const campaignTopic = nativeToScVal("campaign", { type: "symbol" }).toXDR("base64");
+const campaignTopic = nativeToScVal("campaign", { type: "symbol" }).toXDR(
+  "base64",
+);
 
 async function poll() {
   if (fromLedger === undefined) {
@@ -47,29 +49,29 @@ async function poll() {
         topics: [[campaignTopic, "*"]],
       },
     ],
-    pagination: { limit: 100 },
+    limit: 100,
   });
 
   for (const ev of result.events) {
-    const eventType = scValToNative(
-      ev.topic[1] ?? ev.topic[0],
-    ) as string;
+    const eventType = scValToNative(ev.topic[1] ?? ev.topic[0]) as string;
 
     const data = scValToNative(ev.value);
 
     switch (eventType) {
       case "contributed": {
-        const { contributor, amount, new_total, matched_amount } = data as Record<string, unknown>;
-        const xlm = (n: unknown) => (Number(BigInt(n as bigint)) / 1e7).toFixed(2);
+        const { contributor, amount, new_total, matched_amount } =
+          data as Record<string, unknown>;
+        const xlm = (n: unknown) =>
+          (Number(BigInt(n as bigint)) / 1e7).toFixed(2);
         console.log(
           `[ledger ${ev.ledger}] contribution  ` +
-          `${(contributor as string).slice(0, 8)}…  ` +
-          `+${xlm(amount)} XLM  ` +
-          `(total: ${xlm(new_total)} XLM` +
-          (Number(BigInt(matched_amount as bigint)) > 0
-            ? `  matched: +${xlm(matched_amount)} XLM`
-            : "") +
-          ")",
+            `${(contributor as string).slice(0, 8)}…  ` +
+            `+${xlm(amount)} XLM  ` +
+            `(total: ${xlm(new_total)} XLM` +
+            (Number(BigInt(matched_amount as bigint)) > 0
+              ? `  matched: +${xlm(matched_amount)} XLM`
+              : "") +
+            ")",
         );
         break;
       }
@@ -78,8 +80,8 @@ async function poll() {
         const [sponsor, pool] = data as [string, bigint];
         console.log(
           `[ledger ${ev.ledger}] sponsor refund  ` +
-          `${sponsor.slice(0, 8)}…  ` +
-          `${(Number(pool) / 1e7).toFixed(2)} XLM returned`,
+            `${sponsor.slice(0, 8)}…  ` +
+            `${(Number(pool) / 1e7).toFixed(2)} XLM returned`,
         );
         break;
       }
@@ -88,14 +90,16 @@ async function poll() {
         const { creator, payout } = data as Record<string, unknown>;
         console.log(
           `[ledger ${ev.ledger}] withdrawn  ` +
-          `creator ${(creator as string).slice(0, 8)}…  ` +
-          `${(Number(BigInt(payout as bigint)) / 1e7).toFixed(2)} XLM`,
+            `creator ${(creator as string).slice(0, 8)}…  ` +
+            `${(Number(BigInt(payout as bigint)) / 1e7).toFixed(2)} XLM`,
         );
         break;
       }
 
       default:
-        console.log(`[ledger ${ev.ledger}] ${eventType}  ${JSON.stringify(data)}`);
+        console.log(
+          `[ledger ${ev.ledger}] ${eventType}  ${JSON.stringify(data)}`,
+        );
     }
   }
 

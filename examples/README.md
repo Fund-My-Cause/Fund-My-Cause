@@ -29,6 +29,32 @@ npm install
 npm start
 ```
 
+## Verifying the examples (typecheck)
+
+Every example is typechecked against the current SDK source (issue #1947).
+From the repository root, after `npm ci`:
+
+```bash
+npm run typecheck:examples          # all examples, same check CI runs
+npm run typecheck --prefix examples/basic-campaign   # one example
+```
+
+Each example has its own `tsconfig.json` that extends
+[`tsconfig.base.json`](./tsconfig.base.json). The base file maps
+`@fund-my-cause/sdk` and `@fund-my-cause/example-shared` to their source, so
+an SDK API change that breaks an example is a compile error in CI.
+
+`contribution-widget` maps `@fund-my-cause/components` to `ProgressBar` only,
+because that is the one component the example imports. Typechecking the whole
+components library is a separate concern.
+
+## Stale examples
+
+Examples are removed when they can no longer be built against the SDK and
+cannot be brought back with a small change. At the time of #1947 all five
+examples build; `event-listener` was fixed (its `getEvents` call used a
+`pagination` object that the stellar-sdk request type does not accept).
+
 ## Prerequisites
 
 - Node.js 20+

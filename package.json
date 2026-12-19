@@ -15,6 +15,7 @@
     "lint:dead-code": "npx --yes ts-prune@0.10.3 -p apps/interface/tsconfig.json",
     "lint:imports": "node scripts/check-import-aliases.mjs",
     "lint:custom-rules": "node scripts/check-custom-lint-rules.mjs",
+    "typecheck:examples": "for d in basic-campaign campaign-list donation-matching event-listener contribution-widget; do tsc -p examples/$d/tsconfig.json || exit 1; done",
     "lint:all": "npm run lint && npm run lint:imports && npm run lint:custom-rules && npm run lint:dead-code",
     "test:quality": "node --test eslint-rules/__tests__/*.test.mjs scripts/__tests__/*.test.mjs",
     "test:a11y": "playwright test --grep @a11y",

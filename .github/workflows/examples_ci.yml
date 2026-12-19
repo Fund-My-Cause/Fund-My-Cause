@@ -1,0 +1,58 @@
+name: Examples CI
+
+# Issue #1947 — every example under examples/ must typecheck against the
+# current SDK source, and the playground scripts must parse. Examples are
+# checked through path mappings to sdks/js/src, so the root install is enough.
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - "examples/**"
+      - "playground/**"
+      - "sdks/js/**"
+      - ".github/workflows/examples_ci.yml"
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "examples/**"
+      - "playground/**"
+      - "sdks/js/**"
+      - ".github/workflows/examples_ci.yml"
+
+env:
+  NODE_VERSION: "20"
+
+jobs:
+  examples:
+    name: Typecheck examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install (root workspace)
+        run: npm ci
+
+      - name: Typecheck each example
+        run: npm run typecheck:examples
+
+  playground:
+    name: Check playground scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install (root workspace)
+        run: npm ci
+
+      - name: Syntax-check playground scripts
+        working-directory: playground
+        run: npm run check
