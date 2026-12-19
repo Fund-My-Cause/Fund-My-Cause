@@ -130,6 +130,13 @@ pub const MAX_UPDATES: u32 = 100;
 /// Maximum number of milestones per campaign
 pub const MAX_MILESTONES: u32 = 20;
 
+/// Maximum number of contributors to iterate over in a single call (pagination limit for issue #1907)
+/// Used in analytics and recurring functions to prevent unbounded loops
+pub const MAX_CONTRIBUTORS_PER_PAGE: u32 = 50;
+
+/// Default pagination offset for contributor iteration
+pub const DEFAULT_PAGE_OFFSET: u32 = 0;
+
 // ── Storage Keys ──────────────────────────────────────────────────────────────
 /// Storage key for campaign creator address
 pub const KEY_CREATOR: Symbol = soroban_sdk::symbol_short!("CREATOR");
