@@ -87,13 +87,13 @@ const SEVERITY_MAP: Partial<Record<ErrorCode, ErrorSeverity>> = {
  */
 export type Locale = string;
 
-export const DEFAULT_LOCALE: Locale = "en";
+const DEFAULT_LOCALE: Locale = "en";
 
 /**
  * Message dictionary keyed by ErrorCode. Structured as `locale -> code ->
  * message` so additional locales can be added without touching consumers.
  */
-export type ErrorMessageDictionary = Record<
+type ErrorMessageDictionary = Record<
   Locale,
   Partial<Record<ErrorCode, string>>
 >;
@@ -166,7 +166,7 @@ const EN_MESSAGES: Record<ErrorCode, string> = {
   [ErrorCode.UNKNOWN]: "An unexpected error occurred. Please try again.",
 };
 
-export const ERROR_MESSAGES: ErrorMessageDictionary = {
+const ERROR_MESSAGES: ErrorMessageDictionary = {
   [DEFAULT_LOCALE]: EN_MESSAGES,
 };
 
@@ -174,7 +174,7 @@ export const ERROR_MESSAGES: ErrorMessageDictionary = {
  * Looks up the localized message for an error code, falling back to the
  * default locale and finally to the generic UNKNOWN message.
  */
-export function getErrorMessage(
+function getErrorMessage(
   code: ErrorCode,
   locale: Locale = DEFAULT_LOCALE,
 ): string {
@@ -250,29 +250,6 @@ function classifyContractError(message: string): ErrorCode {
  * Accepts either a contract error code string (e.g. "CampaignEnded"), an
  * ErrorCode enum value, or an object carrying a `code`/`message` field.
  */
-export function mapContractErrorToMessage(
-  input: string | ErrorCode | { code?: string; message?: string },
-  locale: Locale = DEFAULT_LOCALE,
-): string {
-  if (typeof input === "string") {
-    const code = isErrorCode(input)
-      ? input
-      : classifyContractError(input);
-    return getErrorMessage(code, locale);
-  }
-
-  if (input && typeof input === "object") {
-    const raw = input.code ?? input.message ?? "";
-    const code = isErrorCode(raw) ? raw : classifyContractError(raw);
-    return getErrorMessage(code, locale);
-  }
-
-  return getErrorMessage(ErrorCode.UNKNOWN, locale);
-}
-
-function isErrorCode(value: string): value is ErrorCode {
-  return Object.prototype.hasOwnProperty.call(EN_MESSAGES, value);
-}
 
 function classifyNetworkError(message: string): ErrorCode {
   if (/timeout|timed out/i.test(message)) return ErrorCode.NETWORK_TIMEOUT;
@@ -296,11 +273,6 @@ function classifyWalletError(message: string): ErrorCode {
 }
 
 /** Returns true if the message looks like a wallet/signing error. */
-export function isWalletError(message: string): boolean {
-  return /wallet|freighter|sign|rejected|denied|insufficient|balance/i.test(
-    message,
-  );
-}
 
 /**
  * Transforms any thrown value into a typed AppError.

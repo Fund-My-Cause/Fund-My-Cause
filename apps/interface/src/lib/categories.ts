@@ -16,7 +16,8 @@ export const CATEGORY_TAXONOMY: readonly Category[] = [
     slug: "education",
     label: "Education",
     emoji: "📚",
-    description: "Learning resources, scholarships, and educational initiatives.",
+    description:
+      "Learning resources, scholarships, and educational initiatives.",
   },
   {
     slug: "health",
@@ -59,10 +60,6 @@ export const CATEGORY_TAXONOMY: readonly Category[] = [
 export function getCategoryBySlug(slug?: string): Category | undefined {
   if (!slug) return undefined;
   return CATEGORY_TAXONOMY.find((c) => c.slug === slug);
-}
-
-export function isValidCategorySlug(slug: string): boolean {
-  return CATEGORY_TAXONOMY.some((c) => c.slug === slug);
 }
 
 // ── Off-chain metadata (localStorage) ────────────────────────────────────────

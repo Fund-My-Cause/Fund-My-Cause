@@ -73,21 +73,6 @@ export function addResourceHints(urls: string[]): void {
 /**
  * Prefetch multiple links on hover/focus.
  */
-export function setupLinkPrefetching(selector: string): void {
-  const links = document.querySelectorAll<HTMLAnchorElement>(selector);
-
-  links.forEach((link) => {
-    link.addEventListener("mouseenter", () => {
-      const href = link.getAttribute("href");
-      if (href) prefetchLink(href);
-    });
-
-    link.addEventListener("focus", () => {
-      const href = link.getAttribute("href");
-      if (href) prefetchLink(href);
-    });
-  });
-}
 
 /**
  * Clear all prefetched data.

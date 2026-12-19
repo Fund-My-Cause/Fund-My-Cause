@@ -107,13 +107,6 @@ export interface LeaderboardEntry {
  * Distinct from the shared ContributionRecord in @fund-my-cause/types
  * which represents contract-level contribution data.
  */
-export interface GamificationContributionRecord {
-  address: string;
-  displayName?: string;
-  totalContributed: number; // In stroops
-  contributionCount: number;
-  achievements: number;
-}
 
 /**
  * Referral information
@@ -141,54 +134,18 @@ export interface ReferralRewardTier {
 /**
  * Challenge/competition
  */
-export interface Challenge {
-  id: string;
-  title: string;
-  description: string;
-  category: "contribution" | "referral" | "social" | "milestone";
-  startDate: number;
-  endDate: number;
-  targetAmount: number;
-  currentAmount?: number;
-  rewardPool: number; // Total reward in stroops
-  participants?: number;
-  leaderboard?: ChallengeLeaderboardEntry[];
-  rules: string[];
-}
 
 /**
  * Challenge leaderboard entry
  */
-export interface ChallengeLeaderboardEntry {
-  rank: number;
-  address: string;
-  displayName?: string;
-  contribution: number;
-  reward: number; // Reward earned
-}
 
 /**
  * User streak information
  */
-export interface ContributionStreak {
-  address: string;
-  currentStreak: number; // Days
-  longestStreak: number; // Days
-  lastContributionDate: number;
-  streakMilestones: number[]; // Dates of streak milestones (7, 30, 60, 100 days)
-}
 
 /**
  * Milestone celebration
  */
-export interface MilestoneCelebration {
-  type: "campaign_goal" | "contribution_milestone" | "streak_milestone";
-  title: string;
-  message: string;
-  icon: string;
-  animationType: "confetti" | "fireworks" | "balloons" | "sparkles";
-  soundEffect?: string;
-}
 
 /**
  * Achievement unlocked event
@@ -204,77 +161,23 @@ export interface AchievementUnlockedEvent {
 /**
  * Leaderboard filter options
  */
-export interface LeaderboardFilter {
-  timeframe?: "all-time" | "this-month" | "this-week";
-  type?: "points" | "contributions" | "achievements" | "referrals";
-  category?: "contributors" | "referrers" | "challenge-participants";
-  page?: number;
-  pageSize?: number;
-}
 
 /**
  * Social share configuration
  */
-export interface SocialShareConfig {
-  platform: "twitter" | "facebook" | "linkedin" | "telegram" | "whatsapp";
-  url: string;
-  message: string;
-  hashtags: string[];
-  trackingCode?: string;
-}
 
 /**
  * Gamification statistics
  */
-export interface GamificationStats {
-  totalAchievements: number;
-  totalUsers: number;
-  totalContributionsTracked: number;
-  totalReferrals: number;
-  averageStreak: number;
-  averageLevel: number;
-  averagePointsPerUser: number;
-}
 
 /**
  * User profile with gamification data
  */
-export interface UserProfileWithGamification {
-  address: string;
-  displayName?: string;
-  avatar?: string;
-  bio?: string;
-  joinDate: number;
-  gamification: GamificationProfile;
-  contributions: GamificationContributionRecord;
-  streak: ContributionStreak;
-  recentAchievements: Achievement[];
-  referralStats: {
-    referralsCount: number;
-    rewardEarned: number;
-    topReferrals: ReferralInfo[];
-  };
-}
 
 /**
  * Basic referral info for display
  */
-export interface ReferralInfo {
-  address: string;
-  displayName?: string;
-  contributedAt?: number;
-}
 
 /**
  * Notification for gamification events
  */
-export interface GamificationNotification {
-  id: string;
-  type: "achievement" | "levelup" | "challenge" | "referral" | "streak";
-  title: string;
-  message: string;
-  icon: string;
-  createdAt: number;
-  actionUrl?: string;
-  read: boolean;
-}

@@ -41,29 +41,8 @@ export function useWalletSlice(): WalletStoreState {
  * Returns only the connection-status fields.
  * Use when a component only needs to know whether the wallet is connected.
  */
-export function useWalletStatus() {
-  return useWalletStore(
-    useShallow((s) => ({
-      address: s.address,
-      isConnecting: s.isConnecting,
-      isAutoConnecting: s.isAutoConnecting,
-      networkMismatch: s.networkMismatch,
-      walletNetwork: s.walletNetwork,
-    })),
-  );
-}
 
 /**
  * Returns only the signing-related fields.
  * Use in transaction submission flows.
  */
-export function useWalletSigning() {
-  return useWalletStore(
-    useShallow((s) => ({
-      isSigning: s.isSigning,
-      signTx: s.signTx,
-      address: s.address,
-      error: s.error,
-    })),
-  );
-}

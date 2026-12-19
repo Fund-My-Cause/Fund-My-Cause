@@ -15,7 +15,7 @@ function toDateParam(value: string | null): string {
 export type FilterTab = "all" | "active" | "funded" | "ended";
 export type SortOption = "recent" | "popular" | "deadline" | "progress";
 
-export interface CampaignFilters {
+interface CampaignFilters {
   filter: FilterTab;
   sort: SortOption;
   query: string;

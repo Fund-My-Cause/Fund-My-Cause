@@ -76,7 +76,7 @@ export function validateReviewStep(_data: CampaignFormData): string | null {
 type StepValidator = (data: CampaignFormData) => string | null;
 
 /** Step index → the validator for the fields that step owns. */
-export const STEP_VALIDATORS: Record<number, StepValidator> = {
+const STEP_VALIDATORS: Record<number, StepValidator> = {
   [STEP.BASIC_INFO]: validateBasicInfoStep,
   [STEP.MEDIA]: validateMediaStep,
   [STEP.FAQ_TEAM]: validateFaqTeamStep,

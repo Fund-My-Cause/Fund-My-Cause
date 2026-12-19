@@ -172,7 +172,6 @@ export const useWalletStore = create<WalletStoreState>((set, get) => {
 });
 
 /** @deprecated Use {@link WalletStoreState} — kept as an alias for existing imports. */
-export type WalletSliceState = WalletStoreState;
 
 // ── Selectors ─────────────────────────────────────────────────────────────────
 

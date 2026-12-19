@@ -11,8 +11,8 @@ import { X, CheckCircle, AlertCircle, Info, AlertTriangle } from "lucide-react";
 
 export type ToastType = "success" | "error" | "info" | "warning";
 
-export const TOAST_MAX = 5;
-export const TOAST_DEFAULT_DURATION = 5000;
+const TOAST_MAX = 5;
+const TOAST_DEFAULT_DURATION = 5000;
 
 export interface Toast {
   id: string;
@@ -53,8 +53,7 @@ function resolveOptions(
     return {
       type: typeOrOptions,
       txHash,
-      duration:
-        typeOrOptions === "error" ? 0 : TOAST_DEFAULT_DURATION,
+      duration: typeOrOptions === "error" ? 0 : TOAST_DEFAULT_DURATION,
     };
   }
   const type = typeOrOptions?.type ?? "info";
@@ -62,7 +61,8 @@ function resolveOptions(
     type,
     txHash: typeOrOptions?.txHash,
     duration:
-      typeOrOptions?.duration ?? (type === "error" ? 0 : TOAST_DEFAULT_DURATION),
+      typeOrOptions?.duration ??
+      (type === "error" ? 0 : TOAST_DEFAULT_DURATION),
   };
 }
 
@@ -83,10 +83,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       typeOrOptions?: ToastType | ToastOptions,
       txHash?: string,
     ) => {
-      const { type, txHash: resolvedTxHash, duration } = resolveOptions(
-        typeOrOptions,
-        txHash,
-      );
+      const {
+        type,
+        txHash: resolvedTxHash,
+        duration,
+      } = resolveOptions(typeOrOptions, txHash);
       const id = Math.random().toString(36).substring(2, 9);
       setToasts((prev) => {
         const next = [
@@ -129,7 +130,7 @@ export function useToast(): ToastApi {
   return ctx || fallbackToast;
 }
 
-export function ToastContainer({
+function ToastContainer({
   toasts,
   onDismiss,
 }: {

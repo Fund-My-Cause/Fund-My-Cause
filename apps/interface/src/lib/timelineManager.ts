@@ -23,13 +23,6 @@ export function sortEventsByDate(events: TimelineEvent[]): TimelineEvent[] {
   );
 }
 
-export function filterEventsByType(
-  events: TimelineEvent[],
-  types: TimelineEventType[],
-): TimelineEvent[] {
-  return events.filter((e) => types.includes(e.type));
-}
-
 export function getEventColor(type: TimelineEventType): string {
   const colors: Record<TimelineEventType, string> = {
     created: "bg-blue-500",

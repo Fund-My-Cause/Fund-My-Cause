@@ -335,46 +335,138 @@ pub const MAX_BATCH_REFUND_SIZE: u32 = 25;
 #[non_exhaustive]
 pub enum StorageKeyRegistry {
     // Instance storage keys
-    Creator, Token, Goal, Deadline, Total, Status, Min, Max,
-    Title, Description, SocialLinks, PlatformFee, Admin, RateLimit,
-    Insurance, InsurancePool, Category, VestingSchedule, Visibility,
-    StartTime, Archived, ContractVersion, LastValidation, DebugSnapshot,
-    PerfThreshold, GovernanceConfig, GovernanceNonce, EmergencyPause,
-    Stream, SoftCap, StretchGoal, Released, PauseTimelock, UnpauseAfter,
-    GrossTotal, YieldConfig, YieldTotal,
+    Creator,
+    Token,
+    Goal,
+    Deadline,
+    Total,
+    Status,
+    Min,
+    Max,
+    Title,
+    Description,
+    SocialLinks,
+    PlatformFee,
+    Admin,
+    RateLimit,
+    Insurance,
+    InsurancePool,
+    Category,
+    VestingSchedule,
+    Visibility,
+    StartTime,
+    Archived,
+    ContractVersion,
+    LastValidation,
+    DebugSnapshot,
+    PerfThreshold,
+    GovernanceConfig,
+    GovernanceNonce,
+    EmergencyPause,
+    Stream,
+    SoftCap,
+    StretchGoal,
+    Released,
+    PauseTimelock,
+    UnpauseAfter,
+    GrossTotal,
+    YieldConfig,
+    YieldTotal,
     // Persistent storage keys
-    GoalHistory, MetadataHistory, Milestones, Disputes, DisputeId,
-    VersionHistory, Contributions, ContributionHistory, RecurringPlans,
+    GoalHistory,
+    MetadataHistory,
+    Milestones,
+    Disputes,
+    DisputeId,
+    VersionHistory,
+    Contributions,
+    ContributionHistory,
+    RecurringPlans,
     GovernanceProposals,
     // Reserved keys
-    Contributors, MilestoneStatus, NextRelease, Verification, Analytics,
-    AnalyticsData, DisputeVotes, PerfStats, ReentrancyLock, IpfsCid,
+    Contributors,
+    MilestoneStatus,
+    NextRelease,
+    Verification,
+    Analytics,
+    AnalyticsData,
+    DisputeVotes,
+    PerfStats,
+    ReentrancyLock,
+    IpfsCid,
 }
 
 impl StorageKeyRegistry {
     pub fn storage_tier(&self) -> StorageTier {
         use StorageKeyRegistry as K;
         match self {
-            K::Creator | K::Token | K::Goal | K::Deadline | K::Total | K::Status
-            | K::Min | K::Max | K::Title | K::Description | K::SocialLinks
-            | K::PlatformFee | K::Admin | K::RateLimit | K::Insurance | K::InsurancePool
-            | K::Category | K::VestingSchedule | K::Visibility | K::StartTime | K::Archived
-            | K::ContractVersion | K::LastValidation | K::DebugSnapshot | K::PerfThreshold
-            | K::GovernanceConfig | K::GovernanceNonce | K::EmergencyPause | K::Stream
-            | K::SoftCap | K::StretchGoal | K::Released | K::PauseTimelock | K::UnpauseAfter
-            | K::GrossTotal | K::YieldConfig | K::YieldTotal => StorageTier::Instance,
-            K::GoalHistory | K::MetadataHistory | K::Milestones | K::Disputes
-            | K::DisputeId | K::VersionHistory | K::Contributions | K::ContributionHistory
-            | K::RecurringPlans | K::GovernanceProposals => StorageTier::Persistent,
-            K::Contributors | K::MilestoneStatus | K::NextRelease | K::Verification
-            | K::Analytics | K::AnalyticsData | K::DisputeVotes | K::PerfStats
-            | K::ReentrancyLock | K::IpfsCid => StorageTier::Reserved,
+            K::Creator
+            | K::Token
+            | K::Goal
+            | K::Deadline
+            | K::Total
+            | K::Status
+            | K::Min
+            | K::Max
+            | K::Title
+            | K::Description
+            | K::SocialLinks
+            | K::PlatformFee
+            | K::Admin
+            | K::RateLimit
+            | K::Insurance
+            | K::InsurancePool
+            | K::Category
+            | K::VestingSchedule
+            | K::Visibility
+            | K::StartTime
+            | K::Archived
+            | K::ContractVersion
+            | K::LastValidation
+            | K::DebugSnapshot
+            | K::PerfThreshold
+            | K::GovernanceConfig
+            | K::GovernanceNonce
+            | K::EmergencyPause
+            | K::Stream
+            | K::SoftCap
+            | K::StretchGoal
+            | K::Released
+            | K::PauseTimelock
+            | K::UnpauseAfter
+            | K::GrossTotal
+            | K::YieldConfig
+            | K::YieldTotal => StorageTier::Instance,
+            K::GoalHistory
+            | K::MetadataHistory
+            | K::Milestones
+            | K::Disputes
+            | K::DisputeId
+            | K::VersionHistory
+            | K::Contributions
+            | K::ContributionHistory
+            | K::RecurringPlans
+            | K::GovernanceProposals => StorageTier::Persistent,
+            K::Contributors
+            | K::MilestoneStatus
+            | K::NextRelease
+            | K::Verification
+            | K::Analytics
+            | K::AnalyticsData
+            | K::DisputeVotes
+            | K::PerfStats
+            | K::ReentrancyLock
+            | K::IpfsCid => StorageTier::Reserved,
         }
     }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum StorageTier { Instance, Persistent, Reserved }
+pub enum StorageTier {
+    Instance,
+    Persistent,
+    Reserved,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SchemaVersion(pub u32);

@@ -10,6 +10,15 @@ const require = createRequire(import.meta.url);
 const pascalCaseComponentFiles = require("./eslint-rules/pascal-case-component-files.js");
 const noMixedNullUndefined = require("./eslint-rules/no-mixed-null-undefined.js");
 const todoIssueLink = require("./eslint-rules/todo-issue-link.js");
+
+// One shared plugin object: ESLint rejects the same plugin name bound to different objects.
+const localRules = {
+  rules: {
+    "pascal-case-component-files": pascalCaseComponentFiles,
+    "no-mixed-null-undefined": noMixedNullUndefined,
+    "todo-issue-link": todoIssueLink,
+  },
+};
 // Length/complexity ratchet (issue #1952). Thresholds and the baseline of
 // existing offenders live in eslint-ratchet.json; see scripts/lint-ratchet.mjs.
 const lintRatchet = require("./eslint-ratchet.json");
@@ -48,12 +57,7 @@ export default [
     plugins: {
       "@typescript-eslint": tsPlugin,
       "react-hooks": reactHooks,
-      "local-rules": {
-        rules: {
-          "pascal-case-component-files": pascalCaseComponentFiles,
-          "no-mixed-null-undefined": noMixedNullUndefined,
-        },
-      },
+      "local-rules": localRules,
     },
     rules: {
       "react-hooks/rules-of-hooks": "error",
@@ -66,12 +70,7 @@ export default [
     plugins: {
       "@next/next": nextPlugin,
       "jsx-a11y": jsxA11y,
-      "local-rules": {
-        rules: {
-          "pascal-case-component-files": pascalCaseComponentFiles,
-          "todo-issue-link": todoIssueLink,
-        },
-      },
+      "local-rules": localRules,
     },
     rules: {
       "local-rules/todo-issue-link": "error",
@@ -115,12 +114,7 @@ export default [
   {
     files: ["packages/types/**/*.ts"],
     plugins: {
-      "local-rules": {
-        rules: {
-          "no-mixed-null-undefined": noMixedNullUndefined,
-          "todo-issue-link": todoIssueLink,
-        },
-      },
+      "local-rules": localRules,
     },
     rules: {
       "local-rules/no-mixed-null-undefined": "error",
@@ -197,7 +191,7 @@ export default [
   {
     files: ["apps/components-lib/src/**/*.{ts,tsx}"],
     plugins: {
-      "local-rules": { rules: { "todo-issue-link": todoIssueLink } },
+      "local-rules": localRules,
     },
     rules: {
       "local-rules/todo-issue-link": "error",

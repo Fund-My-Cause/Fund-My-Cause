@@ -69,7 +69,7 @@ export function VideoPlayer({ url }: VideoPlayerProps) {
   if (embed.type === "direct") {
     return (
       <div className="w-full rounded-2xl overflow-hidden aspect-video bg-black">
-        {}
+        {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
         <video src={embed.embedUrl} controls className="w-full h-full" />
       </div>
     );
@@ -87,7 +87,7 @@ export function VideoPlayer({ url }: VideoPlayerProps) {
         tabIndex={0}
         onKeyDown={(e) => e.key === "Enter" && setPlaying(true)}
       >
-        {}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={thumbnail}
           alt="Video thumbnail"

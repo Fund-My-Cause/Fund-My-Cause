@@ -85,8 +85,6 @@ export async function buildInitializeTx(
   return tx.toXDR();
 }
 
-export const buildInitializeXdr = buildInitializeTx;
-
 export async function buildSimpleContractTx(
   caller: string,
   contractId: string,
@@ -110,7 +108,6 @@ export async function buildSimpleContractTx(
 
 export const buildWithdrawTx = (caller: string, contractId: string) =>
   buildSimpleContractTx(caller, contractId, "withdraw");
-export const buildWithdrawXdr = buildWithdrawTx;
 
 export const buildCancelTx = (
   caller: string,
@@ -123,15 +120,12 @@ export const buildCancelTx = (
     "cancel_campaign",
     reason ? [nativeToScVal(reason, { type: "string" })] : [],
   );
-export const buildCancelCampaignXdr = buildCancelTx;
 
 export const buildPauseTx = (caller: string, contractId: string) =>
   buildSimpleContractTx(caller, contractId, "pause");
-export const buildPauseXdr = buildPauseTx;
 
 export const buildUnpauseTx = (caller: string, contractId: string) =>
   buildSimpleContractTx(caller, contractId, "unpause");
-export const buildUnpauseXdr = buildUnpauseTx;
 
 export async function buildRefundTx(
   caller: string,
@@ -141,7 +135,6 @@ export async function buildRefundTx(
     new Address(caller).toScVal(),
   ]);
 }
-export const buildRefundSingleXdr = buildRefundTx;
 
 export async function buildUpdateMetadataTx(
   caller: string,
@@ -155,7 +148,6 @@ export async function buildUpdateMetadataTx(
     xdr.ScVal.scvVoid(),
   ]);
 }
-export const buildUpdateMetadataXdr = buildUpdateMetadataTx;
 
 /**
  * Build a contribute (pledge) transaction XDR.
@@ -173,4 +165,3 @@ export async function buildContributeTx(
     nativeToScVal(amountStroops, { type: "i128" }),
   ]);
 }
-export const buildContributeXdr = buildContributeTx;

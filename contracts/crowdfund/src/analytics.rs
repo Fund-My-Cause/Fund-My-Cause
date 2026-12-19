@@ -61,19 +61,19 @@ pub(crate) fn get_stats(env: Env) -> CampaignStats {
 }
 
 /// Returns all inputs needed for off-chain quadratic-funding distribution.
-/// 
+///
 /// **Issue #1907**: This function uses pagination to prevent unbounded loops when
 /// iterating over contributors. For campaigns with many contributors, callers should
 /// paginate by calling `get_qf_inputs_paginated` instead.
 pub(crate) fn get_qf_inputs_paginated(env: Env, offset: u32, limit: u32) -> QfInputs {
     use crate::storage::MAX_CONTRIBUTORS_PER_PAGE;
-    
+
     let limit = limit.min(MAX_CONTRIBUTORS_PER_PAGE).max(1);
     let inst = env.storage().instance();
     let count: u32 = inst.get(&DataKey::ContributorCount).unwrap_or(0);
 
     let mut contributors: Vec<QfContributorInput> = Vec::new(&env);
-    
+
     let end_index = (offset + limit).min(count);
 
     for i in offset..end_index {
@@ -101,18 +101,18 @@ pub(crate) fn get_qf_inputs_paginated(env: Env, offset: u32, limit: u32) -> QfIn
 }
 
 /// Returns all inputs needed for off-chain quadratic-funding distribution (first page only).
-/// 
+///
 /// **Deprecated** in favor of `get_qf_inputs_paginated` for large datasets.
 pub(crate) fn get_qf_inputs(env: Env) -> QfInputs {
     use crate::storage::MAX_CONTRIBUTORS_PER_PAGE;
-    
+
     get_qf_inputs_paginated(env, 0, MAX_CONTRIBUTORS_PER_PAGE)
 }
 
 // === Performance metrics (#443)
 
 /// Returns campaign performance and velocity metrics for a paginated range of contributors.
-/// 
+///
 /// **Issue #1907**: This function uses pagination to prevent unbounded loops.
 /// Pass `offset` and `limit` to control iteration; `offset=0, limit=MAX_CONTRIBUTORS_PER_PAGE`
 /// for the first page, then increment `offset` for subsequent pages.
@@ -121,11 +121,11 @@ pub(crate) fn get_performance_metrics_paginated(
     offset: u32,
     limit: u32,
 ) -> PerformanceMetrics {
-    use crate::storage::{MAX_CONTRIBUTORS_PER_PAGE, DEFAULT_PAGE_OFFSET};
-    
+    use crate::storage::{DEFAULT_PAGE_OFFSET, MAX_CONTRIBUTORS_PER_PAGE};
+
     // Cap limit to prevent excessively large iterations
     let limit = limit.min(MAX_CONTRIBUTORS_PER_PAGE).max(1);
-    
+
     let inst = env.storage().instance();
     let total_raised: i128 = inst.get(&KEY_TOTAL).unwrap_or(0);
     let goal: i128 = inst
@@ -240,12 +240,12 @@ pub(crate) fn get_performance_metrics_paginated(
 }
 
 /// Returns campaign performance and velocity metrics for all contributors (uses first page).
-/// 
+///
 /// **Deprecated** in favor of `get_performance_metrics_paginated` for large datasets.
 /// For small campaigns, this remains efficient.
 pub(crate) fn get_performance_metrics(env: Env) -> PerformanceMetrics {
     use crate::storage::MAX_CONTRIBUTORS_PER_PAGE;
-    
+
     get_performance_metrics_paginated(env, 0, MAX_CONTRIBUTORS_PER_PAGE)
 }
 

@@ -230,8 +230,7 @@ fn double_claim_same_achievement_is_rejected() {
     assert!(
         matches!(
             err,
-            Ok(ContractError::AlreadyExists)
-                | Ok(ContractError::AchievementAlreadyClaimed)
+            Ok(ContractError::AlreadyExists) | Ok(ContractError::AchievementAlreadyClaimed)
         ),
         "expected AlreadyExists or AchievementAlreadyClaimed, got {err:?}"
     );
@@ -280,6 +279,9 @@ fn leaderboard_score_monotonically_increases_with_more_achievements() {
     let rank = client.get_rank(&user, &ACHIEVEMENTS_LEADERBOARD);
     assert_eq!(rank, 1, "sole user must be ranked first");
 
-    let entry = client.get_leaderboard_entries(&ACHIEVEMENTS_LEADERBOARD, &1).get(0).unwrap();
+    let entry = client
+        .get_leaderboard_entries(&ACHIEVEMENTS_LEADERBOARD, &1)
+        .get(0)
+        .unwrap();
     assert_eq!(entry.score, score_after_2);
 }

@@ -1,4 +1,8 @@
-import type { AlertPayload, DeliveryResult, Transport } from "./alert-transport";
+import type {
+  AlertPayload,
+  DeliveryResult,
+  Transport,
+} from "./alert-transport";
 
 export type NotifierHandler = (alert: AlertPayload) => Promise<void> | void;
 
@@ -24,7 +28,7 @@ export class NotifierTransport implements Transport {
   }
 }
 
-export class MockTransport implements Transport {
+class MockTransport implements Transport {
   public delivered: AlertPayload[] = [];
   public shouldFail = false;
 

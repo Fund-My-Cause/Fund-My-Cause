@@ -16,7 +16,7 @@ const isolate = (handler?: () => void) => (event: React.MouseEvent) => {
   handler?.();
 };
 
-export interface ContributeActionProps {
+interface ContributeActionProps {
   onClick?: () => void;
   label?: ReactNode;
   ariaLabel?: string;
@@ -29,7 +29,7 @@ export interface ContributeActionProps {
 /**
  * Primary contribute/donate button for a campaign.
  */
-export function ContributeAction({
+function ContributeAction({
   onClick,
   label,
   ariaLabel,
@@ -52,79 +52,15 @@ export function ContributeAction({
   );
 }
 
-export interface WithdrawActionProps {
-  onClick?: () => void;
-  label?: ReactNode;
-  ariaLabel?: string;
-  disabled?: boolean;
-  isLoading?: boolean;
-  unstyled?: boolean;
-  className?: string;
-}
-
 /**
  * Withdraw action for a campaign the user has contributed to.
  */
-export function WithdrawAction({
-  onClick,
-  label,
-  ariaLabel,
-  disabled = false,
-  isLoading = false,
-  unstyled = false,
-  className,
-}: WithdrawActionProps) {
-  return (
-    <button
-      type="button"
-      onClick={isolate(onClick)}
-      disabled={disabled || isLoading}
-      aria-label={ariaLabel}
-      aria-busy={isLoading || undefined}
-      className={cn(!unstyled && DEFAULT_DONATE, className)}
-    >
-      {label}
-    </button>
-  );
-}
-
-export interface RefundActionProps {
-  onClick?: () => void;
-  label?: ReactNode;
-  ariaLabel?: string;
-  disabled?: boolean;
-  isLoading?: boolean;
-  unstyled?: boolean;
-  className?: string;
-}
 
 /**
  * Refund action for a campaign that has been cancelled or failed.
  */
-export function RefundAction({
-  onClick,
-  label,
-  ariaLabel,
-  disabled = false,
-  isLoading = false,
-  unstyled = false,
-  className,
-}: RefundActionProps) {
-  return (
-    <button
-      type="button"
-      onClick={isolate(onClick)}
-      disabled={disabled || isLoading}
-      aria-label={ariaLabel}
-      aria-busy={isLoading || undefined}
-      className={cn(!unstyled && DEFAULT_DONATE, className)}
-    >
-      {label}
-    </button>
-  );
-}
 
-export interface ShareActionProps {
+interface ShareActionProps {
   onClick?: () => void;
   ariaLabel?: string;
   disabled?: boolean;
@@ -136,7 +72,7 @@ export interface ShareActionProps {
 /**
  * Icon button that shares a campaign.
  */
-export function ShareAction({
+function ShareAction({
   onClick,
   ariaLabel = "Share campaign",
   disabled = false,
@@ -157,7 +93,7 @@ export function ShareAction({
   );
 }
 
-export interface SaveActionProps {
+interface SaveActionProps {
   onClick?: () => void;
   saved?: boolean;
   ariaLabel?: string;
@@ -172,7 +108,7 @@ export interface SaveActionProps {
 /**
  * Icon button that toggles a campaign's saved/bookmarked state.
  */
-export function SaveAction({
+function SaveAction({
   onClick,
   saved = false,
   ariaLabel = "Save campaign",

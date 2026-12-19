@@ -400,12 +400,6 @@ export async function unpauseCampaign(
 /**
  * Estimated network fee for a contract operation, in stroops and XLM.
  */
-export interface GasEstimate {
-  /** Minimum resource fee in stroops as reported by simulation */
-  feeStroops: number;
-  /** Human-readable fee string (e.g. "0.0001234 XLM") */
-  feeXlm: string;
-}
 
 /**
  * Simulates a `contribute` call and returns the estimated network fee.
@@ -423,48 +417,6 @@ export interface GasEstimate {
  * @returns {Promise<GasEstimate>} Estimated fee breakdown
  * @throws {ContractError} If simulation fails
  */
-export async function estimateContributionGas(
-  contractId: string,
-  contributor: string,
-  amount: bigint,
-  tokenId: string,
-): Promise<GasEstimate> {
-  if (!isValidContractId(contractId)) {
-    throw new ContractError(`Invalid contract ID format: ${contractId}`);
-  }
-
-  const rpc = getContractClient();
-  const contract = new Contract(contractId);
-  const account = new Account(
-    "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN",
-    "0",
-  );
-
-  const tx = new TransactionBuilder(account, {
-    fee: BASE_FEE,
-    networkPassphrase: NETWORK_PASSPHRASE,
-  })
-    .addOperation(
-      contract.call(
-        "contribute",
-        new Address(contributor).toScVal(),
-        nativeToScVal(amount, { type: "i128" }),
-        new Address(tokenId).toScVal(),
-        nativeToScVal(null),
-      ),
-    )
-    .setTimeout(30)
-    .build();
-
-  const result = await rpc.simulateTransaction(tx);
-  if (SorobanRpc.Api.isSimulationError(result)) {
-    throw new ContractError(result.error, mapContractErrorCode(result.error));
-  }
-  const sim = result as SorobanRpc.Api.SimulateTransactionSuccessResponse;
-  const feeStroops = parseInt(sim.minResourceFee ?? "0", 10);
-  const feeXlm = (feeStroops / 10_000_000).toFixed(7) + " XLM";
-  return { feeStroops, feeXlm };
-}
 
 // ── Paginated contributor access ──────────────────────────────────────────────
 
@@ -481,17 +433,6 @@ export async function estimateContributionGas(
  * @returns {Promise<string[]>} Contributor Stellar addresses for the requested page
  * @throws {ContractError} If the contract call fails
  */
-export async function getContributorsPaginated(
-  contractId: string,
-  offset: number,
-  limit: number,
-): Promise<string[]> {
-  const raw = await simulateView(contractId, "contributor_list", [
-    nativeToScVal(offset, { type: "u32" }),
-    nativeToScVal(limit, { type: "u32" }),
-  ]);
-  return (raw as Array<unknown>).map(String);
-}
 
 // ── DeFi helpers ──────────────────────────────────────────────────────────────
 
@@ -499,61 +440,19 @@ export async function getContributorsPaginated(
  * Returns the list of accepted token contract addresses for a campaign.
  * Falls back to the campaign's primary token when no explicit whitelist is set.
  */
-export async function getAcceptedTokens(contractId: string): Promise<string[]> {
-  const raw = await simulateView(contractId, "accepted_tokens");
-  return (raw as Array<unknown>).map(String);
-}
 
 /**
  * Returns the current yield configuration for a campaign, or null if not set.
  */
-export async function getYieldConfig(contractId: string): Promise<{
-  rewardToken: string;
-  pool: bigint;
-  rateBps: number;
-  startTime: bigint;
-} | null> {
-  const raw = await simulateView(contractId, "get_yield_config");
-  if (!raw) return null;
-  const r = raw as Record<string, unknown>;
-  return {
-    rewardToken: String(r.reward_token),
-    pool: BigInt(r.pool as string | number),
-    rateBps: Number(r.rate_bps),
-    startTime: BigInt(r.start_time as string | number),
-  };
-}
 
 /**
  * Returns the pending (unclaimed) yield for a contributor, in reward token units.
  */
-export async function getPendingYield(
-  contractId: string,
-  contributor: string,
-): Promise<bigint> {
-  const raw = await simulateView(contractId, "pending_yield", [
-    new Address(contributor).toScVal(),
-  ]);
-  return BigInt(raw as string | number);
-}
 
 /**
  * Claims accrued yield for the calling contributor.
  * Returns the amount claimed (in reward token units).
  */
-export async function claimYield(
-  contractId: string,
-  contributor: string,
-  signTx: SignFn,
-): Promise<string> {
-  return invokeContract(
-    contributor,
-    contractId,
-    "claim_yield",
-    [new Address(contributor).toScVal()],
-    signTx,
-  );
-}
 
 /**
  * Configures a yield reward pool. Creator only.
@@ -561,23 +460,3 @@ export async function claimYield(
  * @param pool - Total reward tokens to deposit (in token's smallest unit)
  * @param rateBps - Annual yield rate in basis points (e.g. 500 = 5%)
  */
-export async function configureYield(
-  contractId: string,
-  creator: string,
-  rewardTokenId: string,
-  pool: bigint,
-  rateBps: number,
-  signTx: SignFn,
-): Promise<string> {
-  return invokeContract(
-    creator,
-    contractId,
-    "configure_yield",
-    [
-      new Address(rewardTokenId).toScVal(),
-      nativeToScVal(pool, { type: "i128" }),
-      nativeToScVal(rateBps, { type: "u32" }),
-    ],
-    signTx,
-  );
-}

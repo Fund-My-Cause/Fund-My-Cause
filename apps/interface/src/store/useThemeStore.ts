@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type Theme = "dark" | "light";
+type Theme = "dark" | "light";
 
 export interface ThemeStoreState {
   theme: Theme;

@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useCallback, useMemo } from "react";
 import { fetchCampaignView } from "@/lib/graphql/client";
 import type { CampaignInfo, CampaignStats } from "@fund-my-cause/types";
@@ -87,8 +87,7 @@ export function useCampaign(
     return {
       ...baseStats,
       totalRaised: baseStats.totalRaised + optimisticDelta.raisedDelta,
-      contributorCount:
-        baseStats.contributorCount + optimisticDelta.countDelta,
+      contributorCount: baseStats.contributorCount + optimisticDelta.countDelta,
     };
   }, [baseStats, optimisticDelta]);
 
@@ -105,86 +104,9 @@ export function useCampaign(
   };
 }
 
-type SignTx = (xdr: string) => Promise<string>;
-
 /**
  * Shared factory for campaign mutations. All campaign mutations follow the
  * same shape: run a contract call, then invalidate the campaign query so the
  * cached info/stats are refreshed. Extracted here to dedupe the previously
  * copy-pasted mutation hooks.
  */
-function useCampaignMutation<TVars>(
-  contractId: string,
-  mutationFn: (vars: TVars) => Promise<unknown>,
-) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn,
-    onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: QUERY_KEYS.campaign(contractId),
-      }),
-  });
-}
-
-export function useContribute(contractId: string) {
-  return useCampaignMutation<{
-    contributor: string;
-    amount: bigint;
-    signTx: SignTx;
-  }>(contractId, async ({ contributor, amount, signTx }) => {
-    const { contribute } = await import("@/lib/contract");
-    return contribute(contractId, contributor, amount, signTx);
-  });
-}
-
-export function useWithdraw(contractId: string) {
-  return useCampaignMutation<{ creator: string; signTx: SignTx }>(
-    contractId,
-    async ({ creator, signTx }) => {
-      const { withdraw } = await import("@/lib/contract");
-      return withdraw(contractId, creator, signTx);
-    },
-  );
-}
-
-export function useRefund(contractId: string) {
-  return useCampaignMutation<{ contributor: string; signTx: SignTx }>(
-    contractId,
-    async ({ contributor, signTx }) => {
-      const { refundSingle } = await import("@/lib/contract");
-      return refundSingle(contractId, contributor, signTx);
-    },
-  );
-}
-
-export function useBatchRefund(contractId: string) {
-  return useCampaignMutation<{
-    caller: string;
-    contributors: string[];
-    signTx: SignTx;
-  }>(contractId, async ({ caller, contributors, signTx }) => {
-    const { refundBatch } = await import("@/lib/contract");
-    return refundBatch(contractId, caller, contributors, signTx);
-  });
-}
-
-export function usePause(contractId: string) {
-  return useCampaignMutation<{ admin: string; signTx: SignTx }>(
-    contractId,
-    async ({ admin, signTx }) => {
-      const { pauseCampaign } = await import("@/lib/contract");
-      return pauseCampaign(contractId, admin, signTx);
-    },
-  );
-}
-
-export function useUnpause(contractId: string) {
-  return useCampaignMutation<{ admin: string; signTx: SignTx }>(
-    contractId,
-    async ({ admin, signTx }) => {
-      const { unpauseCampaign } = await import("@/lib/contract");
-      return unpauseCampaign(contractId, admin, signTx);
-    },
-  );
-}

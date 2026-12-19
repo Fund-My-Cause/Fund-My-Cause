@@ -504,7 +504,7 @@ export class PagerDutyTransport implements Transport {
   }
 }
 
-export function buildPagerDutyTransportFromEnv(): PagerDutyTransport | null {
+function buildPagerDutyTransportFromEnv(): PagerDutyTransport | null {
   const apiKey = process.env.PAGERDUTY_API_KEY;
   const serviceId = process.env.PAGERDUTY_SERVICE_ID;
   if (!apiKey || !serviceId) {

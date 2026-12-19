@@ -165,7 +165,7 @@ interface RecordContributionInput {
 }
 
 function validateRecordContributionInput(
-  input: RecordContributionInput | null | undefined,
+  input: RecordContributionInput | undefined,
 ): void {
   if (!input?.campaignId || typeof input.campaignId !== "string") {
     throw new GraphQLError("campaignId is required", {

@@ -29,7 +29,3 @@ export const DefaultErrorFallback = SharedErrorFallback;
  * Hook to use error boundary functionality in functional components via error.tsx
  * Pattern: export function error({ error, reset }: ErrorPageProps) { ... }
  */
-export interface ErrorPageProps {
-  error: Error & { digest?: string };
-  reset: () => void;
-}

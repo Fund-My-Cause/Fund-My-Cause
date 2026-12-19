@@ -23,13 +23,7 @@ export type { CampaignStatus };
 // is a compile error here.
 
 /** Raw Soroban view return shapes — see @fund-my-cause/types/contract. */
-export type {
-  ContractCategory,
-  RawCampaignInfo,
-  RawCampaignStats,
-  RawPerformanceMetrics,
-  RawCampaignIdList,
-} from "@fund-my-cause/types";
+export type { RawCampaignInfo, RawCampaignStats } from "@fund-my-cause/types";
 
 /**
  * Server-side representation of the GraphQL schema — see
@@ -43,22 +37,15 @@ export type {
   CampaignUpdate,
   Milestone,
   Contributor,
-  CampaignProgress,
   Statistics,
   CampaignFilter,
-  PaginationInput,
-  CampaignSort,
   GetCampaignsParams,
   CreateCampaignInput,
   UpdateCampaignInput,
   RecordContributionInput,
 } from "@fund-my-cause/types/graphql-server";
 
-export {
-  MilestoneStatus,
-  SortField,
-  SortDirection,
-} from "@fund-my-cause/types/graphql-server";
+export {} from "@fund-my-cause/types/graphql-server";
 
 // ── Service-local types ────────────────────────────────────────────────────────
 

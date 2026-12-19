@@ -58,7 +58,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-export interface InfiniteListPage<T> {
+interface InfiniteListPage<T> {
   /** Items for this page. */
   items: T[];
   /** Whether more pages exist after this one. */

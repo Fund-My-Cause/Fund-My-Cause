@@ -196,7 +196,7 @@ function camelToUpperSnake(key: string): string {
  * Import this constant wherever you need weights rather than calling
  * `loadScoringWeights()` every time.
  */
-export const SCORING_WEIGHTS: Readonly<ScoringWeights> = loadScoringWeights();
+const SCORING_WEIGHTS: Readonly<ScoringWeights> = loadScoringWeights();
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -222,14 +222,14 @@ export interface SearchFilters {
   pageSize?: number;
 }
 
-export interface ScoredCampaign {
+interface ScoredCampaign {
   campaign: Campaign;
   score: number;
   matchedFields: Array<"title" | "description" | "category" | "creator">;
   highlights: { title?: string; description?: string };
 }
 
-export interface SearchFacets {
+interface SearchFacets {
   categories: Array<{ slug: string; count: number }>;
   statuses: Array<{ value: string; count: number }>;
   goalRange: { min: number; max: number };

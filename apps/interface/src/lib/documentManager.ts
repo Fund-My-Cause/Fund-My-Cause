@@ -19,7 +19,10 @@ const ALLOWED_TYPES = [
   "text/plain",
 ];
 
-export function validateDocument(file: File): { valid: boolean; error?: string } {
+export function validateDocument(file: File): {
+  valid: boolean;
+  error?: string;
+} {
   if (file.size > MAX_FILE_SIZE) {
     return { valid: false, error: "File size exceeds 10MB limit" };
   }
@@ -27,14 +30,6 @@ export function validateDocument(file: File): { valid: boolean; error?: string }
     return { valid: false, error: "File type not supported" };
   }
   return { valid: true };
-}
-
-export function generateDocumentId(): string {
-  return `doc_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-}
-
-export function getFileExtension(filename: string): string {
-  return filename.split(".").pop()?.toLowerCase() || "";
 }
 
 export function formatFileSize(bytes: number): string {

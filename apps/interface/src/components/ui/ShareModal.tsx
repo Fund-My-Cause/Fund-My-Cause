@@ -15,7 +15,7 @@ interface ShareModalProps {
 function QRCode({ url }: { url: string }) {
   const encoded = encodeURIComponent(url);
   return (
-    <img
+    <img // eslint-disable-line @next/next/no-img-element
       src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encoded}`}
       alt="QR code for campaign URL"
       width={160}

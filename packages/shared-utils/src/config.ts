@@ -4,7 +4,7 @@
  * descriptive error messages for missing or invalid settings.
  */
 
-export interface ConfigRule {
+interface ConfigRule {
   /** Environment variable name */
   env: string;
   /** Whether this variable is required */

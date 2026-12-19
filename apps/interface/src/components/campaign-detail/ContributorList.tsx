@@ -7,4 +7,3 @@
  */
 
 export { ContributionLeaderboard as ContributorList } from "@/components/ui/ContributionLeaderboard";
-export type { Props as ContributorListProps } from "@/components/ui/ContributionLeaderboard";

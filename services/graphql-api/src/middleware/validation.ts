@@ -5,7 +5,7 @@ import { XLM_TO_STROOPS } from "@fund-my-cause/types";
 /**
  * Standardized validation error structure
  */
-export interface ValidationErrorResult {
+interface ValidationErrorResult {
   code: string;
   message: string;
   validationErrors: Record<string, string>;
@@ -14,12 +14,12 @@ export interface ValidationErrorResult {
 /**
  * Uniform HTTP-400-style error code used across all validation failures.
  */
-export const VALIDATION_ERROR_CODE = "BAD_USER_INPUT";
+const VALIDATION_ERROR_CODE = "BAD_USER_INPUT";
 
 /**
  * Flattens a ZodError into a `{ field: message }` map for uniform responses.
  */
-export function formatZodErrors(error: z.ZodError): Record<string, string> {
+function formatZodErrors(error: z.ZodError): Record<string, string> {
   const validationErrors: Record<string, string> = {};
   for (const issue of error.issues) {
     const path = issue.path.length > 0 ? issue.path.join(".") : "_root";
@@ -34,7 +34,7 @@ export function formatZodErrors(error: z.ZodError): Record<string, string> {
  * Runs a schema against input and throws a uniform GraphQLError on failure.
  * Returns the parsed (and coerced) value on success.
  */
-export function parseWithSchema<T>(
+function parseWithSchema<T>(
   schema: z.ZodType<T>,
   input: unknown,
   message: string,
@@ -78,7 +78,7 @@ function isValidUrl(value: string): boolean {
 /**
  * Schema for `createCampaign` resolver input.
  */
-export const createCampaignSchema = z.object({
+const createCampaignSchema = z.object({
   title: nonEmptyString("Title").max(
     100,
     "Title must be 100 characters or less",
@@ -100,15 +100,18 @@ export const createCampaignSchema = z.object({
   minContribution: z
     .union([z.string(), z.number()])
     .optional()
-    .refine((value) => value === undefined || value === "" || Number(value) >= 0, {
-      message: "Minimum contribution must be a non-negative number",
-    }),
+    .refine(
+      (value) => value === undefined || value === "" || Number(value) >= 0,
+      {
+        message: "Minimum contribution must be a non-negative number",
+      },
+    ),
 });
 
 /**
  * Schema for `recordContribution` resolver input.
  */
-export const recordContributionSchema = z.object({
+const recordContributionSchema = z.object({
   campaignId: nonEmptyString("Campaign ID"),
   contributor: nonEmptyString("Contributor address"),
   amount: z
@@ -122,7 +125,7 @@ export const recordContributionSchema = z.object({
 /**
  * Schema for `updateCampaign` resolver input.
  */
-export const updateCampaignSchema = z.object({
+const updateCampaignSchema = z.object({
   title: z
     .string()
     .trim()
@@ -149,7 +152,7 @@ export const updateCampaignSchema = z.object({
 /**
  * Schema for `authenticate` resolver input.
  */
-export const authenticateSchema = z.object({
+const authenticateSchema = z.object({
   signature: nonEmptyString("Signature"),
   message: nonEmptyString("Message"),
   address: nonEmptyString("Address"),
@@ -193,11 +196,7 @@ export function validateRecordContributionInput(input: unknown): void {
  * @throws GraphQLError with standardized validation errors
  */
 export function validateUpdateCampaignInput(input: unknown): void {
-  parseWithSchema(
-    updateCampaignSchema,
-    input,
-    "Invalid campaign update input",
-  );
+  parseWithSchema(updateCampaignSchema, input, "Invalid campaign update input");
 }
 
 /**

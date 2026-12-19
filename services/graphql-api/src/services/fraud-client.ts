@@ -209,9 +209,6 @@ export function notifyContribution(
 }
 
 /** Trigger a full scan via the process-wide client. Never throws. */
-export function triggerFraudScan(
-  traceId: string,
-  log: pino.Logger,
-): Promise<void> {
+function triggerFraudScan(traceId: string, log: pino.Logger): Promise<void> {
   return defaultClient.triggerFraudScan(traceId, log);
 }

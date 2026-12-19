@@ -42,13 +42,13 @@
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 /** A Relay-style edge wrapping one node. */
-export interface PageEdge<T> {
+interface PageEdge<T> {
   node: T;
   cursor: string;
 }
 
 /** Relay-style PageInfo object. */
-export interface PageInfo {
+interface PageInfo {
   hasNextPage: boolean;
   hasPreviousPage: boolean;
   startCursor: string | null;

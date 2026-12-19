@@ -4,7 +4,7 @@ import React from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { FilterTab, SortOption } from "@/hooks/useCampaignFilters";
 
-export interface FilterTabItem {
+interface FilterTabItem {
   label: string;
   value: FilterTab;
 }
@@ -90,7 +90,10 @@ export function CampaignFilters({
   return (
     <>
       {/* Controls row */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-4" data-testid="campaign-filters">
+      <div
+        className="flex flex-col sm:flex-row gap-3 mb-4"
+        data-testid="campaign-filters"
+      >
         <div className="relative flex-1">
           <Search
             size={16}
@@ -250,9 +253,7 @@ export function CampaignFilters({
                 )?.focus();
               } else if (e.key === "ArrowLeft") {
                 const prev =
-                  filterTabs[
-                    (idx - 1 + filterTabs.length) % filterTabs.length
-                  ];
+                  filterTabs[(idx - 1 + filterTabs.length) % filterTabs.length];
                 onFilterChange(prev.value);
                 (
                   e.currentTarget.parentElement?.children[

@@ -108,7 +108,7 @@ export function CropTool({
           aspect={ASPECT_RATIO}
           minWidth={80}
         >
-          {}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             ref={imgRef}
             src={imageSrc}

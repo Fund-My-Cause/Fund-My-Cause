@@ -8,7 +8,7 @@ import { cn } from "./utils";
  * WCAG AA contrast requirements (>= 3:1 for UI/focus indicators, >= 4.5:1 for
  * text on the associated surfaces).
  */
-export const FORM_TOKENS = {
+const FORM_TOKENS = {
   /** Focus ring color (indigo-600) — >= 3:1 against white and gray-100. */
   focusRing: "ring-indigo-600",
   /** Border color for the default (non-error) state (gray-400). */
@@ -22,7 +22,7 @@ export const FORM_TOKENS = {
 } as const;
 
 /** Default control styling shared by Input, Select and Textarea. */
-export const CONTROL_BASE = cn(
+const CONTROL_BASE = cn(
   "px-3 py-2 border rounded-lg text-base transition-colors",
   "focus-visible:outline-none focus-visible:ring-2",
   FORM_TOKENS.focusRing,
@@ -55,7 +55,10 @@ export function controlClassName({
   return cn(
     CONTROL_BASE,
     hasError
-      ? cn(FORM_TOKENS.borderError, `focus-visible:${FORM_TOKENS.focusRingError}`)
+      ? cn(
+          FORM_TOKENS.borderError,
+          `focus-visible:${FORM_TOKENS.focusRingError}`,
+        )
       : FORM_TOKENS.borderDefault,
     fullWidth && "w-full",
   );

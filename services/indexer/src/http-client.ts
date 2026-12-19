@@ -34,8 +34,6 @@
 import { retryWithBackoff } from "@fund-my-cause/shared-utils";
 import { TRACE_ID_HEADER } from "./trace.js";
 
-export { calcBackoff } from "@fund-my-cause/shared-utils";
-
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -196,7 +194,10 @@ export function createHttpClient(
   serviceDefaults: Partial<HttpClientOptions> = {},
   traceId?: string,
 ) {
-  const merged: HttpClientOptions = { ...HTTP_CLIENT_DEFAULTS, ...serviceDefaults };
+  const merged: HttpClientOptions = {
+    ...HTTP_CLIENT_DEFAULTS,
+    ...serviceDefaults,
+  };
 
   return {
     /** The resolved options this client was created with. */

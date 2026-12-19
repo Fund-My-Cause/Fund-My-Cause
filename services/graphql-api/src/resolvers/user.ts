@@ -146,9 +146,7 @@ interface AuthenticateInput {
   signature?: unknown;
 }
 
-function validateAuthenticateInput(
-  input: AuthenticateInput | null | undefined,
-): void {
+function validateAuthenticateInput(input: AuthenticateInput | undefined): void {
   if (!input?.address || typeof input.address !== "string") {
     throw new GraphQLError("address is required", {
       extensions: { code: "BAD_USER_INPUT" },

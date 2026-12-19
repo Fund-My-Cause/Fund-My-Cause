@@ -8,12 +8,12 @@
  * Results are cached in-process (swap for Redis/DB in production).
  */
 
-import { ALL_CAMPAIGNS } from '@/lib/campaigns';
-import type { Campaign } from '@/types/campaign';
+import { ALL_CAMPAIGNS } from "@/lib/campaigns";
+import type { Campaign } from "@/types/campaign";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-export type RollupPeriod = 'hourly' | 'daily' | 'weekly' | 'monthly';
+export type RollupPeriod = "hourly" | "daily" | "weekly" | "monthly";
 
 export interface CampaignRollup {
   period: RollupPeriod;
@@ -47,19 +47,19 @@ const snapshotCache = new Map<RollupPeriod, AggregateSnapshot>();
 function roundToPeriodStart(date: Date, period: RollupPeriod): Date {
   const d = new Date(date);
   switch (period) {
-    case 'hourly':
+    case "hourly":
       d.setMinutes(0, 0, 0);
       break;
-    case 'daily':
+    case "daily":
       d.setHours(0, 0, 0, 0);
       break;
-    case 'weekly': {
+    case "weekly": {
       const day = d.getDay();
       d.setDate(d.getDate() - day);
       d.setHours(0, 0, 0, 0);
       break;
     }
-    case 'monthly':
+    case "monthly":
       d.setDate(1);
       d.setHours(0, 0, 0, 0);
       break;
@@ -70,7 +70,10 @@ function roundToPeriodStart(date: Date, period: RollupPeriod): Date {
 /**
  * Compute a rollup from the given campaigns.
  */
-function computeRollup(campaigns: Campaign[], period: RollupPeriod): CampaignRollup {
+function computeRollup(
+  campaigns: Campaign[],
+  period: RollupPeriod,
+): CampaignRollup {
   const periodStart = roundToPeriodStart(new Date(), period).toISOString();
 
   let totalRaised = 0;
@@ -84,25 +87,25 @@ function computeRollup(campaigns: Campaign[], period: RollupPeriod): CampaignRol
     totalRaised += c.raised ?? 0;
     contributorCount += c.contributorCount ?? 0;
 
-    if (c.status === 'Successful') successfulCount++;
-    if (c.status === 'Active') activeCount++;
+    if (c.status === "Successful") successfulCount++;
+    if (c.status === "Active") activeCount++;
 
-    const cat = c.category ?? 'uncategorized';
+    const cat = c.category ?? "uncategorized";
     if (!byCategory[cat]) byCategory[cat] = { raised: 0, count: 0 };
     byCategory[cat].raised += c.raised ?? 0;
     byCategory[cat].count++;
 
-    const st = c.status ?? 'Unknown';
+    const st = c.status ?? "Unknown";
     byStatus[st] = (byStatus[st] ?? 0) + 1;
   }
 
-  const conversionRate = activeCount + successfulCount > 0
-    ? (successfulCount / (activeCount + successfulCount)) * 100
-    : 0;
+  const conversionRate =
+    activeCount + successfulCount > 0
+      ? (successfulCount / (activeCount + successfulCount)) * 100
+      : 0;
 
-  const averageContribution = contributorCount > 0
-    ? totalRaised / contributorCount
-    : 0;
+  const averageContribution =
+    contributorCount > 0 ? totalRaised / contributorCount : 0;
 
   return {
     period,
@@ -128,7 +131,7 @@ function computeRollup(campaigns: Campaign[], period: RollupPeriod): CampaignRol
  * - A Vercel cron job / server-side scheduler
  */
 export async function runAggregationJob(
-  period: RollupPeriod = 'daily',
+  period: RollupPeriod = "daily",
   campaigns?: Campaign[],
 ): Promise<CampaignRollup> {
   const data = campaigns ?? ALL_CAMPAIGNS;
@@ -136,7 +139,9 @@ export async function runAggregationJob(
 
   // Update cache
   const existing = snapshotCache.get(period);
-  const history = existing ? [...existing.history.slice(-23), existing.latest] : [];
+  const history = existing
+    ? [...existing.history.slice(-23), existing.latest]
+    : [];
   snapshotCache.set(period, {
     latest: rollup,
     history,
@@ -150,17 +155,12 @@ export async function runAggregationJob(
  * Get the cached aggregate snapshot for a period.
  * Returns null if no aggregation has run yet.
  */
-export function getAggregateSnapshot(period: RollupPeriod = 'daily'): AggregateSnapshot | null {
+export function getAggregateSnapshot(
+  period: RollupPeriod = "daily",
+): AggregateSnapshot | null {
   return snapshotCache.get(period) ?? null;
 }
 
 /**
  * Invalidate the cache for a period (call after campaign mutation).
  */
-export function invalidateAggregateCache(period?: RollupPeriod): void {
-  if (period) {
-    snapshotCache.delete(period);
-  } else {
-    snapshotCache.clear();
-  }
-}
