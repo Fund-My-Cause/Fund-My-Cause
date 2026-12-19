@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures/wallet";
+import { test, expect } from "../fixtures/wallet";
 
 /**
  * Issue #724 – Visual regression tests for key pages

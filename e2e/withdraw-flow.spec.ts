@@ -10,7 +10,7 @@
  * which only renders once `isCreator && (status === "Successful" ||
  * (deadlinePassed && goalMet && status === "Active"))`.
  *
- * The Freighter extension is mocked via e2e/fixtures/wallet.ts so tests run
+ * The Freighter extension is mocked via fixtures/wallet.ts so tests run
  * deterministically in CI without a real extension. That mock always
  * connects as a fixed address (`GMOCK...`), which by construction never
  * matches a real campaign's creator — so the happy-path test below is
@@ -27,7 +27,7 @@
  * - Wallet integration with mock signing
  */
 
-import { test, expect } from "./fixtures/wallet";
+import { test, expect } from "../fixtures/wallet";
 
 async function openFirstCampaign(page: import("@playwright/test").Page) {
   await page.goto("/campaigns");
@@ -103,7 +103,9 @@ test.describe("Withdraw Flow — creator withdrawal (#1737)", () => {
     ).toBeVisible({ timeout: 10_000 });
   });
 
-  test("contributor cannot see withdraw button (access control)", async ({ page }) => {
+  test("contributor cannot see withdraw button (access control)", async ({
+    page,
+  }) => {
     await openFirstCampaign(page);
     await connectWalletIfNeeded(page);
 
@@ -122,20 +124,22 @@ test.describe("Withdraw Flow — creator withdrawal (#1737)", () => {
     await expect(pledgeBtn.first()).toBeVisible({ timeout: 10_000 });
   });
 
-  test("withdraw button shows deterministic status messaging", async ({ page }) => {
+  test("withdraw button shows deterministic status messaging", async ({
+    page,
+  }) => {
     await openFirstCampaign(page);
     await connectWalletIfNeeded(page);
 
     // Check for campaign status indicators
     const statusIndicator = page.locator(
-      "text=/Active|Successful|Failed|Cancelled/i"
+      "text=/Active|Successful|Failed|Cancelled/i",
     );
 
     await expect(statusIndicator.first()).toBeVisible({ timeout: 10_000 });
 
     // If Active, should show time remaining or progress
     const activeIndicators = page.locator(
-      "text=/days? left|hours? left|deadline/i, [role='progressbar']"
+      "text=/days? left|hours? left|deadline/i, [role='progressbar']",
     );
 
     const hasActiveIndicator = await activeIndicators
@@ -146,7 +150,7 @@ test.describe("Withdraw Flow — creator withdrawal (#1737)", () => {
     if (hasActiveIndicator) {
       // Active campaign - no withdraw available yet
       await expect(
-        page.getByRole("button", { name: /withdraw/i })
+        page.getByRole("button", { name: /withdraw/i }),
       ).not.toBeVisible();
     }
   });

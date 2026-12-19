@@ -1,4 +1,9 @@
-import { test, expect, newWalletContext, DEFAULT_MOCK_ADDRESS } from "./fixtures/wallet";
+import {
+  test,
+  expect,
+  newWalletContext,
+  DEFAULT_MOCK_ADDRESS,
+} from "../fixtures/wallet";
 
 /**
  * Issue #1736 — E2E: Full Contribution Flow with stable selectors
@@ -8,7 +13,7 @@ import { test, expect, newWalletContext, DEFAULT_MOCK_ADDRESS } from "./fixtures
  *
  * Also covers the rejected-transaction path and edge cases with stable selectors.
  *
- * The Freighter wallet is fully mocked via `e2e/fixtures/wallet.ts` — the
+ * The Freighter wallet is fully mocked via `fixtures/wallet.ts` — the
  * postMessage responder auto-approves SUBMIT_TRANSACTION so tests are
  * deterministic in CI without a real extension.
  *
@@ -53,7 +58,7 @@ async function ensureWalletConnected(page: import("@playwright/test").Page) {
     await connectBtn.click();
     // Wait for the connected state
     await expect(
-      page.locator("text=/GMOCK|G[A-Z0-9]{4}\.\.\.[A-Z0-9]{4}/i")
+      page.locator("text=/GMOCK|G[A-Z0-9]{4}\.\.\.[A-Z0-9]{4}/i"),
     ).toBeVisible({ timeout: 8_000 });
   }
 }
@@ -63,15 +68,18 @@ async function openPledgeModal(page: import("@playwright/test").Page) {
   const pledgeBtn = page.getByRole("button", { name: /pledge/i });
   await pledgeBtn.waitFor({ timeout: 10_000 });
   await pledgeBtn.click();
-  await expect(
-    page.locator("text=/Pledge to|Contribute to/i")
-  ).toBeVisible({ timeout: 8_000 });
+  await expect(page.locator("text=/Pledge to|Contribute to/i")).toBeVisible({
+    timeout: 8_000,
+  });
 }
 
 /** Fill in the pledge amount input */
-async function fillAmount(page: import("@playwright/test").Page, amount: string) {
+async function fillAmount(
+  page: import("@playwright/test").Page,
+  amount: string,
+) {
   const input = page.locator(
-    "input[placeholder*='Amount'], input[type='number'], input[name='amount']"
+    "input[placeholder*='Amount'], input[type='number'], input[name='amount']",
   );
   await input.waitFor({ timeout: 5_000 });
   await input.fill(amount);
@@ -87,7 +95,7 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
     await page.goto("/");
     await ensureWalletConnected(page);
     await expect(
-      page.locator("text=/GMOCK|G[A-Z0-9]{4}\.\.\.[A-Z0-9]{4}/i")
+      page.locator("text=/GMOCK|G[A-Z0-9]{4}\.\.\.[A-Z0-9]{4}/i"),
     ).toBeVisible({ timeout: 8_000 });
   });
 
@@ -95,7 +103,7 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
   test("discovers at least one campaign on /campaigns", async ({ page }) => {
     await page.goto("/campaigns");
     const cards = page.locator(
-      "[data-testid='campaign-card'], .campaign-card, a[href*='/campaigns/']"
+      "[data-testid='campaign-card'], .campaign-card, a[href*='/campaigns/']",
     );
     await expect(cards.first()).toBeVisible({ timeout: 10_000 });
   });
@@ -105,9 +113,9 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
     await page.goto("/campaigns");
     const link = page.locator("a[href*='/campaigns/']").first();
     await link.click();
-    await expect(
-      page.getByRole("button", { name: /pledge/i })
-    ).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("button", { name: /pledge/i })).toBeVisible({
+      timeout: 10_000,
+    });
   });
 
   // ── 4. Pledge modal opens ─────────────────────────────────────────────────
@@ -115,9 +123,9 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
     await goToFirstCampaign(page);
     await openPledgeModal(page);
     // Modal title is visible
-    await expect(
-      page.locator("text=/Pledge to|Contribute to/i")
-    ).toBeVisible({ timeout: 8_000 });
+    await expect(page.locator("text=/Pledge to|Contribute to/i")).toBeVisible({
+      timeout: 8_000,
+    });
   });
 
   // ── 5. Validation — empty amount ──────────────────────────────────────────
@@ -131,7 +139,7 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
     await page.getByRole("button", { name: /confirm pledge/i }).click();
 
     await expect(
-      page.locator("text=/valid amount|enter an amount|required/i")
+      page.locator("text=/valid amount|enter an amount|required/i"),
     ).toBeVisible({ timeout: 5_000 });
   });
 
@@ -145,7 +153,7 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
     await page.getByRole("button", { name: /confirm pledge/i }).click();
 
     await expect(
-      page.locator("text=/valid amount|greater than zero|positive|minimum/i")
+      page.locator("text=/valid amount|greater than zero|positive|minimum/i"),
     ).toBeVisible({ timeout: 5_000 });
   });
 
@@ -163,8 +171,8 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
 
     await expect(
       page.locator(
-        "text=/success|pledge submitted|contribution confirmed|thank you/i"
-      )
+        "text=/success|pledge submitted|contribution confirmed|thank you/i",
+      ),
     ).toBeVisible({ timeout: 15_000 });
   });
 
@@ -186,7 +194,7 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
     await page.getByRole("button", { name: /confirm pledge/i }).click();
 
     await expect(
-      page.locator("text=/success|pledge submitted|confirmed/i")
+      page.locator("text=/success|pledge submitted|confirmed/i"),
     ).toBeVisible({ timeout: 15_000 });
 
     const afterRaw = await progressBar
@@ -226,7 +234,10 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
         switch (data.type) {
           case "REQUEST_ACCESS":
           case "REQUEST_PUBLIC_KEY":
-            respond({ publicKey: "GTEST000000000000000000000000000000000000000000000000000" });
+            respond({
+              publicKey:
+                "GTEST000000000000000000000000000000000000000000000000000",
+            });
             break;
           case "REQUEST_CONNECTION_STATUS":
             respond({ isConnected: true });
@@ -266,9 +277,7 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
 
     // The UI must surface the rejection error
     await expect(
-      page.locator(
-        "text=/rejected|declined|failed|error|could not sign/i"
-      )
+      page.locator("text=/rejected|declined|failed|error|could not sign/i"),
     ).toBeVisible({ timeout: 15_000 });
 
     await context.close();
@@ -283,9 +292,14 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
 
     // Close button or ESC should dismiss the modal
     const closeBtn = page.locator(
-      "[aria-label*='close' i], [aria-label*='dismiss' i], button:text-matches('cancel|×|close', 'i')"
+      "[aria-label*='close' i], [aria-label*='dismiss' i], button:text-matches('cancel|×|close', 'i')",
     );
-    if (await closeBtn.first().isVisible({ timeout: 3_000 }).catch(() => false)) {
+    if (
+      await closeBtn
+        .first()
+        .isVisible({ timeout: 3_000 })
+        .catch(() => false)
+    ) {
       await closeBtn.first().click();
     } else {
       await page.keyboard.press("Escape");
@@ -293,7 +307,7 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
 
     // Modal should no longer be visible
     await expect(
-      page.locator("text=/Pledge to|Contribute to/i")
+      page.locator("text=/Pledge to|Contribute to/i"),
     ).not.toBeVisible({ timeout: 5_000 });
   });
 
@@ -317,7 +331,9 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
     await page.getByRole("button", { name: /confirm pledge/i }).click();
 
     await expect(
-      page.locator("text=/success|pledge submitted|contribution confirmed|thank you/i")
+      page.locator(
+        "text=/success|pledge submitted|contribution confirmed|thank you/i",
+      ),
     ).toBeVisible({ timeout: 15_000 });
   });
 
@@ -333,37 +349,33 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
 
     // Wait for success state
     await expect(
-      page.locator("text=/success|pledge submitted|confirmed/i")
+      page.locator("text=/success|pledge submitted|confirmed/i"),
     ).toBeVisible({ timeout: 15_000 });
 
     // The receipt / confirmation area should mention the amount
-    await expect(
-      page.locator(`text=/42|${contributionAmount}/`)
-    ).toBeVisible({ timeout: 5_000 });
+    await expect(page.locator(`text=/42|${contributionAmount}/`)).toBeVisible({
+      timeout: 5_000,
+    });
   });
 
   // ── 13. Two independent contributors (parallel contexts) ──────────────────
   test("two independent wallets can each see campaigns independently", async ({
     browser,
   }) => {
-    const addressA = "GCONTRIB_A_0000000000000000000000000000000000000000000000";
-    const addressB = "GCONTRIB_B_0000000000000000000000000000000000000000000000";
+    const addressA =
+      "GCONTRIB_A_0000000000000000000000000000000000000000000000";
+    const addressB =
+      "GCONTRIB_B_0000000000000000000000000000000000000000000000";
 
     const [ctxA, ctxB] = await Promise.all([
       newWalletContext(browser, addressA),
       newWalletContext(browser, addressB),
     ]);
 
-    const [pageA, pageB] = await Promise.all([
-      ctxA.newPage(),
-      ctxB.newPage(),
-    ]);
+    const [pageA, pageB] = await Promise.all([ctxA.newPage(), ctxB.newPage()]);
 
     // Both should be able to load the campaigns page independently
-    await Promise.all([
-      pageA.goto("/campaigns"),
-      pageB.goto("/campaigns"),
-    ]);
+    await Promise.all([pageA.goto("/campaigns"), pageB.goto("/campaigns")]);
 
     const cardsA = pageA.locator("a[href*='/campaigns/']");
     const cardsB = pageB.locator("a[href*='/campaigns/']");
@@ -382,7 +394,7 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
 
     // At least one of: progress bar, percentage text, or raised/goal display
     const progressIndicator = page.locator(
-      "[role='progressbar'], text=/%/, text=/raised/i, text=/goal/i"
+      "[role='progressbar'], text=/%/, text=/raised/i, text=/goal/i",
     );
     await expect(progressIndicator.first()).toBeVisible({ timeout: 10_000 });
   });
@@ -414,7 +426,10 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
         switch (data.type) {
           case "REQUEST_ACCESS":
           case "REQUEST_PUBLIC_KEY":
-            respond({ publicKey: "GTEST000000000000000000000000000000000000000000000000000" });
+            respond({
+              publicKey:
+                "GTEST000000000000000000000000000000000000000000000000000",
+            });
             break;
           case "REQUEST_CONNECTION_STATUS":
             respond({ isConnected: true });
@@ -454,34 +469,40 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
 
     // Should show specific error message
     await expect(
-      page.locator("text=/insufficient balance|not enough funds/i")
+      page.locator("text=/insufficient balance|not enough funds/i"),
     ).toBeVisible({ timeout: 15_000 });
 
     await context.close();
   });
 
-  test("contribution form uses stable data-testid selectors", async ({ page }) => {
+  test("contribution form uses stable data-testid selectors", async ({
+    page,
+  }) => {
     await goToFirstCampaign(page);
     await ensureWalletConnected(page);
     await openPledgeModal(page);
 
     // Check for stable selectors (these should be added to the actual component)
     const amountInput = page.locator(
-      "[data-testid='contribution-amount-input'], input[type='number'], input[name='amount']"
+      "[data-testid='contribution-amount-input'], input[type='number'], input[name='amount']",
     );
     await expect(amountInput.first()).toBeVisible();
 
-    const confirmButton = page.getByRole("button", { name: /confirm pledge|submit contribution/i });
+    const confirmButton = page.getByRole("button", {
+      name: /confirm pledge|submit contribution/i,
+    });
     await expect(confirmButton).toBeVisible();
   });
 
-  test("campaign card uses stable data-testid for discovery", async ({ page }) => {
+  test("campaign card uses stable data-testid for discovery", async ({
+    page,
+  }) => {
     await page.goto("/campaigns");
 
     // Campaign cards should have stable selectors
-    const campaignCard = page.locator(
-      "[data-testid='campaign-card'], .campaign-card"
-    ).first();
+    const campaignCard = page
+      .locator("[data-testid='campaign-card'], .campaign-card")
+      .first();
 
     await expect(campaignCard).toBeVisible({ timeout: 10_000 });
 
@@ -490,9 +511,7 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
     await expect(page).toHaveURL(/\/campaigns\/.+/);
   });
 
-  test("rejected contribution preserves form state", async ({
-    browser,
-  }) => {
+  test("rejected contribution preserves form state", async ({ browser }) => {
     const context = await browser.newContext();
     await context.addInitScript(() => {
       window.addEventListener("message", (event: MessageEvent) => {
@@ -514,7 +533,10 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
         switch (data.type) {
           case "REQUEST_ACCESS":
           case "REQUEST_PUBLIC_KEY":
-            respond({ publicKey: "GTEST000000000000000000000000000000000000000000000000000" });
+            respond({
+              publicKey:
+                "GTEST000000000000000000000000000000000000000000000000000",
+            });
             break;
           case "REQUEST_CONNECTION_STATUS":
             respond({ isConnected: true });
@@ -554,9 +576,9 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
     await page.getByRole("button", { name: /confirm pledge/i }).click();
 
     // Wait for rejection
-    await expect(
-      page.locator("text=/rejected|failed|error/i")
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("text=/rejected|failed|error/i")).toBeVisible({
+      timeout: 15_000,
+    });
 
     // Form should still be visible with the amount preserved (or cleared for retry)
     const modal = page.locator("text=/Pledge to|Contribute to/i");
@@ -565,7 +587,9 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
     await context.close();
   });
 
-  test("contribution success updates campaign progress immediately", async ({ page }) => {
+  test("contribution success updates campaign progress immediately", async ({
+    page,
+  }) => {
     await goToFirstCampaign(page);
     await ensureWalletConnected(page);
 
@@ -581,7 +605,7 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
 
     // Wait for success
     await expect(
-      page.locator("text=/success|submitted|confirmed/i")
+      page.locator("text=/success|submitted|confirmed/i"),
     ).toBeVisible({ timeout: 15_000 });
 
     // Progress should have changed (or at least not decreased)
@@ -590,7 +614,7 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
       .catch(() => "0");
 
     expect(parseFloat(afterValue ?? "0")).toBeGreaterThanOrEqual(
-      parseFloat(beforeValue ?? "0")
+      parseFloat(beforeValue ?? "0"),
     );
   });
 });

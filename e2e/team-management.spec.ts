@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures/wallet";
+import { test, expect } from "../fixtures/wallet";
 
 /**
  * Issue #842 – Team management & RBAC delegation e2e coverage
@@ -29,7 +29,9 @@ test.describe("Team Management & RBAC", () => {
     await page.goto("/campaigns");
     await page.locator("a[href*='/campaigns/']").first().click();
 
-    await expect(page.getByRole("heading", { name: /manage team/i })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: /manage team/i }),
+    ).toHaveCount(0);
   });
 
   test("owner can access the team management panel after connecting", async ({
@@ -40,7 +42,9 @@ test.describe("Team Management & RBAC", () => {
 
     const section = page.getByTestId("team-management-section");
     await expect(section).toBeVisible({ timeout: 10_000 });
-    await expect(section.getByRole("heading", { name: /manage team/i })).toBeVisible();
+    await expect(
+      section.getByRole("heading", { name: /manage team/i }),
+    ).toBeVisible();
     await expect(section.getByText(/Team Members \(1\)/i)).toBeVisible();
   });
 
@@ -98,9 +102,7 @@ test.describe("Team Management & RBAC", () => {
       section.getByText("Delegation created successfully"),
     ).toBeVisible();
 
-    await section
-      .getByLabel(/revoke delegation for gdelegate/i)
-      .click();
+    await section.getByLabel(/revoke delegation for gdelegate/i).click();
     await expect(page.getByRole("dialog")).toContainText("Revoke Delegation");
     await page.getByRole("button", { name: /^revoke$/i }).click();
 

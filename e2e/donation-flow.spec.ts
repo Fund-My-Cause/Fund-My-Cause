@@ -6,16 +6,18 @@
  * snapshot and repeated-submission coverage.
  *
  * Design notes:
- * - The Freighter extension is fully mocked via e2e/fixtures/wallet.ts so
+ * - The Freighter extension is fully mocked via fixtures/wallet.ts so
  *   tests run deterministically in CI without a real extension or network.
- * - A seeded static campaign fixture (e2e/fixtures/test-campaign.json) with
+ * - A seeded static campaign fixture (fixtures/test-factories.ts, createE2ETestCampaign) with
  *   fixed, predictable values prevents data-driven flakiness.
  * - Screen snapshots are captured at the confirmation step and stored in
  *   e2e/snapshots/ for visual-regression protection.
  */
 
-import { test, expect } from "./fixtures/wallet";
-import testCampaign from "./fixtures/test-campaign.json";
+import { test, expect } from "../fixtures/wallet";
+import { createE2ETestCampaign } from "../fixtures/test-factories";
+
+const testCampaign = createE2ETestCampaign();
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -25,7 +27,10 @@ import testCampaign from "./fixtures/test-campaign.json";
  */
 async function openFirstCampaign(page: import("@playwright/test").Page) {
   await page.goto("/campaigns");
-  await page.locator("a[href*='/campaigns/']").first().waitFor({ timeout: 10_000 });
+  await page
+    .locator("a[href*='/campaigns/']")
+    .first()
+    .waitFor({ timeout: 10_000 });
   await page.locator("a[href*='/campaigns/']").first().click();
   await page
     .getByRole("button", { name: /pledge/i })
@@ -53,9 +58,7 @@ async function connectWalletIfNeeded(page: import("@playwright/test").Page) {
 // ── test suite ────────────────────────────────────────────────────────────────
 
 test.describe("Donation-specific regressions (#1739)", () => {
-  test("confirmation screen matches its visual snapshot", async ({
-    page,
-  }) => {
+  test("confirmation screen matches its visual snapshot", async ({ page }) => {
     await openFirstCampaign(page);
     await connectWalletIfNeeded(page);
 
@@ -67,7 +70,10 @@ test.describe("Donation-specific regressions (#1739)", () => {
       )
       .first();
     await amountInput.fill(testCampaign.donationAmount);
-    await page.getByRole("button", { name: /confirm|submit|pledge/i }).last().click();
+    await page
+      .getByRole("button", { name: /confirm|submit|pledge/i })
+      .last()
+      .click();
 
     const confirmation = page.locator(
       "[data-testid='contribution-success'], [data-testid='pledge-confirmation'], .contribution-success, text=/success|confirmed|thank you/i",
@@ -99,7 +105,10 @@ test.describe("Donation-specific regressions (#1739)", () => {
         )
         .first();
       await amountInput.fill(testCampaign.donationAmount);
-      await page.getByRole("button", { name: /confirm|submit|pledge/i }).last().click();
+      await page
+        .getByRole("button", { name: /confirm|submit|pledge/i })
+        .last()
+        .click();
 
       // Wait for success or modal to close before the next iteration
       await page
@@ -113,15 +122,17 @@ test.describe("Donation-specific regressions (#1739)", () => {
         });
 
       // Close the modal / return to detail page if needed
-      const closeBtn = page.getByRole("button", { name: /close|dismiss|done/i });
+      const closeBtn = page.getByRole("button", {
+        name: /close|dismiss|done/i,
+      });
       if (await closeBtn.isVisible({ timeout: 2_000 }).catch(() => false)) {
         await closeBtn.click();
       }
     }
 
     // The Pledge button must still be available (no permanent broken state)
-    await expect(
-      page.getByRole("button", { name: /pledge/i }),
-    ).toBeVisible({ timeout: 8_000 });
+    await expect(page.getByRole("button", { name: /pledge/i })).toBeVisible({
+      timeout: 8_000,
+    });
   });
 });

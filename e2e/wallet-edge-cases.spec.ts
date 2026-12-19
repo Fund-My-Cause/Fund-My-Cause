@@ -13,7 +13,7 @@ import { test as base, expect, type BrowserContext } from "@playwright/test";
  * All tests use a per-scenario Freighter mock injected via addInitScript so
  * there is no dependency on the browser extension. The mocks run in the page's
  * own context, which means they can be overridden per test without touching the
- * shared fixture in e2e/fixtures/wallet.ts.
+ * shared fixture in fixtures/wallet.ts.
  *
  * Acceptance criteria (from issue):
  *   ✓ Each test asserts a specific, user-visible error state — not just

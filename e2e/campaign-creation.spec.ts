@@ -21,19 +21,22 @@
  * | On-chain result | Campaign deployed and accessible |
  */
 
-import { test, expect } from "./fixtures/wallet";
+import { test, expect } from "../fixtures/wallet";
 import * as path from "path";
 
 test.describe("Campaign Creation Flow (#1735)", () => {
   test.beforeEach(async ({ page }) => {
     // Intercept Pinata API file upload POST requests and return mock IPFS URI
-    await page.route("https://api.pinata.cloud/pinning/pinFileToIPFS", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ IpfsHash: "QmMockImageHash" }),
-      });
-    });
+    await page.route(
+      "https://api.pinata.cloud/pinning/pinFileToIPFS",
+      async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ IpfsHash: "QmMockImageHash" }),
+        });
+      },
+    );
 
     // Mock testnet stub API for on-chain verification
     await page.route("**/api/testnet/campaigns/*", async (route) => {
@@ -51,15 +54,26 @@ test.describe("Campaign Creation Flow (#1735)", () => {
     });
   });
 
-  test("should successfully complete campaign creation wizard and verify on-chain deployment", async ({ page }) => {
+  test("should successfully complete campaign creation wizard and verify on-chain deployment", async ({
+    page,
+  }) => {
     await page.goto("/create");
 
     // 1. Basic Info Step
-    await page.fill("input[label='Contract ID']", "CTESTCAMPAIGN111111111111111111111111111111111111111111");
-    await page.fill("input[label='Token Address']", "CTOKEN11111111111111111111111111111111111111111111111");
+    await page.fill(
+      "input[label='Contract ID']",
+      "CTESTCAMPAIGN111111111111111111111111111111111111111111",
+    );
+    await page.fill(
+      "input[label='Token Address']",
+      "CTOKEN11111111111111111111111111111111111111111111111",
+    );
     await page.fill("input[label='Title']", "Save the Rainforest");
-    await page.fill("textarea[label='Description']", "Help us protect endangered species and their habitats");
-    
+    await page.fill(
+      "textarea[label='Description']",
+      "Help us protect endangered species and their habitats",
+    );
+
     // Select category (medical)
     await page.selectOption("select[label='Category']", "medical");
 
@@ -78,7 +92,10 @@ test.describe("Campaign Creation Flow (#1735)", () => {
     await expect(page.locator("text=Campaign Image")).toBeVisible();
 
     // Upload mock 1x1 pixel PNG image file using buffer
-    const mockPngBuffer = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+    const mockPngBuffer = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "base64",
+    );
     await page.setInputFiles("input[type='file']", {
       name: "test.png",
       mimeType: "image/png",
@@ -89,7 +106,10 @@ test.describe("Campaign Creation Flow (#1735)", () => {
     await page.click("button:has-text('Confirm Crop')");
 
     // Fill optional video URL
-    await page.fill("input[aria-label='Campaign video URL']", "https://youtube.com/watch?v=abcdef");
+    await page.fill(
+      "input[aria-label='Campaign video URL']",
+      "https://youtube.com/watch?v=abcdef",
+    );
 
     await page.click("button:has-text('Next')");
 
@@ -100,12 +120,18 @@ test.describe("Campaign Creation Flow (#1735)", () => {
 
     await page.click("button:has-text('Add Member')");
     await page.fill("input[placeholder='Name']", "John Owner");
-    await page.fill("input[placeholder='Role (e.g. Lead Developer)']", "Project Lead");
+    await page.fill(
+      "input[placeholder='Role (e.g. Lead Developer)']",
+      "Project Lead",
+    );
 
     await page.click("button:has-text('Next')");
 
     // 4. Platform Config Step
-    await page.fill("input[label='Platform Fee Address']", "GA5W32UAQEAVJAAOOSBDBUXBKI6T6T6T6T6T6T6T6T6T6T6T6T6T6T6T");
+    await page.fill(
+      "input[label='Platform Fee Address']",
+      "GA5W32UAQEAVJAAOOSBDBUXBKI6T6T6T6T6T6T6T6T6T6T6T6T6T6T6T",
+    );
     await page.fill("input[label*='Fee (basis points']", "250");
 
     await page.click("button:has-text('Review & Deploy')");
@@ -124,7 +150,7 @@ test.describe("Campaign Creation Flow (#1735)", () => {
     // Assert on-chain result via testnet stub
     // The deployed campaign should be accessible and have correct initial state
     const response = await page.request.get(
-      "http://localhost:3000/api/testnet/campaigns/CTESTCAMPAIGN111111111111111111111111111111111111111111"
+      "http://localhost:3000/api/testnet/campaigns/CTESTCAMPAIGN111111111111111111111111111111111111111111",
     );
     expect(response.ok()).toBeTruthy();
     const campaignData = await response.json();
@@ -138,7 +164,9 @@ test.describe("Campaign Creation Flow (#1735)", () => {
     await expect(page).toHaveURL("/");
   });
 
-  test("should display validation errors and block wizard progression (invalid path)", async ({ page }) => {
+  test("should display validation errors and block wizard progression (invalid path)", async ({
+    page,
+  }) => {
     await page.goto("/create");
 
     // Try navigating with empty fields
@@ -151,10 +179,19 @@ test.describe("Campaign Creation Flow (#1735)", () => {
     await expect(page.locator("text=Contract ID is invalid.")).toBeVisible();
 
     // Fill valid contract/token but invalid goal/min contribution
-    await page.fill("input[label='Contract ID']", "CTESTCAMPAIGN111111111111111111111111111111111111111111");
-    await page.fill("input[label='Token Address']", "CTOKEN11111111111111111111111111111111111111111111111");
+    await page.fill(
+      "input[label='Contract ID']",
+      "CTESTCAMPAIGN111111111111111111111111111111111111111111",
+    );
+    await page.fill(
+      "input[label='Token Address']",
+      "CTOKEN11111111111111111111111111111111111111111111111",
+    );
     await page.fill("input[label='Title']", "Save the Rainforest");
-    await page.fill("textarea[label='Description']", "Help us protect endangered species");
+    await page.fill(
+      "textarea[label='Description']",
+      "Help us protect endangered species",
+    );
     await page.selectOption("select[label='Category']", "medical");
     await page.fill("input[label='Goal (XLM)']", "-50"); // Invalid negative goal
     await page.fill("input[label='Min Contribution (XLM)']", "10");
@@ -163,15 +200,25 @@ test.describe("Campaign Creation Flow (#1735)", () => {
     await page.fill("input[label='Deadline']", "2020-01-01");
 
     await page.click("button:has-text('Next')");
-    await expect(page.locator("text=Goal must be a positive number.")).toBeVisible();
+    await expect(
+      page.locator("text=Goal must be a positive number."),
+    ).toBeVisible();
   });
 
-  test("should handle wallet connection during deployment step", async ({ page }) => {
+  test("should handle wallet connection during deployment step", async ({
+    page,
+  }) => {
     await page.goto("/create");
 
     // Fill minimal valid form quickly to reach deploy step
-    await page.fill("input[label='Contract ID']", "CTESTCAMPAIGN222222222222222222222222222222222222222222");
-    await page.fill("input[label='Token Address']", "CTOKEN22222222222222222222222222222222222222222222222");
+    await page.fill(
+      "input[label='Contract ID']",
+      "CTESTCAMPAIGN222222222222222222222222222222222222222222",
+    );
+    await page.fill(
+      "input[label='Token Address']",
+      "CTOKEN22222222222222222222222222222222222222222222222",
+    );
     await page.fill("input[label='Title']", "Quick Test Campaign");
     await page.fill("textarea[label='Description']", "Test description");
     await page.selectOption("select[label='Category']", "technology");
@@ -180,11 +227,17 @@ test.describe("Campaign Creation Flow (#1735)", () => {
 
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    await page.fill("input[label='Deadline']", tomorrow.toISOString().split("T")[0]);
+    await page.fill(
+      "input[label='Deadline']",
+      tomorrow.toISOString().split("T")[0],
+    );
 
     await page.click("button:has-text('Next')"); // Skip media
     await page.click("button:has-text('Next')"); // Skip FAQ
-    await page.fill("input[label='Platform Fee Address']", "GA5W32UAQEAVJAAOOSBDBUXBKI6T6T6T6T6T6T6T6T6T6T6T6T6T6T6T");
+    await page.fill(
+      "input[label='Platform Fee Address']",
+      "GA5W32UAQEAVJAAOOSBDBUXBKI6T6T6T6T6T6T6T6T6T6T6T6T6T6T6T",
+    );
     await page.fill("input[label*='Fee (basis points']", "250");
     await page.click("button:has-text('Review & Deploy')");
     await page.click("button:has-text('Review & Deploy')");
@@ -193,15 +246,23 @@ test.describe("Campaign Creation Flow (#1735)", () => {
     await page.click("button:has-text('Sign & Deploy')");
 
     // Should succeed with mocked wallet
-    await expect(page.locator("text=Campaign Deployed!")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("text=Campaign Deployed!")).toBeVisible({
+      timeout: 15_000,
+    });
   });
 
   test("should validate file upload requirements", async ({ page }) => {
     await page.goto("/create");
 
     // Fill basic info to reach media step
-    await page.fill("input[label='Contract ID']", "CTESTCAMPAIGN333333333333333333333333333333333333333333");
-    await page.fill("input[label='Token Address']", "CTOKEN33333333333333333333333333333333333333333333333");
+    await page.fill(
+      "input[label='Contract ID']",
+      "CTESTCAMPAIGN333333333333333333333333333333333333333333",
+    );
+    await page.fill(
+      "input[label='Token Address']",
+      "CTOKEN33333333333333333333333333333333333333333333333",
+    );
     await page.fill("input[label='Title']", "Media Test Campaign");
     await page.fill("textarea[label='Description']", "Testing media upload");
     await page.selectOption("select[label='Category']", "environment");
@@ -210,7 +271,10 @@ test.describe("Campaign Creation Flow (#1735)", () => {
 
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    await page.fill("input[label='Deadline']", tomorrow.toISOString().split("T")[0]);
+    await page.fill(
+      "input[label='Deadline']",
+      tomorrow.toISOString().split("T")[0],
+    );
 
     await page.click("button:has-text('Next')");
 
@@ -227,8 +291,14 @@ test.describe("Campaign Creation Flow (#1735)", () => {
     await page.goto("/create");
 
     // Fill only required fields
-    await page.fill("input[label='Contract ID']", "CTESTCAMPAIGN444444444444444444444444444444444444444444");
-    await page.fill("input[label='Token Address']", "CTOKEN44444444444444444444444444444444444444444444444");
+    await page.fill(
+      "input[label='Contract ID']",
+      "CTESTCAMPAIGN444444444444444444444444444444444444444444",
+    );
+    await page.fill(
+      "input[label='Token Address']",
+      "CTOKEN44444444444444444444444444444444444444444444444",
+    );
     await page.fill("input[label='Title']", "Minimal Campaign");
     await page.fill("textarea[label='Description']", "Minimal description");
     await page.selectOption("select[label='Category']", "other");
@@ -237,7 +307,10 @@ test.describe("Campaign Creation Flow (#1735)", () => {
 
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    await page.fill("input[label='Deadline']", tomorrow.toISOString().split("T")[0]);
+    await page.fill(
+      "input[label='Deadline']",
+      tomorrow.toISOString().split("T")[0],
+    );
 
     await page.click("button:has-text('Next')"); // Basic Info
 
@@ -248,7 +321,10 @@ test.describe("Campaign Creation Flow (#1735)", () => {
     await page.click("button:has-text('Next')");
 
     // Platform config (required)
-    await page.fill("input[label='Platform Fee Address']", "GA5W32UAQEAVJAAOOSBDBUXBKI6T6T6T6T6T6T6T6T6T6T6T6T6T6T6T");
+    await page.fill(
+      "input[label='Platform Fee Address']",
+      "GA5W32UAQEAVJAAOOSBDBUXBKI6T6T6T6T6T6T6T6T6T6T6T6T6T6T6T",
+    );
     await page.fill("input[label*='Fee (basis points']", "250");
 
     // Should be able to reach review step
