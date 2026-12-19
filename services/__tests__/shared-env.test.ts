@@ -10,6 +10,37 @@ import {
 } from "../shared-env";
 
 describe("loadEnv", () => {
+  it("supports typed transformed configuration and ignores unrelated source keys", () => {
+    const schema = z.object({
+      PORT: requiredPort("PORT"),
+      DEBUG: booleanFlag(false),
+    });
+
+    const result = loadEnv(schema, {
+      service: "indexer",
+      source: { PORT: "4321", DEBUG: "yes", UNUSED: "ignored" },
+    });
+
+    expect(result).toEqual({ PORT: 4321, DEBUG: true });
+    expect(result.PORT).toBe(4321);
+  });
+
+  it("logs validated key names without exposing values", () => {
+    const log = jest.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      loadEnv(z.object({ TOKEN: requiredString("TOKEN") }), {
+        service: "graphql-api",
+        source: { TOKEN: "sensitive-value" },
+        logOnSuccess: true,
+      });
+
+      expect(log).toHaveBeenCalledWith("[graphql-api] env validated:", "TOKEN");
+      expect(log.mock.calls.flat().join(" ")).not.toContain("sensitive-value");
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it("returns parsed values when valid", () => {
     const schema = z.object({
       FOO: requiredString("FOO"),
@@ -24,9 +55,9 @@ describe("loadEnv", () => {
 
   it("throws EnvValidationError when required var is missing", () => {
     const schema = z.object({ FOO: requiredString("FOO") });
-    expect(() =>
-      loadEnv(schema, { service: "test", source: {} }),
-    ).toThrow(EnvValidationError);
+    expect(() => loadEnv(schema, { service: "test", source: {} })).toThrow(
+      EnvValidationError,
+    );
   });
 
   it("error message names the service and the missing key", () => {

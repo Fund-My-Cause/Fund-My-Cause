@@ -101,6 +101,10 @@ pub use views::CampaignSnapshot;
 /// compiled only under the `fuzz` feature so the `contracts/crowdfund/fuzz`
 /// harness (see its README section) can drive them directly without
 /// widening the normal contract's public API.
+///
+/// **Note**: This module is ONLY included in builds with the "fuzz" feature enabled.
+/// It is stripped out of production builds, ensuring no testing-only code bloats
+/// the WASM artifact or expands the contract's public surface.
 #[cfg(feature = "fuzz")]
 pub mod fuzz_api {
     use crate::errors::ContractError;

@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures/wallet";
+import { test, expect } from "../fixtures/wallet";
 
 /**
  * Issue #843 – Gamification e2e coverage (achievements, leaderboard, referrals)
@@ -10,7 +10,9 @@ import { test, expect } from "./fixtures/wallet";
 const MOCK_ADDRESS = "GMOCK000000000000000000000000000000000000000000000000000";
 
 test.describe("Gamification", () => {
-  test("achievements panel renders locked and unlocked states", async ({ page }) => {
+  test("achievements panel renders locked and unlocked states", async ({
+    page,
+  }) => {
     await page.goto(`/profile/${MOCK_ADDRESS}`);
 
     const section = page.getByTestId("gamification-section");
@@ -71,11 +73,15 @@ test.describe("Gamification", () => {
     await expect(copyBtn).toBeVisible();
   });
 
-  test("shares referral code via a social platform button", async ({ page }) => {
+  test("shares referral code via a social platform button", async ({
+    page,
+  }) => {
     await page.goto(`/profile/${MOCK_ADDRESS}`);
 
     const section = page.getByTestId("gamification-section");
-    const shareButton = section.getByRole("button", { name: /share on twitter/i });
+    const shareButton = section.getByRole("button", {
+      name: /share on twitter/i,
+    });
     await expect(shareButton).toBeVisible({ timeout: 10_000 });
     await shareButton.click();
   });

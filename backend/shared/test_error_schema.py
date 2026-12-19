@@ -237,6 +237,23 @@ class TestErrorHandlerMiddleware:
         assert "error" in data
         assert isinstance(data["error"]["message"], str)
 
+    def test_http_exception_uses_the_shared_error_envelope(self):
+        """The shared HTTP exception mapping contract has a canonical envelope."""
+        response = not_found("missing resource")
+        assert response.status_code == 404
+        assert json.loads(response.body) == {
+            "error": {"code": ErrorCode.NOT_FOUND, "message": "missing resource"}
+        }
+
+    def test_validation_exception_uses_shared_error_schema(self):
+        """Validation failures use the same envelope and stable 422 code."""
+        response = unprocessable_entity("Request validation failed", detail="value must be an integer")
+        assert response.status_code == 422
+        data = json.loads(response.body)
+        assert set(data) == {"error"}
+        assert data["error"]["code"] == ErrorCode.UNPROCESSABLE_ENTITY
+        assert isinstance(data["error"]["message"], str)
+
     def test_successful_request_unaffected(self):
         from fastapi.testclient import TestClient
 

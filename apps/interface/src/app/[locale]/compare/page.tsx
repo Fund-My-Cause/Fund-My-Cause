@@ -28,7 +28,7 @@ export default function ComparePage() {
         .filter(Boolean);
       if (ids.length > 0) hydrate(ids);
     }
-  }, []);
+  }, [hydrate, searchParams]);
 
   const campaigns = selected
     .map((id) => ALL_CAMPAIGNS.find((c) => c.id === id))

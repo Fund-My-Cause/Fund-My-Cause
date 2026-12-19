@@ -58,6 +58,9 @@ jobs:
       - name: Check import aliases (#1763)
         run: npm run lint:imports
 
+      - name: Check e2e skips reference an issue (#1925)
+        run: npm run lint:e2e-skips
+
       - name: Test code-quality tooling (#1764)
         run: npm run test:quality
 

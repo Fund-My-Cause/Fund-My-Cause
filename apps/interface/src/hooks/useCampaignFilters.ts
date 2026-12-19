@@ -1,5 +1,5 @@
 import { useRouter, useSearchParams } from "next/navigation";
-import React from "react";
+import React, { useCallback } from "react";
 import { normalizeDateInput } from "@/lib/date";
 
 function toFiniteNumber(value: string | null): number | null {
@@ -82,7 +82,7 @@ export function useCampaignFilters(): UseCampaignFiltersReturn {
     [router, searchParams],
   );
 
-  const applyAdvanced = () => {
+  const applyAdvanced = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
     if (goalMin) params.set("goalMin", goalMin);
     else params.delete("goalMin");
@@ -97,9 +97,9 @@ export function useCampaignFilters(): UseCampaignFiltersReturn {
     params.delete("page");
     router.replace(`/campaigns?${params.toString()}`, { scroll: false });
     setShowAdvanced(false);
-  };
+  }, [goalMin, goalMax, dateFrom, dateTo, router, searchParams]);
 
-  const clearAdvanced = () => {
+  const clearAdvanced = useCallback(() => {
     setGoalMin("");
     setGoalMax("");
     setDateFrom("");
@@ -110,7 +110,7 @@ export function useCampaignFilters(): UseCampaignFiltersReturn {
     );
     params.delete("page");
     router.replace(`/campaigns?${params.toString()}`, { scroll: false });
-  };
+  }, [router, searchParams]);
 
   React.useEffect(() => {
     setInputValue(query);
@@ -138,13 +138,7 @@ export function useCampaignFilters(): UseCampaignFiltersReturn {
     [searchParams],
   );
   const hasAdvanced = React.useMemo(
-    () =>
-      !!(
-        activeGoalMin ||
-        activeGoalMax ||
-        activeDateFrom ||
-        activeDateTo
-      ),
+    () => !!(activeGoalMin || activeGoalMax || activeDateFrom || activeDateTo),
     [activeGoalMin, activeGoalMax, activeDateFrom, activeDateTo],
   );
 
@@ -186,6 +180,8 @@ export function useCampaignFilters(): UseCampaignFiltersReturn {
     [
       filters,
       setParam,
+      applyAdvanced,
+      clearAdvanced,
       inputValue,
       showAdvanced,
       hasAdvanced,

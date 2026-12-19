@@ -107,8 +107,7 @@ export function useAdvancedSearch(campaigns: Campaign[]) {
       setPreferences(updated);
       savePreferences(updated);
     }
-    // preferences omitted intentionally: query recording must execute strictly when query string changes
-  }, [filters.query]);
+  }, [filters.query, preferences]);
 
   // ── Derived state ──────────────────────────────────────────────────────────
 

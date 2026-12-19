@@ -35,12 +35,12 @@ export function WalletSelectModalHost() {
     [connectWith, addToast],
   );
 
-  const handleClose = useCallback(
-    () => setShowWalletSelect(false),
-    [setShowWalletSelect],
-  );
-
   if (!showWalletSelect) return null;
 
-  return <WalletSelectModal onSelect={handleSelect} onClose={handleClose} />;
+  return (
+    <WalletSelectModal
+      onSelect={handleSelect}
+      onClose={() => setShowWalletSelect(false)}
+    />
+  );
 }

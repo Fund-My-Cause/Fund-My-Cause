@@ -36,6 +36,9 @@ describe("isNetworkMatch", () => {
       isNetworkMatch("Public Global Stellar Network ; September 2015"),
     ).toBe(false);
   });
+  it("rejects an empty passphrase", () => {
+    expect(isNetworkMatch("")).toBe(false);
+  });
 });
 
 describe("classifySignError", () => {

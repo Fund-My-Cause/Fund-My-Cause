@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useCallback, useContext, useState } from "react";
 
 interface ComparisonContextType {
   selected: string[];
@@ -31,12 +31,12 @@ export function ComparisonProvider({
   const isSelected = (id: string) => selected.includes(id);
 
   /** Hydrate selection from URL; silently drops invalid/unknown IDs */
-  const hydrate = (ids: string[]) => {
+  const hydrate = useCallback((ids: string[]) => {
     const valid = ids
       .filter((id) => typeof id === "string" && id.trim() !== "")
       .slice(0, 4);
     setSelected(valid);
-  };
+  }, []);
 
   return (
     <ComparisonContext.Provider

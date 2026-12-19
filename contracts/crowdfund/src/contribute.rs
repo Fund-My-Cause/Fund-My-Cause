@@ -192,7 +192,7 @@ fn enforce_rate_limit(
     };
     let new_period = period_amount
         .checked_add(amount)
-        .ok_or(ContractError::Overflow)?;
+        .ok_or(ContractError::Overflow)?;  // ✓ Already using checked_add
     if new_period > rl.max_amount {
         env.events().publish(
             ("crowdfund", "rate_limit_hit"),

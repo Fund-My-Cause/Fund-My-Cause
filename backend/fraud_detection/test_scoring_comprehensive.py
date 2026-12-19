@@ -16,6 +16,7 @@ from __future__ import annotations
 import ast
 import inspect
 import time
+from dataclasses import dataclass
 
 import repository
 import scoring
@@ -106,6 +107,41 @@ class TestLayerBoundaries:
         """Scoring functions must work without HTTP imports."""
         result = scan_wash_contributions()
         assert isinstance(result, list)
+
+
+class TestPluggableScoringRules:
+    """Custom scoring rules can be registered and participate in a scan."""
+
+    def test_registered_rule_is_evaluated_by_full_scan(self, monkeypatch):
+        assert hasattr(scoring, "Rule"), "scoring must expose the Rule protocol"
+        assert hasattr(scoring, "register_rule"), "scoring must expose rule registration"
+        assert hasattr(scoring, "clear_rules"), "tests need an isolated rule registry"
+
+        @dataclass
+        class CustomRule:
+            name: str = "custom"
+
+            def evaluate(self, contributions, refunds, campaigns, config):
+                return [Flag(
+                    id=next_flag_id(), reason=FlagReason.CONTRIBUTION_SPIKE,
+                    severity=FlagSeverity.LOW, campaign_id="custom-campaign",
+                    wallet=None, detail="custom rule fired",
+                )]
+
+        scoring.clear_rules()
+        scoring.register_rule(CustomRule())
+        try:
+            flags = scoring.run_full_scan()
+            assert any(flag.detail == "custom rule fired" for flag in flags)
+            assert any(flag.detail == "custom rule fired" for flag in get_flags())
+        finally:
+            scoring.clear_rules()
+
+    def test_default_rules_preserve_comprehensive_scoring_behavior(self):
+        """Built-in wash, spike and duplicate rules remain available."""
+        assert {rule.name for rule in scoring.get_rules()} >= {
+            "wash_contributions", "contribution_spikes", "duplicate_content"
+        }
 
 
 # ---------------------------------------------------------------------------

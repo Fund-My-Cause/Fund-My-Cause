@@ -31,10 +31,14 @@ export class EnvValidationError extends AppError {
     const lines = issues
       .map((i) => `  - ${i.path.join(".") || "(root)"}: ${i.message}`)
       .join("\n");
-    super("ENV_VALIDATION_FAILED", `[${service}] Invalid environment configuration:\n${lines}`, {
-      severity: "fatal",
-      context: { service, issueCount: issues.length },
-    });
+    super(
+      "ENV_VALIDATION_FAILED",
+      `[${service}] Invalid environment configuration:\n${lines}`,
+      {
+        severity: "fatal",
+        context: { service, issueCount: issues.length },
+      },
+    );
     this.name = "EnvValidationError";
     this.service = service;
     this.issues = issues;
@@ -58,10 +62,11 @@ export function loadEnv<T extends z.ZodTypeAny>(
   }
 
   if (options.logOnSuccess) {
-    // eslint-disable-next-line no-console
     console.log(
       `[${options.service}] env validated:`,
-      Object.keys(result.data as Record<string, unknown>).sort().join(", "),
+      Object.keys(result.data as Record<string, unknown>)
+        .sort()
+        .join(", "),
     );
   }
 
