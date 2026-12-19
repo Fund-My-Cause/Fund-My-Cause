@@ -8,21 +8,31 @@ import {
 } from "@fund-my-cause/shared-utils";
 import { decodeCursor, CursorError, buildPage } from "./cursor.js";
 import { enforceMutationRateLimit } from "./shared.js";
+import { validateInput } from "../validation/index.js";
+import { requireRecord } from "../services/require-record.js";
+import {
+  createCampaignSchema,
+  updateCampaignSchema,
+} from "../validation/campaign.js";
+import {
+  CACHE_TTL,
+  CacheKeys,
+  invalidateCampaignCaches,
+} from "../services/cache.js";
 
 export const campaignResolvers: IResolvers<any, Context> = {
   Query: {
     async campaign(_, { id }, context: Context) {
-      const cacheKey = `campaign:${id}`;
+      const cacheKey = CacheKeys.campaign(id);
       const cached = await context.cache.get(cacheKey);
       if (cached) return cached;
 
-      const campaign = await context.contractService.getCampaign(id);
-      if (!campaign) {
-        throw new GraphQLError(`Campaign not found: ${id}`, {
-          extensions: { code: "NOT_FOUND" },
-        });
-      }
-      await context.cache.set(cacheKey, campaign, 300);
+      const campaign = requireRecord(
+        await context.contractService.getCampaign(id),
+        "Campaign",
+        id,
+      );
+      await context.cache.set(cacheKey, campaign, CACHE_TTL.campaign);
       return campaign;
     },
 
@@ -32,7 +42,7 @@ export const campaignResolvers: IResolvers<any, Context> = {
         offset: pagination.offset ?? 0,
         after: pagination.after,
       });
-      const cacheKey = `campaigns:${JSON.stringify({ filter, limit, offset, sort })}`;
+      const cacheKey = CacheKeys.campaigns({ filter, limit, offset, sort });
       const cached = await context.cache.get(cacheKey);
       if (cached) return cached;
 
@@ -43,7 +53,7 @@ export const campaignResolvers: IResolvers<any, Context> = {
       });
       const totalCount = await context.contractService.getCampaignCount(filter);
       const result = buildConnection(campaigns, offset, limit, totalCount);
-      await context.cache.set(cacheKey, result, 600);
+      await context.cache.set(cacheKey, result, CACHE_TTL.campaignList);
       return result;
     },
 
@@ -88,11 +98,12 @@ export const campaignResolvers: IResolvers<any, Context> = {
     },
 
     async trendingCampaigns(_, { limit = 10 }, context: Context) {
-      const cacheKey = `trending:${limit}`;
+      const cacheKey = CacheKeys.trendingCampaigns(limit);
       const cached = await context.cache.get(cacheKey);
       if (cached) return cached;
-      const campaigns = await context.contractService.getTrendingCampaigns(limit);
-      await context.cache.set(cacheKey, campaigns, 1800);
+      const campaigns =
+        await context.contractService.getTrendingCampaigns(limit);
+      await context.cache.set(cacheKey, campaigns, CACHE_TTL.trendingCampaigns);
       return campaigns;
     },
 
@@ -149,14 +160,13 @@ export const campaignResolvers: IResolvers<any, Context> = {
       if (!context.user) {
         throw new GraphQLError("Authentication required");
       }
-      validateCreateCampaignInput(input);
+      const validatedInput = validateInput(createCampaignSchema, input);
       await enforceMutationRateLimit("createCampaign", context);
       const campaign = await context.contractService.createCampaign(
         context.user,
-        input,
+        validatedInput,
       );
-      await context.cache.delPattern("campaigns:*");
-      await context.cache.delPattern("trending:*");
+      await invalidateCampaignCaches(context.cache);
       return campaign;
     },
 
@@ -164,59 +174,15 @@ export const campaignResolvers: IResolvers<any, Context> = {
       if (!context.user) {
         throw new GraphQLError("Authentication required");
       }
-      validateUpdateCampaignInput(input);
+      const validatedInput = validateInput(updateCampaignSchema, input);
       const campaign = await context.contractService.updateCampaign(
         id,
         context.user,
-        input,
+        validatedInput,
       );
-      await context.cache.del(`campaign:${id}`);
-      await context.cache.delPattern("campaigns:*");
-      await context.cache.delPattern("trending:*");
+      await invalidateCampaignCaches(context.cache, { campaignId: id });
       await context.pubsub.publish(`campaign_updated:${id}`, campaign);
       return campaign;
     },
   },
 };
-
-// ── Input validators (moved intact from the original file) ──────────────────
-function validateCreateCampaignInput(input: any): void {
-  if (!input?.title || typeof input.title !== "string") {
-    throw new GraphQLError("title is required", {
-      extensions: { code: "BAD_USER_INPUT" },
-    });
-  }
-  if (!input?.description || typeof input.description !== "string") {
-    throw new GraphQLError("description is required", {
-      extensions: { code: "BAD_USER_INPUT" },
-    });
-  }
-  if (input.goal == null) {
-    throw new GraphQLError("goal is required", {
-      extensions: { code: "BAD_USER_INPUT" },
-    });
-  }
-  if (!input?.deadline || typeof input.deadline !== "string") {
-    throw new GraphQLError("deadline is required", {
-      extensions: { code: "BAD_USER_INPUT" },
-    });
-  }
-  if (!input?.category || typeof input.category !== "string") {
-    throw new GraphQLError("category is required", {
-      extensions: { code: "BAD_USER_INPUT" },
-    });
-  }
-  if (input.minContribution == null) {
-    throw new GraphQLError("minContribution is required", {
-      extensions: { code: "BAD_USER_INPUT" },
-    });
-  }
-}
-
-function validateUpdateCampaignInput(input: any): void {
-  if (!input || typeof input !== "object") {
-    throw new GraphQLError("input is required", {
-      extensions: { code: "BAD_USER_INPUT" },
-    });
-  }
-}

@@ -1,4 +1,4 @@
-.PHONY: contracts-size help test-contract deploy-testnet dev-frontend test-frontend lint install-deps clean format fmt-check build size test docs docs-open docs-check
+.PHONY: contracts-size contracts\:coverage help test-contract deploy-testnet dev-frontend test-frontend lint install-deps clean format fmt-check build size test docs docs-open docs-check audit
 
 # Default target - show help
 help: ## Show this help
@@ -6,6 +6,7 @@ help: ## Show this help
 	@echo ""
 	@echo "Available targets:"
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@printf "  \033[36m%-20s\033[0m %s\n" "contracts:coverage" "Measure crowdfund contract coverage and fail if below 90%"
 	@echo ""
 	@echo "Example workflow:"
 	@echo "  make install-deps       # One-time setup"
@@ -78,12 +79,16 @@ test-frontend: ## Run frontend tests
 	@echo "Running frontend tests..."
 	cd apps/interface && npm test
 
-# Run linters (Rust clippy + ESLint)
-lint: ## Run linters (Rust clippy + ESLint)
+# Run linters (Rust fmt/clippy + ESLint + import aliases)
+lint: ## Run linters (Rust fmt/clippy + ESLint + import aliases)
+	@echo "Checking Rust formatting..."
+	cargo fmt --all -- --check
 	@echo "Running Rust clippy..."
 	cargo clippy --workspace --all-targets
 	@echo "Running ESLint on frontend..."
 	cd apps/interface && npm run lint
+	@echo "Checking import aliases..."
+	npm run lint:imports
 
 # Install all dependencies
 install-deps: ## Install all dependencies
@@ -104,7 +109,7 @@ format: ## Format code (Rust + JavaScript)
 	cargo fmt --all
 	cargo fmt --manifest-path contracts/benchmarks/Cargo.toml
 	@echo "Formatting JavaScript/TypeScript code..."
-	cd apps/interface && npm run format 2>/dev/null || npx prettier --write "src/**/*.{ts,tsx,js,jsx}" || true
+	cd apps/interface && npm run format
 
 # Verify Rust formatting without modifying files
 fmt-check: ## Verify Rust formatting without modifying files
@@ -113,6 +118,38 @@ fmt-check: ## Verify Rust formatting without modifying files
 	@echo "Checking benchmarks formatting..."
 	cargo fmt --manifest-path contracts/benchmarks/Cargo.toml -- --check
 	@echo "Formatting check passed."
+
+# ── Coverage ──────────────────────────────────────────────────────────────────
+
+# Measure line coverage for the crowdfund contract and enforce a 90% floor.
+#
+# Requirements:
+#   cargo install cargo-llvm-cov
+#
+# The target produces an LCOV report in coverage/ and exits non-zero when the
+# measured line coverage for src/ falls below 90%.
+contracts\:coverage: ## Measure crowdfund contract coverage and fail if below 90%
+	@echo "Measuring coverage for contracts/crowdfund..."
+	@mkdir -p coverage
+	cargo llvm-cov \
+		--package crowdfund \
+		--features testutils \
+		--lcov \
+		--output-path coverage/crowdfund.lcov
+	@echo ""
+	@LINE_COV=$$(cargo llvm-cov \
+		--package crowdfund \
+		--features testutils \
+		--summary-only \
+		2>/dev/null \
+		| grep "^TOTAL" | awk '{print $$NF}' | tr -d '%' | cut -d. -f1); \
+	echo "Line coverage: $${LINE_COV}%"; \
+	if [ "$${LINE_COV}" -lt 90 ]; then \
+		echo "ERROR: coverage $${LINE_COV}% is below the 90% floor (issue #1531)."; \
+		exit 1; \
+	else \
+		echo "Coverage OK ($${LINE_COV}% >= 90%)."; \
+	fi
 
 # ── Documentation ─────────────────────────────────────────────────────────────
 
@@ -141,3 +178,34 @@ docs-check: ## Build rustdoc with warnings-as-errors (mirrors CI)
 	RUSTDOCFLAGS="--default-theme=ayu --cfg docsrs -D warnings" \
 		cargo doc --workspace --exclude benchmarks --no-deps --document-private-items
 	@echo "Documentation check passed."
+
+# ── Security Audit ────────────────────────────────────────────────────────────
+
+# Run npm audit and cargo audit, then triage findings.
+#
+# Exit behaviour:
+#   - npm audit: exits non-zero for HIGH or CRITICAL vulnerabilities (--audit-level=high)
+#   - cargo audit: exits non-zero for any unfixed advisory
+#   - The target exits non-zero if either tool reports findings that exceed the threshold.
+#
+# To suppress a known false-positive, add an ignore entry in .cargo/audit.toml
+# (Rust) or use `npm audit --omit=dev` / package resolutions (Node).
+audit: ## Run npm audit + cargo audit and triage findings
+	@echo "=== npm audit (threshold: high) ==="
+	npm audit --audit-level=high; NPM_EXIT=$$?; \
+	echo ""; \
+	echo "=== cargo audit ==="; \
+	if command -v cargo-audit > /dev/null 2>&1; then \
+		cargo audit; CARGO_EXIT=$$?; \
+	else \
+		echo "cargo-audit not installed — skipping Rust audit."; \
+		echo "Install with: cargo install cargo-audit"; \
+		CARGO_EXIT=0; \
+	fi; \
+	echo ""; \
+	if [ $$NPM_EXIT -ne 0 ] || [ $$CARGO_EXIT -ne 0 ]; then \
+		echo "ERROR: audit found vulnerabilities (npm exit=$$NPM_EXIT, cargo exit=$$CARGO_EXIT)."; \
+		echo "Triage findings above and either fix, pin a safe version, or add an advisory ignore."; \
+		exit 1; \
+	fi; \
+	echo "audit: no high/critical vulnerabilities found."

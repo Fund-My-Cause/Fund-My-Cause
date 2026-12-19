@@ -13,10 +13,48 @@ from service import (
     _recommend,
     app,
     CACHE_MAX_SIZE,
+    InMemoryCampaignRepository,
+    RecommendationService,
+    TTLCache,
 )
 import service as svc
 
 client = TestClient(app)
+
+
+def test_ttl_cache_expires_entries(monkeypatch):
+    """Expired recommendations are treated as a miss and can be recomputed."""
+    now = 100.0
+    monkeypatch.setattr(svc.time, "time", lambda: now)
+    cache = TTLCache(ttl_seconds=5, max_size=2)
+    cache.set("wallet:1", {"recommendations": []})
+
+    assert cache.get("wallet:1") == {"recommendations": []}
+    now += 5
+    assert cache.get("wallet:1") is None
+
+
+def test_in_memory_repository_returns_copies_of_campaign_list():
+    campaigns = [Campaign("only", "Only", "arts", 10, 1, 100.0)]
+    repository = InMemoryCampaignRepository(campaigns=campaigns)
+
+    returned = repository.list_campaigns()
+    returned.clear()
+
+    assert repository.list_campaigns() == campaigns
+
+
+def test_recommendation_service_uses_injected_repository_and_cache():
+    campaign = Campaign("injected", "Injected", "arts", 10, 1, 1.0)
+    repository = InMemoryCampaignRepository(campaigns=[campaign])
+    cache = TTLCache()
+    service = RecommendationService(repository=repository, cache=cache)
+
+    payload, cache_hit = service.get_recommendations(None, 1)
+
+    assert cache_hit is False
+    assert payload["recommendations"][0]["campaign_id"] == "injected"
+    assert cache.get("None:1") == payload
 
 
 # ── Schema audit regression guard (#897) ─────────────────────────────────────

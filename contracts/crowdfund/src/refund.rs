@@ -4,10 +4,12 @@
 //! or are cancelled. Implements a pull-based refund model where contributors claim their
 //! own refunds individually, avoiding gas limits and single points of failure.
 
+use common::math::proportional;
 use soroban_sdk::{token, Address, Env, Vec};
 
 use crate::{
     errors::ContractError,
+    helpers,
     storage::{
         DataKey, KEY_CREATOR, KEY_DEADLINE, KEY_GOAL, KEY_RELEASED, KEY_STATUS, KEY_TOKEN,
         KEY_TOTAL, MAX_BATCH_REFUND_SIZE, TTL_INSTANCE_EXTEND_MAX, TTL_INSTANCE_EXTEND_MIN,
@@ -34,6 +36,8 @@ use crate::{
 /// - `Err(ContractError::CampaignStillActive)` if the deadline has not passed
 /// - `Err(ContractError::GoalReached)` if the goal was met
 pub(crate) fn refund_single(env: Env, contributor: Address) -> Result<(), ContractError> {
+    common::AccessControl::require_role_auth(&contributor);
+
     // === Batch instance reads up-front
     let inst = env.storage().instance();
     // #835: these keys are absent on an un-initialised contract. Defaulting to the
@@ -52,7 +56,7 @@ pub(crate) fn refund_single(env: Env, contributor: Address) -> Result<(), Contra
 
     if status != Status::Cancelled {
         validate_refund_eligibility(
-            env.ledger().timestamp(),
+            helpers::now(&env),
             inst.get(&KEY_DEADLINE).unwrap_or(0),
             inst.get(&KEY_TOTAL).unwrap_or(0),
             inst.get(&KEY_GOAL).unwrap_or(0),
@@ -72,10 +76,7 @@ pub(crate) fn refund_single(env: Env, contributor: Address) -> Result<(), Contra
                 // unreleased_ratio = (total - released) / total
                 // contributor_refund = amount * unreleased_ratio
                 let unreleased = total.saturating_sub(released).max(0);
-                amount
-                    .checked_mul(unreleased)
-                    .ok_or(ContractError::Overflow)?
-                    / total
+                proportional(unreleased, total, amount).map_err(|_| ContractError::Overflow)?
             } else {
                 amount
             }
@@ -135,7 +136,7 @@ pub(crate) fn refund_batch(env: Env, contributors: Vec<Address>) -> Result<u32, 
 
     if status != Status::Cancelled {
         validate_refund_eligibility(
-            env.ledger().timestamp(),
+            helpers::now(&env),
             inst.get(&KEY_DEADLINE).unwrap_or(0),
             inst.get(&KEY_TOTAL).unwrap_or(0),
             inst.get(&KEY_GOAL).unwrap_or(0),
@@ -195,12 +196,18 @@ pub(crate) fn refund_partial(
     contributor: Address,
     amount: i128,
 ) -> Result<(), ContractError> {
-    contributor.require_auth();
+    common::AccessControl::require_role_auth(&contributor);
 
     let contrib_key = DataKey::Contribution(contributor.clone());
     let total_contrib: i128 = env.storage().persistent().get(&contrib_key).unwrap_or(0);
 
     validate_partial_refund(amount, total_contrib)?;
+
+    // A zero (or negative) refund is a no-op: skip the token transfer and
+    // avoid emitting a misleading event or mutating accounting state.
+    if amount <= 0 {
+        return Ok(());
+    }
 
     let inst = env.storage().instance();
     let token: Address = inst.get(&KEY_TOKEN).ok_or(ContractError::InvalidAddress)?;
@@ -213,8 +220,10 @@ pub(crate) fn refund_partial(
     let remaining = total_contrib - amount;
     env.storage().persistent().set(&contrib_key, &remaining);
 
+    // Clamp at zero so a partial refund can never drive the campaign total
+    // negative (which would corrupt later eligibility checks).
     let total: i128 = inst.get(&KEY_TOTAL).unwrap_or(0);
-    inst.set(&KEY_TOTAL, &(total - amount));
+    inst.set(&KEY_TOTAL, &total.saturating_sub(amount).max(0));
 
     env.events().publish(
         ("crowdfund", "partial_refund"),
@@ -255,7 +264,7 @@ pub(crate) fn refund_matching_sponsor(env: Env) -> Result<(), ContractError> {
     let creator: Address = inst
         .get(&KEY_CREATOR)
         .ok_or(ContractError::InvalidAddress)?;
-    creator.require_auth();
+    common::AccessControl::require_role_auth(&creator);
 
     let token_address: Address = inst.get(&KEY_TOKEN).ok_or(ContractError::InvalidAddress)?;
     token::Client::new(&env, &token_address).transfer(

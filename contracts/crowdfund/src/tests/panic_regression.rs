@@ -44,6 +44,42 @@ fn test_no_panic_on_arithmetic() {
     assert_eq!(result.unwrap(), 50);
 }
 
+/// Production panic audit regression: extreme contribution values must be
+/// rejected as a contract error before a token transfer or accounting panic.
+#[test]
+fn test_issue_1895_extreme_contribution_returns_error() {
+    use soroban_sdk::testutils::Ledger;
+
+    let env = Env::default();
+    env.mock_all_auths();
+    env.ledger().set_timestamp(100);
+    let creator = Address::generate(&env);
+    let token_admin = Address::generate(&env);
+    let token_id = env.register_stellar_asset_contract(token_admin);
+    let contract_id = env.register_contract(None, CrowdfundContract);
+    let client = CrowdfundContractClient::new(&env, &contract_id);
+
+    client.initialize(
+        &creator,
+        &token_id,
+        &1000,
+        &10_000,
+        &1,
+        &0,
+        &String::from_str(&env, "Audit regression"),
+        &String::from_str(&env, "Extreme amount must not panic"),
+        &None,
+        &None,
+        &None,
+        &Category::Other,
+        &None,
+        &None,
+    );
+
+    let contributor = Address::generate(&env);
+    assert!(client.try_contribute(&contributor, &i128::MAX, &token_id, &None).is_err());
+}
+
 /// Test that campaign creation doesn't panic
 #[test]
 fn test_no_panic_campaign_creation() {

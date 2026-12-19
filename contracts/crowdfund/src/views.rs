@@ -45,9 +45,17 @@
 //!
 //! The individual single-field getters are unchanged — they remain cheap and
 //! callers that need only one field should continue using them directly.
+//!
+//! ### Batched header view (issue #1561)
+//! `get_campaign_snapshot` returns the creator, status, total raised, goal,
+//! deadline and metadata in one `CampaignSnapshot` value. It also uses
+//! [`CachedInstanceView::load`], so a dashboard that previously made three or
+//! more cross-contract getter calls pays for one invocation and one
+//! instance-storage read instead. `tests/view_gas.rs` pins the saving against
+//! the individual `creator`/`status`/`total_raised` calls.
 
 use crate::errors::ContractError;
-use soroban_sdk::{Address, Env, String, Vec};
+use soroban_sdk::{contracttype, Address, Env, String, Vec};
 
 use crate::{
     storage::{
@@ -61,7 +69,9 @@ use crate::{
     },
 };
 
-use common::math::{apply_bps, apply_bps_saturating};
+use common::math::{apply_bps, apply_bps_saturating, proportional};
+
+use crate::helpers;
 
 // =============================================================================
 // Per-call instance-storage cache (issue #1148)
@@ -111,11 +121,21 @@ impl CachedInstanceView {
     pub(crate) fn load(env: &Env) -> Self {
         let inst = env.storage().instance();
 
-        let creator: Address = inst.get(&KEY_CREATOR).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
-        let token: Address = inst.get(&KEY_TOKEN).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
-        let goal: i128 = inst.get(&KEY_GOAL).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
-        let deadline: u64 = inst.get(&KEY_DEADLINE).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
-        let min_contribution: i128 = inst.get(&KEY_MIN).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+        let creator: Address = inst
+            .get(&KEY_CREATOR)
+            .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+        let token: Address = inst
+            .get(&KEY_TOKEN)
+            .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+        let goal: i128 = inst
+            .get(&KEY_GOAL)
+            .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+        let deadline: u64 = inst
+            .get(&KEY_DEADLINE)
+            .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+        let min_contribution: i128 = inst
+            .get(&KEY_MIN)
+            .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
         let max_contribution: i128 = inst.get(&KEY_MAX).unwrap_or(0);
         let title: String = inst
             .get(&KEY_TITLE)
@@ -123,7 +143,9 @@ impl CachedInstanceView {
         let description: String = inst
             .get(&KEY_DESC)
             .unwrap_or_else(|| String::from_str(env, ""));
-        let status: Status = inst.get(&KEY_STATUS).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+        let status: Status = inst
+            .get(&KEY_STATUS)
+            .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
         let category: Category = inst.get(&KEY_CATEGORY).unwrap_or(Category::Other);
         let total: i128 = inst.get(&KEY_TOTAL).unwrap_or(0);
         let platform_config: Option<PlatformConfig> = inst.get(&KEY_PLATFORM);
@@ -193,11 +215,56 @@ impl CachedInstanceView {
         if now < v.cliff {
             return 0;
         }
-        if v.duration == 0 || now >= v.cliff + v.duration {
+        if v.duration == 0 || now >= v.cliff.saturating_add(v.duration) {
             return payout;
         }
-        let elapsed = now - v.cliff;
-        payout * elapsed as i128 / v.duration as i128
+        let elapsed = now.saturating_sub(v.cliff);
+        proportional(elapsed as i128, v.duration as i128, payout).unwrap_or(payout)
+    }
+}
+
+/// Everything a dashboard needs for its campaign header, loaded in one pass.
+///
+/// Issue #1561: callers that need creator, status and total raised (plus the
+/// rest of the header) can make one cross-contract call instead of three or
+/// more. All fields come from a single [`CachedInstanceView::load`], so the
+/// host meters one instance-storage read footprint entry rather than one per
+/// getter.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CampaignSnapshot {
+    pub creator: Address,
+    pub token: Address,
+    pub goal: i128,
+    pub deadline: u64,
+    pub total_raised: i128,
+    pub status: Status,
+    pub title: String,
+    pub description: String,
+    pub min_contribution: i128,
+    pub max_contribution: i128,
+    pub category: Category,
+}
+
+/// Returns the campaign header snapshot.
+///
+/// `total_raised` reflects the live `KEY_TOTAL` value, including contributions
+/// made since initialization. The field set intentionally matches the
+/// single-field views so callers can swap multiple calls for this one.
+pub(crate) fn get_campaign_snapshot(env: Env) -> CampaignSnapshot {
+    let c = CachedInstanceView::load(&env);
+    CampaignSnapshot {
+        creator: c.creator,
+        token: c.token,
+        goal: c.goal,
+        deadline: c.deadline,
+        total_raised: c.total,
+        status: c.status,
+        title: c.title,
+        description: c.description,
+        min_contribution: c.min_contribution,
+        max_contribution: c.max_contribution,
+        category: c.category,
     }
 }
 
@@ -212,22 +279,34 @@ pub(crate) fn total_raised(env: Env) -> i128 {
 
 /// Returns the campaign creator's Stellar address.
 pub(crate) fn creator(env: Env) -> Address {
-    env.storage().instance().get(&KEY_CREATOR).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound))
+    env.storage()
+        .instance()
+        .get(&KEY_CREATOR)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound))
 }
 
 /// Returns the current campaign status.
 pub(crate) fn status(env: Env) -> Status {
-    env.storage().instance().get(&KEY_STATUS).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound))
+    env.storage()
+        .instance()
+        .get(&KEY_STATUS)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound))
 }
 
 /// Returns the campaign funding goal in stroops.
 pub(crate) fn goal(env: Env) -> i128 {
-    env.storage().instance().get(&KEY_GOAL).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound))
+    env.storage()
+        .instance()
+        .get(&KEY_GOAL)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound))
 }
 
 /// Returns the campaign deadline as a Unix timestamp (seconds).
 pub(crate) fn deadline(env: Env) -> u64 {
-    env.storage().instance().get(&KEY_DEADLINE).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound))
+    env.storage()
+        .instance()
+        .get(&KEY_DEADLINE)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound))
 }
 
 /// Returns the total contribution amount for a specific contributor in stroops.
@@ -249,7 +328,10 @@ pub(crate) fn is_contributor(env: Env, address: Address) -> bool {
 
 /// Returns the minimum contribution amount in stroops.
 pub(crate) fn min_contribution(env: Env) -> i128 {
-    env.storage().instance().get(&KEY_MIN).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound))
+    env.storage()
+        .instance()
+        .get(&KEY_MIN)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound))
 }
 
 /// Returns the maximum contribution amount per contributor in stroops (0 = no limit).
@@ -401,7 +483,7 @@ pub(crate) fn get_vested_amount(env: Env) -> i128 {
     let vesting: Option<VestingSchedule> = inst.get(&KEY_VESTING);
     let Some(v) = vesting else { return payout };
 
-    let now = env.ledger().timestamp();
+    let now = helpers::now(&env);
     if now < v.cliff {
         return 0;
     }
@@ -409,12 +491,7 @@ pub(crate) fn get_vested_amount(env: Env) -> i128 {
         return payout;
     }
     let elapsed = now.saturating_sub(v.cliff);
-    let duration = v.duration as i128;
-    // Issue #1145: use checked_mul to prevent overflow on large payout * elapsed
-    payout
-        .checked_mul(elapsed as i128)
-        .and_then(|product| product.checked_div(duration))
-        .unwrap_or(payout)
+    proportional(elapsed as i128, v.duration as i128, payout).unwrap_or(payout)
 }
 
 // =============================================================================
@@ -529,7 +606,12 @@ mod tests {
         platform: Option<PlatformConfig>,
         vesting: Option<VestingSchedule>,
         category: Category,
-    ) -> (Address, Address, CrowdfundContractClient<'_>, token::StellarAssetClient<'_>) {
+    ) -> (
+        Address,
+        Address,
+        CrowdfundContractClient<'_>,
+        token::StellarAssetClient<'_>,
+    ) {
         let creator = Address::generate(env);
         let token_admin = Address::generate(env);
         let token_id = env.register_stellar_asset_contract(token_admin.clone());
@@ -700,7 +782,10 @@ mod tests {
         let (_, token_id, client, token_admin) = setup_contract(
             &env,
             None,
-            Some(VestingSchedule { cliff: 2_000, duration: 5_000 }),
+            Some(VestingSchedule {
+                cliff: 2_000,
+                duration: 5_000,
+            }),
             Category::Other,
         );
         contribute(&env, &client, &token_id, &token_admin, 10_000);
@@ -718,7 +803,10 @@ mod tests {
         let (_, token_id, client, token_admin) = setup_contract(
             &env,
             None,
-            Some(VestingSchedule { cliff: 200, duration: 500 }),
+            Some(VestingSchedule {
+                cliff: 200,
+                duration: 500,
+            }),
             Category::Other,
         );
         contribute(&env, &client, &token_id, &token_admin, 10_000);
@@ -736,7 +824,10 @@ mod tests {
         let (_, token_id, client, token_admin) = setup_contract(
             &env,
             None,
-            Some(VestingSchedule { cliff: 0, duration: 1_000 }),
+            Some(VestingSchedule {
+                cliff: 0,
+                duration: 1_000,
+            }),
             Category::Other,
         );
         contribute(&env, &client, &token_id, &token_admin, 10_000);
@@ -765,6 +856,23 @@ mod tests {
         assert_eq!(info.max_contribution, client.max_contribution());
         assert!(!info.has_platform_config);
         assert_eq!(info.platform_fee_bps, 0);
+    }
+
+    /// Domain view getters agree on the same campaign snapshot after updates.
+    #[test]
+    fn issue_1896_campaign_and_analytics_views_remain_consistent() {
+        let env = setup_env();
+        let (creator, token_id, client, token_admin) =
+            setup_contract(&env, None, None, Category::Charity);
+        contribute(&env, &client, &token_id, &token_admin, 2_500);
+
+        let info = client.get_campaign_info();
+        let snapshot = client.get_campaign_snapshot();
+        assert_eq!(info.creator, creator);
+        assert_eq!(snapshot.creator, info.creator);
+        assert_eq!(snapshot.total_raised, client.total_raised());
+        assert_eq!(snapshot.status, client.status());
+        assert_eq!(client.get_category(), Category::Charity);
     }
 
     #[test]

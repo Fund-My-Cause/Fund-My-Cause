@@ -19,19 +19,20 @@
     "test:load:smoke": "artillery run load-test-smoke.yml"
   },
   "dependencies": {
-    "@apollo/server": "^4.10.0",
+    "@apollo/server": "^5.5.2",
+    "@as-integrations/express4": "^1.1.2",
     "@fund-my-cause/rpc-client": "file:../../packages/rpc-client",
     "@fund-my-cause/sdk": "file:../../sdks/js",
     "@fund-my-cause/shared-utils": "file:../../packages/shared-utils",
     "@fund-my-cause/types": "file:../../packages/types",
-    "@graphql-tools/schema": "^9.0.19",
+    "@graphql-tools/schema": "^10.0.0",
     "@graphql-tools/utils": "^10.0.0",
     "@stellar/stellar-sdk": "14.6.1",
     "cors": "^2.8.5",
     "dataloader": "^2.2.0",
     "dotenv": "^16.0.0",
     "express": "^4.18.0",
-    "graphql": "^16.8.0",
+    "graphql": "^16.11.0",
     "graphql-subscriptions": "^2.0.0",
     "graphql-tag": "^2.12.6",
     "graphql-ws": "^5.14.0",
@@ -48,11 +49,11 @@
     "@types/jsonwebtoken": "^9.0.6",
     "@types/node": "^20.10.0",
     "@types/ws": "^8.5.10",
-    "@vitest/coverage-v8": "^1.1.0",
+    "@vitest/coverage-v8": "^4.1.0",
     "artillery": "^2.0.33",
     "ts-node": "^10.9.0",
     "tsx": "^4.6.0",
     "typescript": "^5.9.0",
-    "vitest": "^1.1.0"
+    "vitest": "4.1.2"
   }
 }
