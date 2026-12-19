@@ -41,6 +41,10 @@ The following are **not** considered vulnerabilities for this project:
 - Vulnerabilities in Stellar/Soroban core infrastructure (report those to [Stellar's bug bounty](https://www.stellar.org/bug-bounty-program))
 - Issues only reproducible on unsupported versions
 
+## Dependency Triage
+
+Findings from `cargo deny` and `cargo audit` (advisories, yanked crates, licenses, duplicate versions) are triaged as described in [security/cargo-deny-triage.md](security/cargo-deny-triage.md).
+
 ## Bug Bounty
 
 This project does not currently operate a paid bug bounty program. We do publicly acknowledge security researchers who responsibly disclose valid vulnerabilities in our release notes and CHANGELOG.
