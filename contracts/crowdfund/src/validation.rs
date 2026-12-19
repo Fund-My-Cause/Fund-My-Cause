@@ -1,9 +1,9 @@
+use crate::errors::ContractError;
+use crate::types::Category;
 /// Validation logic for the crowdfund contract.
 ///
 /// This module contains validation functions for campaign parameters and operations.
 use common::math::BASIS_POINTS_MAX;
-use crate::errors::ContractError;
-use crate::types::Category;
 use soroban_sdk::Address;
 
 /// Validates campaign initialization parameters.
@@ -99,12 +99,17 @@ pub(crate) fn validate_contributor_cap(
 
 /// Validates campaign deadline has passed.
 ///
+/// The deadline is inclusive: at `current_time == deadline` the campaign is
+/// considered ended. Callers must pass the ledger timestamp obtained from the
+/// shared time helper (`crate::time`); this module never reads the ledger
+/// directly so the boundary rule lives in exactly one place.
+///
 /// # Arguments
-/// * `current_time` - Current ledger timestamp
+/// * `current_time` - Current ledger timestamp (from the shared time helper)
 /// * `deadline` - Campaign deadline timestamp
 ///
 /// # Returns
-/// * `Ok(())` if deadline has passed
+/// * `Ok(())` if deadline has passed (including exactly at the deadline)
 /// * `Err(ContractError::CampaignStillActive)` if deadline hasn't passed
 pub(crate) fn validate_deadline_passed(
     current_time: u64,
@@ -118,13 +123,19 @@ pub(crate) fn validate_deadline_passed(
 
 /// Validates campaign deadline hasn't passed.
 ///
+/// The deadline is inclusive: at `current_time == deadline` the campaign is
+/// considered ended. Callers must pass the ledger timestamp obtained from the
+/// shared time helper (`crate::time`); this module never reads the ledger
+/// directly so the boundary rule lives in exactly one place.
+///
 /// # Arguments
-/// * `current_time` - Current ledger timestamp
+/// * `current_time` - Current ledger timestamp (from the shared time helper)
 /// * `deadline` - Campaign deadline timestamp
 ///
 /// # Returns
 /// * `Ok(())` if deadline hasn't passed
-/// * `Err(ContractError::CampaignEnded)` if deadline has passed
+/// * `Err(ContractError::CampaignEnded)` if deadline has passed (including
+///   exactly at the deadline)
 pub(crate) fn validate_deadline_not_passed(
     current_time: u64,
     deadline: u64,
@@ -158,7 +169,19 @@ pub(crate) fn validate_deadline_extension(
     Ok(())
 }
 
+/// Smallest accepted delay between recurring executions.
+pub const MIN_RECURRING_INTERVAL: u64 = 1;
+/// Largest accepted delay between recurring executions (366 days).
+pub const MAX_RECURRING_INTERVAL: u64 = 366 * 24 * 60 * 60;
+/// Largest number of executions a recurring plan may schedule.
+pub const MAX_RECURRING_EXECUTIONS: u64 = 1_000;
+
 /// Validates recurring plan parameters.
+///
+/// `current_time` is the plan start. The plan must end after it starts, the
+/// interval must be within [`MIN_RECURRING_INTERVAL`] and
+/// [`MAX_RECURRING_INTERVAL`], and the number of scheduled executions must not
+/// exceed [`MAX_RECURRING_EXECUTIONS`].
 ///
 /// # Arguments
 /// * `amount` - Contribution amount
@@ -175,9 +198,19 @@ pub(crate) fn validate_recurring_plan(
     end_date: u64,
     current_time: u64,
 ) -> Result<(), ContractError> {
-    if amount <= 0 || interval == 0 || end_date <= current_time {
+    if amount <= 0
+        || interval < MIN_RECURRING_INTERVAL
+        || interval > MAX_RECURRING_INTERVAL
+        || end_date <= current_time
+    {
         return Err(ContractError::InvalidRecurringPlan);
     }
+
+    let scheduled_executions = (end_date - current_time) / interval;
+    if scheduled_executions > MAX_RECURRING_EXECUTIONS {
+        return Err(ContractError::InvalidRecurringPlan);
+    }
+
     Ok(())
 }
 
@@ -198,17 +231,23 @@ pub(crate) fn validate_delegation(amount: i128) -> Result<(), ContractError> {
 
 /// Validates partial refund amount.
 ///
+/// A refund of exactly half the contribution is allowed; anything above it is
+/// rejected. A zero refund is rejected as `AmountNotPositive` so callers can
+/// distinguish "nothing to refund" from "over the limit".
+///
 /// # Arguments
 /// * `refund_amount` - Amount to refund
 /// * `total_contribution` - Total contribution by the address
 ///
 /// # Returns
 /// * `Ok(())` if refund is valid
+/// * `Err(ContractError::AmountNotPositive)` if `refund_amount <= 0`
 /// * `Err(ContractError::RefundLimitExceeded)` if refund exceeds limit
 pub(crate) fn validate_partial_refund(
     refund_amount: i128,
     total_contribution: i128,
 ) -> Result<(), ContractError> {
+    validate_positive_amount(refund_amount)?;
     if refund_amount > total_contribution / 2 {
         return Err(ContractError::RefundLimitExceeded);
     }
@@ -299,8 +338,13 @@ pub(crate) fn validate_fee_bps(fee_bps: u32) -> Result<(), ContractError> {
 /// Combining the deadline and goal checks into one function allows both
 /// `refund_single` and `refund_batch` to share the same short-circuit logic.
 ///
+/// The deadline boundary is inclusive and delegated to
+/// [`validate_deadline_passed`] so refund eligibility and every other
+/// deadline check agree on the exact same rule. `now` must come from the
+/// shared time helper (`crate::time`).
+///
 /// # Arguments
-/// * `now` - Current ledger timestamp
+/// * `now` - Current ledger timestamp (from the shared time helper)
 /// * `deadline` - Campaign deadline timestamp
 /// * `total` - Total amount raised
 /// * `goal` - Campaign funding goal
@@ -315,9 +359,7 @@ pub(crate) fn validate_refund_eligibility(
     total: i128,
     goal: i128,
 ) -> Result<(), ContractError> {
-    if now < deadline {
-        return Err(ContractError::CampaignStillActive);
-    }
+    validate_deadline_passed(now, deadline)?;
     if total >= goal {
         return Err(ContractError::GoalReached);
     }
@@ -375,8 +417,6 @@ pub(crate) fn validate_category(category: &Category) -> Result<(), ContractError
 /// # Arguments
 /// * `required_approvals` - Minimum approvals needed to execute a proposal
 /// * `num_governors` - Number of governor addresses configured
-/// * `timelock_delay` - Timelock delay in seconds (currently unrestricted, but
-///   validated for presence to keep the signature stable)
 ///
 /// # Returns
 /// * `Ok(())` if the configuration is internally consistent
@@ -384,9 +424,7 @@ pub(crate) fn validate_category(category: &Category) -> Result<(), ContractError
 pub(crate) fn validate_governance_config(
     required_approvals: u32,
     num_governors: u32,
-    timelock_delay: u64,
 ) -> Result<(), ContractError> {
-    let _ = timelock_delay; // no upper/lower bound enforced yet
     if num_governors == 0 || required_approvals == 0 || required_approvals > num_governors {
         return Err(ContractError::InvalidInput);
     }

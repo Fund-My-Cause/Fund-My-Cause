@@ -7,17 +7,19 @@ use soroban_sdk::{Address, Env, String, Vec};
 
 use crate::{
     errors::ContractError,
-    helpers::require_auth_creator,
+    helpers::{now, require_auth_creator},
     storage::{
-        DataKey, KEY_ADMIN, KEY_ARCHIVED, KEY_CATEGORY, KEY_CREATOR, KEY_DEADLINE, KEY_DESC,
-        KEY_GOAL, KEY_GOAL_HISTORY, KEY_MAX, KEY_META_HIST, KEY_MIN, KEY_PLATFORM, KEY_SOCIAL,
-        KEY_START_TIME, KEY_STATUS, KEY_TITLE, KEY_TOKEN, KEY_TOTAL, KEY_VESTING, KEY_VISIBILITY,
+        DataKey, CONTRACT_VERSION, KEY_ADMIN, KEY_ARCHIVED, KEY_CATEGORY, KEY_CONTRACT_VERSION,
+        KEY_CREATOR, KEY_DEADLINE, KEY_DESC, KEY_GOAL, KEY_GOAL_HISTORY, KEY_MAX, KEY_META_HIST,
+        KEY_MIN, KEY_PLATFORM, KEY_SOCIAL, KEY_START_TIME, KEY_STATUS, KEY_TITLE, KEY_TOKEN,
+        KEY_TOTAL, KEY_VESTING, KEY_VISIBILITY, TTL_INSTANCE_EXTEND_MAX, TTL_INSTANCE_EXTEND_MIN,
+        TTL_PERSISTENT_ENTRY,
     },
     types::{
         CampaignTemplate, Category, EventArchived, EventCampaignCloned, EventCancelled,
-        EventInitialized, EventStatusChanged, EventTemplateApplied, GoalAdjustment,
-        MetadataVersion, PlatformConfig, Status, TemplateType, VestingSchedule, Visibility,
-        EVENT_SCHEMA_VERSION,
+        EventDeadlineExtended, EventGoalAdjusted, EventInitialized, EventStatusChanged,
+        EventTemplateApplied, GoalAdjustment, MetadataVersion, PlatformConfig, Status,
+        TemplateType, VestingSchedule, Visibility, EVENT_SCHEMA_VERSION,
     },
     validation::{
         validate_address_not_self, validate_category, validate_deadline_extension,
@@ -56,7 +58,7 @@ pub(crate) fn initialize(
     if env.storage().instance().has(&KEY_CREATOR) {
         return Err(ContractError::AlreadyInitialized);
     }
-    creator.require_auth();
+    common::AccessControl::require_role_auth(&creator);
 
     validate_initialization(
         goal,
@@ -64,7 +66,7 @@ pub(crate) fn initialize(
         min_contribution,
         max_contribution,
         None,
-        env.ledger().timestamp(),
+        now(&env),
     )?;
     validate_string_length(&title, 64)?;
     validate_string_length(&description, 512)?;
@@ -94,6 +96,7 @@ pub(crate) fn initialize(
     storage.set(&DataKey::ContributorCount, &0u32);
     storage.set(&DataKey::LargestContribution, &0i128);
     storage.set(&KEY_START_TIME, &env.ledger().timestamp());
+    storage.set(&KEY_CONTRACT_VERSION, &CONTRACT_VERSION);
 
     if let Some(links) = social_links {
         storage.set(&KEY_SOCIAL, &links);
@@ -116,9 +119,14 @@ pub(crate) fn initialize(
     history.push_back(GoalAdjustment {
         previous_goal: 0,
         new_goal: goal,
-        timestamp: env.ledger().timestamp(),
+        timestamp: now(&env),
     });
     env.storage().persistent().set(&KEY_GOAL_HISTORY, &history);
+    env.storage().persistent().extend_ttl(
+        &KEY_GOAL_HISTORY,
+        TTL_PERSISTENT_ENTRY,
+        TTL_PERSISTENT_ENTRY,
+    );
 
     // Seed metadata version history with version 0 (initial state)
     let mut meta_hist: Vec<MetadataVersion> = Vec::new(&env);
@@ -126,9 +134,14 @@ pub(crate) fn initialize(
         version: 0,
         title: title.clone(),
         description: description.clone(),
-        timestamp: env.ledger().timestamp(),
+        timestamp: now(&env),
     });
     env.storage().persistent().set(&KEY_META_HIST, &meta_hist);
+    env.storage().persistent().extend_ttl(
+        &KEY_META_HIST,
+        TTL_PERSISTENT_ENTRY,
+        TTL_PERSISTENT_ENTRY,
+    );
 
     env.events().publish(
         ("crowdfund", "initialized"),
@@ -145,6 +158,51 @@ pub(crate) fn initialize(
     CrowdfundContract::index_campaign(env)?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod issue_1898_tests {
+    use super::*;
+    use crate::{types::Status, storage::KEY_STATUS};
+    use soroban_sdk::Env;
+
+    /// Contribution eligibility is consistent for every lifecycle status.
+    #[test]
+    fn contribution_guard_rejects_each_non_active_status() {
+        let env = Env::default();
+        let contributor = Address::generate(&env);
+        let cases = [
+            (Status::Funded, ContractError::NotActive),
+            (Status::Failed, ContractError::NotActive),
+            (Status::Cancelled, ContractError::NotActive),
+            (Status::Completed, ContractError::NotActive),
+        ];
+
+        for (status, expected) in cases {
+            let result = env.as_contract(&Address::generate(&env), || {
+                env.storage().instance().set(&KEY_STATUS, &status);
+                let snapshot = crate::contribute::CampaignSnapshot {
+                    status,
+                    min: 1,
+                    max: 0,
+                    deadline: 100,
+                    default_token: Address::generate(&env),
+                    rate_limit: None,
+                    visibility: Visibility::Public,
+                    accepted_tokens: None,
+                    total: 0,
+                    count: 0,
+                    largest: 0,
+                    platform_config: None,
+                    gross_total: 0,
+                    insurance_config: None,
+                    matching_config: None,
+                };
+                crate::contribute::validate_preconditions(&env, &snapshot, &contributor, 1, 0)
+            });
+            assert_eq!(result, Err(expected));
+        }
+    }
 }
 
 /// Initialises a new campaign from a pre-configured template.
@@ -172,7 +230,7 @@ pub(crate) fn initialize_from_template(
     if env.storage().instance().has(&KEY_CREATOR) {
         return Err(ContractError::AlreadyInitialized);
     }
-    creator.require_auth();
+    common::AccessControl::require_role_auth(&creator);
 
     // === Validate template
     if template.suggested_min < 0 {
@@ -201,7 +259,7 @@ pub(crate) fn initialize_from_template(
         min_contribution,
         max_contribution,
         None,
-        env.ledger().timestamp(),
+        now(&env),
     )?;
     validate_string_length(&title, 64)?;
     validate_string_length(&description, 512)?;
@@ -252,9 +310,14 @@ pub(crate) fn initialize_from_template(
     history.push_back(GoalAdjustment {
         previous_goal: 0,
         new_goal: goal,
-        timestamp: env.ledger().timestamp(),
+        timestamp: now(&env),
     });
     env.storage().persistent().set(&KEY_GOAL_HISTORY, &history);
+    env.storage().persistent().extend_ttl(
+        &KEY_GOAL_HISTORY,
+        TTL_PERSISTENT_ENTRY,
+        TTL_PERSISTENT_ENTRY,
+    );
 
     env.events().publish(
         ("crowdfund", "initialized"),
@@ -297,7 +360,7 @@ pub(crate) fn clone_campaign(
         return Err(ContractError::InvalidGoal);
     }
     validate_goal_not_overflow(new_goal)?;
-    validate_deadline_extension(new_deadline, env.ledger().timestamp())?;
+    validate_deadline_extension(new_deadline, now(&env))?;
 
     // Copy metadata from current campaign
     let title: String = inst
@@ -332,9 +395,14 @@ pub(crate) fn clone_campaign(
     history.push_back(GoalAdjustment {
         previous_goal: 0,
         new_goal,
-        timestamp: env.ledger().timestamp(),
+        timestamp: now(&env),
     });
     env.storage().persistent().set(&KEY_GOAL_HISTORY, &history);
+    env.storage().persistent().extend_ttl(
+        &KEY_GOAL_HISTORY,
+        TTL_PERSISTENT_ENTRY,
+        TTL_PERSISTENT_ENTRY,
+    );
 
     // Reset metadata version history
     let mut meta_hist: Vec<MetadataVersion> = Vec::new(&env);
@@ -342,9 +410,14 @@ pub(crate) fn clone_campaign(
         version: 0,
         title: title.clone(),
         description: description.clone(),
-        timestamp: env.ledger().timestamp(),
+        timestamp: now(&env),
     });
     env.storage().persistent().set(&KEY_META_HIST, &meta_hist);
+    env.storage().persistent().extend_ttl(
+        &KEY_META_HIST,
+        TTL_PERSISTENT_ENTRY,
+        TTL_PERSISTENT_ENTRY,
+    );
 
     env.events().publish(
         ("crowdfund", "cloned"),
@@ -419,17 +492,17 @@ pub(crate) fn archive(env: Env) -> Result<(), ContractError> {
     }
 
     let total_raised: i128 = inst.get(&KEY_TOTAL).unwrap_or(0);
-    let now = env.ledger().timestamp();
+    let archived_at = now(&env);
 
     inst.set(&KEY_STATUS, &Status::Archived);
-    inst.set(&KEY_ARCHIVED, &now);
+    inst.set(&KEY_ARCHIVED, &archived_at);
 
     env.events().publish(
         ("crowdfund", "archived"),
         EventArchived {
             creator,
             total_raised,
-            timestamp: now,
+            timestamp: archived_at,
         },
     );
     Ok(())
@@ -447,4 +520,101 @@ pub(crate) fn is_archived(env: Env) -> bool {
 /// Returns the archival timestamp if the campaign has been archived.
 pub(crate) fn get_archived_at(env: Env) -> Option<u64> {
     env.storage().instance().get(&KEY_ARCHIVED)
+}
+
+// === Deadline / Goal adjustment
+
+/// Extends the campaign deadline to a later time (creator only).
+///
+/// # Returns
+/// - `Ok(())` on success
+/// - `Err(ContractError::NotActive)` if campaign is not in Active status
+/// - `Err(ContractError::InvalidDeadline)` if new_deadline <= current_deadline
+pub(crate) fn extend_deadline(env: Env, new_deadline: u64) -> Result<(), ContractError> {
+    let inst = env.storage().instance();
+    let status: Status = inst
+        .get(&KEY_STATUS)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    if status != Status::Active {
+        return Err(ContractError::NotActive);
+    }
+    let creator: Address = inst
+        .get(&KEY_CREATOR)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    common::AccessControl::require_role_auth(&creator);
+
+    let old_deadline: u64 = inst
+        .get(&KEY_DEADLINE)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    validate_deadline_extension(new_deadline, old_deadline)?;
+    inst.set(&KEY_DEADLINE, &new_deadline);
+    env.events().publish(
+        ("crowdfund", "deadline_extended"),
+        EventDeadlineExtended {
+            old_deadline,
+            new_deadline,
+        },
+    );
+    Ok(())
+}
+
+/// Adjusts the campaign funding goal mid-campaign (creator only).
+///
+/// # Returns
+/// - `Ok(())` on success
+/// - `Err(ContractError::NotActive)` if campaign is not in Active status
+/// - `Err(ContractError::InvalidGoal)` if new_goal <= 0
+/// - `Err(ContractError::GoalOverflow)` if new_goal is dangerously large
+pub(crate) fn adjust_goal(env: Env, new_goal: i128) -> Result<(), ContractError> {
+    let inst = env.storage().instance();
+    let status: Status = inst
+        .get(&KEY_STATUS)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    if status != Status::Active {
+        return Err(ContractError::NotActive);
+    }
+    let creator: Address = inst
+        .get(&KEY_CREATOR)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    common::AccessControl::require_role_auth(&creator);
+
+    if new_goal <= 0 {
+        return Err(ContractError::InvalidGoal);
+    }
+    validate_goal_not_overflow(new_goal)?;
+
+    let previous_goal: i128 = inst
+        .get(&KEY_GOAL)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    inst.set(&KEY_GOAL, &new_goal);
+
+    let adjusted_at = now(&env);
+    let mut history: Vec<GoalAdjustment> = env
+        .storage()
+        .persistent()
+        .get(&KEY_GOAL_HISTORY)
+        .unwrap_or_else(|| Vec::new(&env));
+    history.push_back(GoalAdjustment {
+        previous_goal,
+        new_goal,
+        timestamp: adjusted_at,
+    });
+    env.storage().persistent().set(&KEY_GOAL_HISTORY, &history);
+    env.storage().persistent().extend_ttl(
+        &KEY_GOAL_HISTORY,
+        TTL_PERSISTENT_ENTRY,
+        TTL_PERSISTENT_ENTRY,
+    );
+
+    inst.extend_ttl(TTL_INSTANCE_EXTEND_MIN, TTL_INSTANCE_EXTEND_MAX);
+
+    env.events().publish(
+        ("crowdfund", "goal_adjusted"),
+        EventGoalAdjusted {
+            previous_goal,
+            new_goal,
+            timestamp: adjusted_at,
+        },
+    );
+    Ok(())
 }

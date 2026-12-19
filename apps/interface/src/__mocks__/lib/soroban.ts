@@ -1,3 +1,12 @@
+import {
+  createMockHorizonServer,
+  createMockRpcServer,
+} from "../../test-utils/stellar-mocks";
+
+export const getRpcServer = jest.fn(() => createMockRpcServer());
+
+export const getHorizonServer = jest.fn(() => createMockHorizonServer());
+
 export const getStaticCampaignIds = jest.fn(() => []);
 export const buildInitializeTx = jest.fn();
 export const buildWithdrawTx = jest.fn();

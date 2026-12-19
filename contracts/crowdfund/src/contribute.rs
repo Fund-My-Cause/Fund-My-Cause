@@ -14,11 +14,11 @@ use soroban_sdk::{token, Address, Env, String, Vec};
 
 use crate::{
     errors::ContractError,
+    helpers,
     storage::{
-        DataKey, KEY_DEADLINE, KEY_GROSS_TOTAL, KEY_INSURANCE,
-        KEY_INSURANCE_POOL, KEY_MAX, KEY_MIN, KEY_PLATFORM, KEY_RATE_LIMIT, KEY_STATUS, KEY_TOKEN,
-        KEY_TOTAL, KEY_VISIBILITY, MAX_MESSAGE_LENGTH, TTL_INSTANCE_EXTEND_MAX,
-        TTL_INSTANCE_EXTEND_MIN, TTL_PERSISTENT_ENTRY,
+        DataKey, KEY_DEADLINE, KEY_GROSS_TOTAL, KEY_INSURANCE, KEY_INSURANCE_POOL, KEY_MAX,
+        KEY_MIN, KEY_PLATFORM, KEY_RATE_LIMIT, KEY_STATUS, KEY_TOKEN, KEY_TOTAL, KEY_VISIBILITY,
+        MAX_MESSAGE_LENGTH, TTL_INSTANCE_EXTEND_MAX, TTL_INSTANCE_EXTEND_MIN, TTL_PERSISTENT_ENTRY,
     },
     types::{
         ContributionHistory, Delegation, EventContributed, EventContributionRecorded,
@@ -64,17 +64,31 @@ struct CampaignSnapshot {
 fn read_campaign_snapshot(env: &Env) -> CampaignSnapshot {
     let inst = env.storage().instance();
     CampaignSnapshot {
-        status: inst.get(&KEY_STATUS).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound)),
-        min: inst.get(&KEY_MIN).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound)),
+        status: inst
+            .get(&KEY_STATUS)
+            .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound)),
+        min: inst
+            .get(&KEY_MIN)
+            .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound)),
         max: inst.get(&KEY_MAX).unwrap_or(0),
-        deadline: inst.get(&KEY_DEADLINE).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound)),
-        default_token: inst.get(&KEY_TOKEN).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound)),
+        deadline: inst
+            .get(&KEY_DEADLINE)
+            .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound)),
+        default_token: inst
+            .get(&KEY_TOKEN)
+            .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound)),
         rate_limit: inst.get(&KEY_RATE_LIMIT),
         visibility: inst.get(&KEY_VISIBILITY).unwrap_or(Visibility::Public),
         accepted_tokens: inst.get(&DataKey::AcceptedTokens),
-        total: inst.get(&KEY_TOTAL).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound)),
-        count: inst.get(&DataKey::ContributorCount).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound)),
-        largest: inst.get(&DataKey::LargestContribution).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound)),
+        total: inst
+            .get(&KEY_TOTAL)
+            .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound)),
+        count: inst
+            .get(&DataKey::ContributorCount)
+            .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound)),
+        largest: inst
+            .get(&DataKey::LargestContribution)
+            .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound)),
         platform_config: inst.get(&KEY_PLATFORM),
         gross_total: inst.get(&KEY_GROSS_TOTAL).unwrap_or(0),
         insurance_config: inst.get(&KEY_INSURANCE),
@@ -304,8 +318,7 @@ fn apply_matching_and_total(
 
     let mut matched_amount = 0i128;
     if let Some(ref config) = snap.matching_config {
-        let match_amount = apply_bps(effective_amount, config.match_ratio)
-            .unwrap_or(0);
+        let match_amount = apply_bps(effective_amount, config.match_ratio).unwrap_or(0);
         let total_matched: i128 = inst.get(&DataKey::TotalMatched).unwrap_or(0);
         let available_match = config
             .max_match
@@ -505,7 +518,7 @@ pub(crate) fn contribute(
     token: Address,
     message: Option<String>,
 ) -> Result<(), ContractError> {
-    contributor.require_auth();
+    common::AccessControl::require_role_auth(&contributor);
 
     validate_positive_amount(amount)?;
 
@@ -516,7 +529,7 @@ pub(crate) fn contribute(
     }
 
     let snap = read_campaign_snapshot(&env);
-    let now = env.ledger().timestamp();
+    let now = helpers::now(&env);
 
     let prev_contrib = validate_preconditions(&env, &snap, &contributor, amount, now)?;
     check_access(&env, &snap, &contributor)?;
@@ -587,7 +600,7 @@ pub(crate) fn delegate_contribution(
     delegate: Address,
     amount: i128,
 ) -> Result<(), ContractError> {
-    delegator.require_auth();
+    common::AccessControl::require_role_auth(&delegator);
 
     validate_delegation(amount)?;
 
@@ -634,7 +647,7 @@ pub(crate) fn contribute_on_behalf(
     amount: i128,
     token: Address,
 ) -> Result<(), ContractError> {
-    delegate.require_auth();
+    common::AccessControl::require_role_auth(&delegate);
 
     let delegation: Delegation = env
         .storage()
@@ -655,17 +668,31 @@ pub(crate) fn contribute_on_behalf(
         return Err(ContractError::ExceedsMaximum);
     }
 
-    // Perform the contribution as if delegator is contributing
-    let min: i128 = env.storage().instance().get(&KEY_MIN).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
-    validate_min_contribution(amount, min)?;
+    // === Batch all instance reads up-front (single storage access)
+    let inst = env.storage().instance();
+    let min: i128 = inst
+        .get(&KEY_MIN)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    let status: Status = inst
+        .get(&KEY_STATUS)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    let deadline: u64 = inst
+        .get(&KEY_DEADLINE)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    let max: i128 = inst.get(&KEY_MAX).unwrap_or(0);
+    let whitelist_only: bool = inst.get(&DataKey::WhitelistOnly).unwrap_or(false);
+    let visibility: Visibility = inst.get(&KEY_VISIBILITY).unwrap_or(Visibility::Public);
+    let total: i128 = inst
+        .get(&KEY_TOTAL)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
 
-    let status: Status = env.storage().instance().get(&KEY_STATUS).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    // Perform the contribution as if delegator is contributing
+    validate_min_contribution(amount, min)?;
     if status != Status::Active {
         return Err(ContractError::NotActive);
     }
 
-    let deadline: u64 = env.storage().instance().get(&KEY_DEADLINE).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
-    validate_deadline_not_passed(env.ledger().timestamp(), deadline)?;
+    validate_deadline_not_passed(helpers::now(&env), deadline)?;
 
     // ── Per-contributor cap (#927: this path previously never enforced ────
     // the campaign's per-contributor max_contribution at all — only the
@@ -673,7 +700,6 @@ pub(crate) fn contribute_on_behalf(
     // contribution could silently bypass the campaign cap that direct
     // `contribute()` calls enforce. Reusing the same shared helper closes
     // that gap.
-    let max: i128 = env.storage().instance().get(&KEY_MAX).unwrap_or(0);
     let key = DataKey::Contribution(delegator.clone());
     let prev: i128 = env.storage().persistent().get(&key).unwrap_or(0);
     validate_contributor_cap(amount, max, prev)?;
@@ -688,16 +714,6 @@ pub(crate) fn contribute_on_behalf(
         return Err(ContractError::Blacklisted);
     }
 
-    let whitelist_only: bool = env
-        .storage()
-        .instance()
-        .get(&DataKey::WhitelistOnly)
-        .unwrap_or(false);
-    let visibility: Visibility = env
-        .storage()
-        .instance()
-        .get(&KEY_VISIBILITY)
-        .unwrap_or(Visibility::Public);
     if (whitelist_only || visibility == Visibility::Private)
         && !env
             .storage()
@@ -729,9 +745,8 @@ pub(crate) fn contribute_on_behalf(
         TTL_PERSISTENT_ENTRY,
     );
 
-    let total: i128 = env.storage().instance().get(&KEY_TOTAL).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
     let new_total = total.checked_add(amount).ok_or(ContractError::Overflow)?;
-    env.storage().instance().set(&KEY_TOTAL, &new_total);
+    inst.set(&KEY_TOTAL, &new_total);
 
     let presence_key = DataKey::ContributorPresence(delegator.clone());
     let is_present: bool = env
@@ -746,9 +761,7 @@ pub(crate) fn contribute_on_behalf(
             TTL_PERSISTENT_ENTRY,
             TTL_PERSISTENT_ENTRY,
         );
-        let count: u32 = env
-            .storage()
-            .instance()
+        let count: u32 = inst
             .get(&DataKey::ContributorCount)
             .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
         // O(1) indexed write, same pattern as contribute()
@@ -760,9 +773,7 @@ pub(crate) fn contribute_on_behalf(
             TTL_PERSISTENT_ENTRY,
         );
         let new_count = count.checked_add(1).ok_or(ContractError::Overflow)?;
-        env.storage()
-            .instance()
-            .set(&DataKey::ContributorCount, &new_count);
+        inst.set(&DataKey::ContributorCount, &new_count);
     }
 
     env.events().publish(
@@ -785,7 +796,7 @@ pub(crate) fn contribute_on_behalf(
 /// # Returns
 /// * `Ok(())` on success
 pub(crate) fn revoke_delegation(env: Env, delegator: Address) -> Result<(), ContractError> {
-    delegator.require_auth();
+    common::AccessControl::require_role_auth(&delegator);
 
     let mut delegation: Delegation = env
         .storage()
@@ -797,6 +808,11 @@ pub(crate) fn revoke_delegation(env: Env, delegator: Address) -> Result<(), Cont
     env.storage()
         .persistent()
         .set(&DataKey::Delegation(delegator.clone()), &delegation);
+    env.storage().persistent().extend_ttl(
+        &DataKey::Delegation(delegator.clone()),
+        TTL_PERSISTENT_ENTRY,
+        TTL_PERSISTENT_ENTRY,
+    );
     env.events().publish(
         ("crowdfund", "delegation_revoked"),
         EventDelegationRevoked { delegator },
@@ -816,4 +832,38 @@ pub(crate) fn get_delegation(env: Env, delegator: Address) -> Option<Delegation>
     env.storage()
         .persistent()
         .get(&DataKey::Delegation(delegator))
+}
+
+#[cfg(test)]
+mod issue_1897_tests {
+    use crate::{Category, CrowdfundContract, CrowdfundContractClient};
+    use soroban_sdk::{testutils::{Address as _, Ledger}, token, Address, Env, String};
+
+    #[test]
+    fn repeated_contributions_preserve_aggregate_and_accounting_invariants() {
+        let env = Env::default();
+        env.mock_all_auths();
+        env.ledger().set_timestamp(100);
+        let creator = Address::generate(&env);
+        let token_admin_id = Address::generate(&env);
+        let token_id = env.register_stellar_asset_contract(token_admin_id.clone());
+        let token_admin = token::StellarAssetClient::new(&env, &token_id);
+        let contract_id = env.register_contract(None, CrowdfundContract);
+        let client = CrowdfundContractClient::new(&env, &contract_id);
+        client.initialize(
+            &creator, &token_id, &1000, &10_000, &1, &0,
+            &String::from_str(&env, "Accounting"),
+            &String::from_str(&env, "Contribution invariant"),
+            &None, &None, &None, &Category::Other, &None, &None,
+        );
+
+        let backer = Address::generate(&env);
+        token_admin.mint(&backer, &300);
+        client.contribute(&backer, &100, &token_id, &None);
+        client.contribute(&backer, &200, &token_id, &None);
+
+        assert_eq!(client.total_raised(), 300);
+        assert_eq!(client.contribution(&backer), 300);
+        assert_eq!(client.contributor_count(), 1);
+    }
 }

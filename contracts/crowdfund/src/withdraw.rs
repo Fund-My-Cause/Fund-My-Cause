@@ -11,11 +11,11 @@ use soroban_sdk::{token, Address, Env};
 use crate::{
     access::auth_admin,
     errors::ContractError,
-    helpers::require_auth_creator,
+    helpers::{now, require_auth_creator},
     storage::{
-        DataKey, KEY_ADMIN, KEY_CREATOR, KEY_DEADLINE, KEY_GOAL, KEY_PLATFORM, KEY_RELEASED,
-        KEY_SOFT_CAP, KEY_STATUS, KEY_STREAM, KEY_TOKEN, KEY_TOTAL, KEY_VESTING,
-        TTL_INSTANCE_EXTEND_MAX, TTL_INSTANCE_EXTEND_MIN,
+        DataKey, KEY_DEADLINE, KEY_GOAL, KEY_PLATFORM, KEY_RELEASED, KEY_SOFT_CAP, KEY_STATUS,
+        KEY_STREAM, KEY_TOKEN, KEY_TOTAL, KEY_VESTING, TTL_INSTANCE_EXTEND_MAX,
+        TTL_INSTANCE_EXTEND_MIN,
     },
     types::{
         EventStreamClaimed, EventWithdrawn, FeeMode, MatchingConfig, PlatformConfig, Status,
@@ -24,7 +24,7 @@ use crate::{
     validation::validate_deadline_passed,
 };
 
-use common::math::apply_bps;
+use common::math::{apply_bps, proportional};
 
 // === Shared helpers
 
@@ -74,14 +74,16 @@ fn apply_vesting_schedule(
         return Err(ContractError::VestingNotComplete);
     }
 
-    if now >= v.cliff.checked_add(v.duration).ok_or(ContractError::Overflow)? {
+    if now
+        >= v.cliff
+            .checked_add(v.duration)
+            .ok_or(ContractError::Overflow)?
+    {
         Ok(payout)
     } else {
         let elapsed = now.checked_sub(v.cliff).ok_or(ContractError::Overflow)?;
-        Ok(payout
-            .checked_mul(elapsed as i128)
-            .ok_or(ContractError::Overflow)?
-            / v.duration as i128)
+        proportional(elapsed as i128, v.duration as i128, payout)
+            .map_err(|_| ContractError::Overflow)
     }
 }
 
@@ -93,12 +95,22 @@ fn apply_vesting_schedule(
 pub(crate) fn withdraw(env: Env) -> Result<(), ContractError> {
     // === Batch all instance reads up-front
     let inst = env.storage().instance();
-    let status: Status = inst.get(&KEY_STATUS).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    let status: Status = inst
+        .get(&KEY_STATUS)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
     let creator = require_auth_creator(&env)?;
-    let deadline: u64 = inst.get(&KEY_DEADLINE).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
-    let goal: i128 = inst.get(&KEY_GOAL).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
-    let total: i128 = inst.get(&KEY_TOTAL).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
-    let token_address: Address = inst.get(&KEY_TOKEN).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    let deadline: u64 = inst
+        .get(&KEY_DEADLINE)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    let goal: i128 = inst
+        .get(&KEY_GOAL)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    let total: i128 = inst
+        .get(&KEY_TOTAL)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    let token_address: Address = inst
+        .get(&KEY_TOKEN)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
     let platform_config: Option<PlatformConfig> = inst.get(&KEY_PLATFORM);
     let vesting: Option<VestingSchedule> = inst.get(&KEY_VESTING);
     // #694: use soft_cap as success threshold when set
@@ -109,7 +121,7 @@ pub(crate) fn withdraw(env: Env) -> Result<(), ContractError> {
         return Err(ContractError::NotActive);
     }
 
-    let now = env.ledger().timestamp();
+    let now = now(&env);
     validate_deadline_passed(now, deadline)?;
     if total < success_threshold {
         return Err(ContractError::GoalNotReached);
@@ -172,12 +184,14 @@ pub(crate) fn set_stream_config(
     let inst = env.storage().instance();
     require_auth_creator(&env)?;
 
-    let now = env.ledger().timestamp();
+    let now = now(&env);
     if start_time <= now || end_time <= start_time {
         return Err(ContractError::InvalidInput);
     }
 
-    let status: Status = inst.get(&KEY_STATUS).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    let status: Status = inst
+        .get(&KEY_STATUS)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
     if status != Status::Active {
         return Err(ContractError::NotActive);
     }
@@ -196,7 +210,6 @@ pub(crate) fn set_stream_config(
 
 /// Claims the portion of streamed funds that has unlocked since the last claim.
 pub(crate) fn claim_stream(env: Env) -> Result<(), ContractError> {
-    let inst = env.storage().instance();
     let creator = require_auth_creator(&env)?;
     let inst = env.storage().instance();
 
@@ -204,11 +217,19 @@ pub(crate) fn claim_stream(env: Env) -> Result<(), ContractError> {
         .get(&KEY_STREAM)
         .ok_or(ContractError::StreamNotConfigured)?;
 
-    let now = env.ledger().timestamp();
-    let deadline: u64 = inst.get(&KEY_DEADLINE).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
-    let goal: i128 = inst.get(&KEY_GOAL).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
-    let total: i128 = inst.get(&KEY_TOTAL).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
-    let status: Status = inst.get(&KEY_STATUS).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    let now = now(&env);
+    let deadline: u64 = inst
+        .get(&KEY_DEADLINE)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    let goal: i128 = inst
+        .get(&KEY_GOAL)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    let total: i128 = inst
+        .get(&KEY_TOTAL)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    let status: Status = inst
+        .get(&KEY_STATUS)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
 
     // Campaign must be complete (either still Active past deadline, or Successful)
     if status == Status::Active && now < deadline {
@@ -221,27 +242,39 @@ pub(crate) fn claim_stream(env: Env) -> Result<(), ContractError> {
         return Err(ContractError::StreamNotYetClaimable);
     }
 
+    // Nothing left to stream out: the campaign raised no funds (or they were
+    // already fully released), so there is no claimable balance.
+    if total <= 0 {
+        return Err(ContractError::StreamFullyClaimed);
+    }
+
     // Compute vested fraction linearly between start_time and end_time
     let vested_fraction = if now >= stream.end_time {
         total
     } else {
-        let elapsed = now.checked_sub(stream.start_time).ok_or(ContractError::Overflow)?;
-        let duration = stream.end_time.checked_sub(stream.start_time).ok_or(ContractError::Overflow)?;
-        // Issue #1145: use checked_mul to prevent overflow when total is large
-        total
-            .checked_mul(elapsed as i128)
-            .and_then(|v| v.checked_div(duration as i128))
-            .unwrap_or(total) // saturate to full total on overflow (extremely rare)
+        let elapsed = now
+            .checked_sub(stream.start_time)
+            .ok_or(ContractError::Overflow)?;
+        let duration = stream
+            .end_time
+            .checked_sub(stream.start_time)
+            .ok_or(ContractError::Overflow)?;
+        // Saturate to the full total on overflow (extremely rare).
+        proportional(elapsed as i128, duration as i128, total).unwrap_or(total)
     };
 
-    let claimable = vested_fraction.checked_sub(stream.claimed).ok_or(ContractError::Overflow)?;
+    let claimable = vested_fraction
+        .checked_sub(stream.claimed)
+        .ok_or(ContractError::Overflow)?;
     if claimable <= 0 {
         return Err(ContractError::StreamFullyClaimed);
     }
 
     // Deduct platform fee pro-rata on first claim if configured
     let platform_config: Option<PlatformConfig> = inst.get(&KEY_PLATFORM);
-    let token_address: Address = inst.get(&KEY_TOKEN).unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
+    let token_address: Address = inst
+        .get(&KEY_TOKEN)
+        .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, ContractError::NotFound));
     let token_client = token::Client::new(&env, &token_address);
     let fee = if stream.claimed == 0 {
         deduct_platform_fee(&env, &token_client, &platform_config, total, false)
@@ -250,6 +283,9 @@ pub(crate) fn claim_stream(env: Env) -> Result<(), ContractError> {
     };
 
     let payout = claimable.checked_sub(fee).ok_or(ContractError::Overflow)?;
+    if payout <= 0 {
+        return Err(ContractError::AmountNotPositive);
+    }
     token_client.transfer(&env.current_contract_address(), &creator, &payout);
 
     stream.claimed = stream

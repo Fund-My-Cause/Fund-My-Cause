@@ -75,29 +75,25 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src",
+    "lint": "cd ../.. && eslint apps/components-lib/src",
     "test": "vitest",
+    "test:coverage": "vitest run --coverage",
     "storybook": "storybook dev -p 6006",
     "storybook:build": "storybook build"
   },
   "dependencies": {
-    "clsx": "2.1.1",
+    "@fund-my-cause/shared-utils": "*",
     "lucide-react": "0.577.0",
     "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "tailwind-merge": "3.5.0"
+    "react-dom": "19.2.3"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.4",
     "@testing-library/jest-dom": "6.6.3",
     "@testing-library/react": "16.3.2",
     "@types/node": "20.19.37",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
-    "@typescript-eslint/eslint-plugin": "^8.0.0",
-    "@typescript-eslint/parser": "^8.0.0",
-    "eslint": "9.39.4",
-    "eslint-plugin-react-hooks": "^5.2.0",
+    "jest-axe": "9.0.0",
     "typescript": "5.9.3",
     "vitest": "4.1.2"
   }

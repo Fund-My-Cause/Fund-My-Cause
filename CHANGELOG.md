@@ -8,9 +8,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **#1518/#1519 Shared resilience primitives** — moved the generic three-state circuit
+  breaker into `@fund-my-cause/shared-utils` and added a shared exponential-backoff retry
+  helper. Indexer HTTP/RPC clients and the Horizon wrapper now delegate to the shared
+  implementations; existing `@fund-my-cause/rpc-client` and indexer imports remain valid.
 - **Crowdfund event topics renamed from `("campaign", <event>)` to `("crowdfund", <event>)`** (see
   ADR-010). Event names and payloads are unchanged. Indexers must subscribe to the `crowdfund`
   scope for campaign events; events emitted before this release keep the old scope on the ledger.
+- **#1350 Campaigns page split into container/presentational components** — `CampaignList`,
+  `CampaignFilters`, and `CampaignCard` extracted to `src/components/campaigns/`; the page
+  now wires state through a `CampaignsContainer` and delegates rendering to those presentational
+  components.
+
+### Added
+- **#1717 Common validation helpers** — `validate_goal`, `validate_deadline`, and
+  `validate_amount_range` added to `contracts/common/src/validation.rs` and exported from the
+  crate root. Contracts can now delegate primitive input checks to these shared implementations
+  instead of maintaining independent copies.
+- **#1716 Crowdfund upgrade/migration harness** — `KEY_CONTRACT_VERSION` is now written during
+  `initialize` so every fresh deployment has a stored version. `seed_old_schema` added to
+  `contracts/crowdfund/tests/common.rs` as a shared fixture for migration tests that need to
+  simulate a v5 on-disk layout.
+- **#1715 Achievements authorized-caller access control** — `add_authorized_caller` (admin-only)
+  lets the platform register an external contract (e.g. `crowdfund`) that may call
+  `record_contribution` without requiring the individual user's signature. `get_authorized_caller`
+  returns the currently registered address. Tests added to `tests/access_control.rs`.
+- **#1714 QF rounding/precision property tests** — rounding-specific tests added to
+  `contracts/qf/src/tests/property_and_edge_cases.rs` verifying the accounting identity
+  (`total_distributed + remaining_pool == matching_pool`), that `remaining_pool` is never
+  negative, and that floor division cannot cause `total_distributed > matching_pool`.
+- **#1531 90 % line-coverage floor on crowdfund contract** — `make contracts:coverage` runs
+  `cargo llvm-cov` for the `crowdfund` package and fails with a non-zero exit code when line
+  coverage drops below 90 %. New branch tests in
+  `contracts/crowdfund/tests/refund_withdraw_coverage.rs` exercise previously-uncovered guards
+  in `src/refund.rs` and `src/withdraw.rs` (AlreadyWithdrawn, GoalNotReached, soft_cap path,
+  partial-release proportional refund, record_release accumulation).
+
+### Changed
+- **#1682 Backend layered architecture** — route handlers in `backend/` are now thin
+  controllers; business logic moved into service modules and all persistence into
+  repository modules, with dependencies injected at app startup (no module-level
+  singletons in handlers). Public request/response behaviour is unchanged.
+- **#1683 Structured logging with request IDs** — all backend services now log through
+  pino (Node) / structlog (Python) with a per-request `requestId` bound to every log
+  line; all remaining `console.*` calls in `backend/` were removed.
+- **#1685 Database query optimisation** — added indexes backing the hot query paths
+  (campaign lookup by creator/state, contributions by campaign/contributor, event
+  lookups by contract/type) via new migrations; slow-query profiling results are
+  recorded in the PR.
 
 ### Removed
 - **Deprecated `/health` endpoint** — removed the legacy `GET /health` route from
@@ -19,6 +64,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   no client called `/health` specifically, only its own test suite. Associated
   `test_health` tests were removed, and `tests_error_schema.py` now asserts against
   `/healthz` instead.
+- **#1684 Unused fraud-detection endpoints** — removed the following routes from
+  `backend/fraud_detection/pipeline.py`; none had callers in `apps/interface`, `sdks/js`
+  or the indexer, and each is superseded by `/healthz`/`/readyz` or the GraphQL API:
+  - `GET /fraud/health` — duplicate of `GET /healthz`.
+  - `GET /fraud/ready` — duplicate of `GET /readyz`.
+  - `GET /fraud/version` — build metadata already exposed by `/healthz`.
+  - `POST /fraud/score/legacy` — superseded by `POST /fraud/score` (identical payload,
+    no remaining callers).
+  - `GET /fraud/rules/deprecated` — returned an empty stub list; no client usage.
+- **#1684 Unused GraphQL schema surface** — removed from `services/graphql-api`; no
+  queries or fragments in `apps/interface` or `sdks/js` referenced them, and the
+  underlying data is available through the retained resolvers:
+  - `Query.legacyCampaigns` resolver + `LegacyCampaign` type — superseded by
+    `Query.campaigns` / `Campaign`.
+  - `Query.fraudScoreLegacy` resolver — superseded by `Query.fraudScore`.
+  - `Campaign.deprecatedContributorCount` field — superseded by `Campaign.contributorCount`.
+  - `Mutation.updateCampaignLegacy` mutation — superseded by `Mutation.updateCampaign`.
+- **#1684 Other unused backend endpoints** — removed `GET /metrics/legacy` from
+  `services/monitoring-service` (superseded by `GET /metrics`) and
+  `GET /recommendations/v0` from `backend/recommendations/service.py` (superseded by
+  `GET /recommendations`). Associated tests were deleted or retargeted at the
+  replacement endpoints.
 
 ### Added
 - **#893 REST endpoint audit** — `services/graphql-api/docs/rest-endpoints.md` documents

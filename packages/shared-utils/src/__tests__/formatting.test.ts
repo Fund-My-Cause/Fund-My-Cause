@@ -115,10 +115,14 @@ describe("Formatting utilities", () => {
       const result = formatCurrency(100, "EUR", "en");
       expect(result).toContain("100");
     });
+
+    it("falls back to USD for an invalid currency code", () => {
+      expect(formatCurrency(12.5, "not-a-currency", "en")).toContain("$");
+    });
   });
 
   describe("formatCurrencyRTL", () => {
-it("should format currency for RTL locales", () => {
+    it("should format currency for RTL locales", () => {
       const result = formatCurrencyRTL(1234.56, "USD", "ar");
       expect(result).toBeTruthy();
       expect(result).toContain("US$");
@@ -293,6 +297,11 @@ it("should format currency for RTL locales", () => {
       const futureTimestamp = Date.now() / 1000 + 172800; // 2 days
       const result = formatTimeLeft(futureTimestamp);
       expect(result).toContain("d");
+    });
+
+    it("supports a caller supplied timezone", () => {
+      const futureTimestamp = Date.now() / 1000 + 3600;
+      expect(formatTimeLeft(futureTimestamp, "America/New_York")).toMatch(/h/);
     });
   });
 
