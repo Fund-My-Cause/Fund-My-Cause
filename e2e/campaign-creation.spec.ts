@@ -19,6 +19,11 @@
  * | File upload | Image upload with mock IPFS |
  * | Wallet signing | Mock Freighter transaction signing |
  * | On-chain result | Campaign deployed and accessible |
+ * | Back navigation | Returning to Basic Info keeps entered data |
+ *
+ * Merged from create-campaign-wizard.spec.ts (#1926). Its per-step axe scans
+ * live in accessibility.spec.ts ("Create Campaign Wizard — per-step scans"),
+ * which keeps accessibility checks in their own spec.
  */
 
 import { test, expect } from "../fixtures/wallet";
@@ -330,5 +335,43 @@ test.describe("Campaign Creation Flow (#1735)", () => {
     // Should be able to reach review step
     await page.click("button:has-text('Review & Deploy')");
     await expect(page.locator("text=Review & Deploy")).toBeVisible();
+  });
+
+  test("going back from the media step keeps the basic info entered", async ({
+    page,
+  }) => {
+    await page.goto("/create");
+
+    await page.fill(
+      "input[label='Contract ID']",
+      "CTESTCAMPAIGN555555555555555555555555555555555555555555",
+    );
+    await page.fill(
+      "input[label='Token Address']",
+      "CTOKEN55555555555555555555555555555555555555555555555",
+    );
+    await page.fill("input[label='Title']", "Back Navigation Campaign");
+    await page.fill(
+      "textarea[label='Description']",
+      "Wizard state must survive going back",
+    );
+    await page.selectOption("select[label='Category']", "other");
+    await page.fill("input[label='Goal (XLM)']", "1000");
+    await page.fill("input[label='Min Contribution (XLM)']", "10");
+
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    await page.fill(
+      "input[label='Deadline']",
+      tomorrow.toISOString().split("T")[0],
+    );
+
+    await page.click("button:has-text('Next')");
+    await expect(page.locator("text=Campaign Image")).toBeVisible();
+
+    await page.click("button:has-text('Back')");
+    await expect(page.locator("input[label='Title']")).toHaveValue(
+      "Back Navigation Campaign",
+    );
   });
 });

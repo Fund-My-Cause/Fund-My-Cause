@@ -4,6 +4,9 @@ import {
   newWalletContext,
   DEFAULT_MOCK_ADDRESS,
 } from "../fixtures/wallet";
+import { createE2ETestCampaign } from "../fixtures/test-factories";
+
+const testCampaign = createE2ETestCampaign();
 
 /**
  * Issue #1736 — E2E: Full Contribution Flow with stable selectors
@@ -616,5 +619,79 @@ test.describe("Contribution Flow — full journey (#1736)", () => {
     expect(parseFloat(afterValue ?? "0")).toBeGreaterThanOrEqual(
       parseFloat(beforeValue ?? "0"),
     );
+  });
+});
+
+// ── Donation-specific regressions (merged from donation-flow.spec.ts, #1739) ──
+//
+// Donations use the same pledge journey as above, so the shared helpers are
+// reused. These two checks are donation-specific: the confirmation snapshot
+// and repeated submissions must not leave the UI in a broken state. The
+// Freighter extension is mocked via fixtures/wallet.ts, and amounts come
+// from the fixed fixture fixtures/test-factories.ts (createE2ETestCampaign).
+
+const CONFIRMATION_TEXT =
+  /success|confirmed|thank you|submitted|pledge received/i;
+
+test.describe("Donation-specific regressions (#1739)", () => {
+  test("confirmation screen matches its visual snapshot", async ({ page }) => {
+    await goToFirstCampaign(page);
+    await ensureWalletConnected(page);
+    await openPledgeModal(page);
+    await fillAmount(page, testCampaign.donationAmount);
+    await page
+      .getByRole("button", { name: /confirm|submit|pledge/i })
+      .last()
+      .click();
+
+    await expect(
+      page
+        .locator(
+          "[data-testid='contribution-success'], [data-testid='pledge-confirmation'], .contribution-success, text=/success|confirmed|thank you/i",
+        )
+        .first(),
+    ).toBeVisible({ timeout: 20_000 });
+
+    // Baseline: run `npx playwright test --update-snapshots` to commit the image.
+    await expect(page).toHaveScreenshot("donation-confirmation.png", {
+      fullPage: false,
+      maxDiffPixelRatio: 0.02,
+    });
+  });
+
+  test("two sequential donation submissions do not leave UI in a broken state", async ({
+    page,
+  }) => {
+    await goToFirstCampaign(page);
+    await ensureWalletConnected(page);
+
+    for (let i = 0; i < 2; i++) {
+      await openPledgeModal(page);
+      await fillAmount(page, testCampaign.donationAmount);
+      await page
+        .getByRole("button", { name: /confirm|submit|pledge/i })
+        .last()
+        .click();
+
+      // Wait for the confirmation, or for the modal to close. Some builds
+      // navigate away instead of showing confirmation text.
+      await page
+        .getByText(CONFIRMATION_TEXT)
+        .first()
+        .waitFor({ timeout: 20_000 })
+        .catch(() => {});
+
+      const closeBtn = page.getByRole("button", {
+        name: /close|dismiss|done/i,
+      });
+      if (await closeBtn.isVisible({ timeout: 2_000 }).catch(() => false)) {
+        await closeBtn.click();
+      }
+    }
+
+    // The Pledge button must still be available (no permanent broken state).
+    await expect(page.getByRole("button", { name: /pledge/i })).toBeVisible({
+      timeout: 8_000,
+    });
   });
 });
