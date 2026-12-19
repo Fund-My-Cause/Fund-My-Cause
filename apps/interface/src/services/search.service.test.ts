@@ -486,7 +486,6 @@ describe("search.service resilience", () => {
 
 // ── Merged campaign search (formerly lib/search/search.service, #1576) ───────
 
-
 describe("searchCampaigns (merged module)", () => {
   it("returns a paginated SearchResult shape", async () => {
     const res = await searchCampaigns({ query: "", page: 1, pageSize: 5 });
@@ -498,6 +497,40 @@ describe("searchCampaigns (merged module)", () => {
     expect(res).toHaveProperty("provider");
     expect(res).toHaveProperty("durationMs");
     expect(Array.isArray(res.campaigns)).toBe(true);
+  });
+});
+
+describe("searchCampaigns provider boundaries", () => {
+  const previousUrl = process.env.MEILISEARCH_URL;
+  const previousKey = process.env.MEILISEARCH_API_KEY;
+  const originalFetch = global.fetch;
+
+  afterEach(() => {
+    if (previousUrl === undefined) delete process.env.MEILISEARCH_URL;
+    else process.env.MEILISEARCH_URL = previousUrl;
+    if (previousKey === undefined) delete process.env.MEILISEARCH_API_KEY;
+    else process.env.MEILISEARCH_API_KEY = previousKey;
+    global.fetch = originalFetch;
+  });
+
+  it("uses fallback search and does not call fetch without a Meilisearch URL", async () => {
+    delete process.env.MEILISEARCH_URL;
+    const fetchSpy = jest.fn();
+    global.fetch = fetchSpy;
+
+    const result = await searchCampaigns({ query: "" });
+
+    expect(result.provider).toBe("fallback");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("falls back when the Meilisearch endpoint responds unsuccessfully", async () => {
+    process.env.MEILISEARCH_URL = "https://search.example.test";
+    global.fetch = jest.fn().mockResolvedValue({ ok: false }) as typeof fetch;
+
+    const result = await searchCampaigns({ query: "" });
+
+    expect(result.provider).toBe("fallback");
   });
 });
 

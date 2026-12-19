@@ -152,6 +152,7 @@ export default function Home() {
                     <span aria-hidden="true">⭐</span> {t("featured")}
                   </span>
                 )}
+                {/* eslint-disable-next-line @next/next/no-img-element -- campaign image URLs are arbitrary remote hosts */}
                 <img
                   src={c.image}
                   alt={c.title}
@@ -244,7 +245,8 @@ export default function Home() {
                 className="text-xs font-mono text-gray-600 hover:text-indigo-400 transition"
                 title="Verified contract hash — click to view source commit"
               >
-                Contract: {process.env.NEXT_PUBLIC_VERIFIED_CONTRACT_HASH.slice(0, 12)}…
+                Contract:{" "}
+                {process.env.NEXT_PUBLIC_VERIFIED_CONTRACT_HASH.slice(0, 12)}…
               </a>
             )}
           </div>

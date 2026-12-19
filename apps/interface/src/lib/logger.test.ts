@@ -182,5 +182,21 @@ describe("logger", () => {
       logger.error("critical failure");
       expect(consoleErrorSpy).toHaveBeenCalled();
     });
+
+    it("includes structured diagnostic context on production warnings and errors", () => {
+      const context = { operation: "cache-write", attempt: 2 };
+
+      logger.warn("cache write failed", context);
+      logger.error("cache unavailable", context);
+
+      expect(consoleWarnSpy).toHaveBeenCalledWith(
+        expect.stringContaining("cache write failed"),
+        context,
+      );
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("cache unavailable"),
+        context,
+      );
+    });
   });
 });

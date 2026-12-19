@@ -55,6 +55,18 @@ describe("cacheStrategy", () => {
       localStorage.clear();
     });
 
+    it("returns null and logs a warning when storage contains invalid JSON", () => {
+      const warning = jest.spyOn(console, "warn").mockImplementation();
+      localStorage.setItem("cache_bad-json", "{");
+
+      expect(cache.get("bad-json")).toBeNull();
+      expect(warning).toHaveBeenCalledWith(
+        "Cache retrieval failed:",
+        expect.any(SyntaxError),
+      );
+      warning.mockRestore();
+    });
+
     it("should set and get cache", () => {
       cache.set("key1", { data: "value" });
       const result = cache.get("key1");

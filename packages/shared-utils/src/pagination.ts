@@ -81,7 +81,7 @@ export interface PaginationArgs {
 
 // ── Errors ────────────────────────────────────────────────────────────────────
 
-import { AppError } from "./errors.js";
+import { AppError } from "./errors";
 
 /** Thrown when a cursor string cannot be decoded. */
 export class CursorDecodeError extends AppError {

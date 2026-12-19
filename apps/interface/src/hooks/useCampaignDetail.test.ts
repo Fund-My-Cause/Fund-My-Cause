@@ -42,6 +42,30 @@ beforeEach(() => {
 });
 
 describe("useCampaignDetail", () => {
+  it("serves cached detail data without repeating the campaign or price fetch", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    client.setQueryData(["campaignDetail", "test-campaign-id"], {
+      campaign: mockCampaign,
+      xlmPrice: 0.25,
+      progress: 50,
+      deadlinePassed: false,
+      goalMet: false,
+    });
+    const cachedWrapper = ({ children }: { children: React.ReactNode }) =>
+      React.createElement(QueryClientProvider, { client }, children);
+
+    const { result } = renderHook(() => useCampaignDetail("test-campaign-id"), {
+      wrapper: cachedWrapper,
+    });
+
+    expect(result.current.data?.xlmPrice).toBe(0.25);
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(fetchCampaign).not.toHaveBeenCalled();
+    expect(fetchXlmPrice).not.toHaveBeenCalled();
+  });
+
   it("fetches campaign and price data successfully", async () => {
     fetchCampaign.mockResolvedValue(mockCampaign);
     fetchXlmPrice.mockResolvedValue(0.15);
@@ -93,5 +117,18 @@ describe("useCampaignDetail", () => {
     expect(result.current.data?.progress).toBe(120);
     expect(result.current.data?.goalMet).toBe(true);
     expect(result.current.data?.deadlinePassed).toBe(true);
+  });
+
+  it("exposes the campaign query failure and does not report success", async () => {
+    fetchCampaign.mockRejectedValue(new Error("Campaign unavailable"));
+
+    const { result } = renderHook(() => useCampaignDetail("test-campaign-id"), {
+      wrapper,
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error?.message).toBe("Campaign unavailable");
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.isSuccess).toBe(false);
   });
 });

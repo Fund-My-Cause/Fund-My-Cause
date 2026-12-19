@@ -1,4 +1,4 @@
-import { test, expect, newWalletContext } from "./fixtures/wallet";
+import { test, expect, newWalletContext } from "../fixtures/wallet";
 import type { Page } from "@playwright/test";
 
 /**
@@ -286,16 +286,18 @@ test.describe("Refund Flow — multi-contributor, pull-based (#1737)", () => {
 // ── Additional deterministic fixtures for issue #1737 ────────────────────────
 
 test.describe("Refund Flow — deterministic fixtures (#1737)", () => {
-  test("refund card shows consistent campaign information", async ({ page }) => {
+  test("refund card shows consistent campaign information", async ({
+    page,
+  }) => {
     await gotoRefund(page);
     await connectWallet(page);
 
     // Check that campaign cards have consistent structure
     const failedCard = refundCard(page, FAILED_CAMPAIGN_TITLE);
-    
+
     // Should show campaign title
     await expect(
-      failedCard.getByRole("heading", { name: FAILED_CAMPAIGN_TITLE })
+      failedCard.getByRole("heading", { name: FAILED_CAMPAIGN_TITLE }),
     ).toBeVisible();
 
     // Should show status badge
@@ -303,7 +305,9 @@ test.describe("Refund Flow — deterministic fixtures (#1737)", () => {
     await expect(statusBadge.first()).toBeVisible();
 
     // Should show refund amount or CTA
-    const refundButton = failedCard.getByRole("button", { name: /claim refund/i });
+    const refundButton = failedCard.getByRole("button", {
+      name: /claim refund/i,
+    });
     await expect(refundButton).toBeVisible();
   });
 
@@ -313,20 +317,22 @@ test.describe("Refund Flow — deterministic fixtures (#1737)", () => {
 
     // Active campaigns should not be in the refund list
     await expect(
-      page.getByRole("heading", { name: ACTIVE_CAMPAIGN_TITLE })
+      page.getByRole("heading", { name: ACTIVE_CAMPAIGN_TITLE }),
     ).not.toBeVisible();
 
     // Only failed/cancelled campaigns should appear
     await expect(
-      page.getByRole("heading", { name: FAILED_CAMPAIGN_TITLE })
+      page.getByRole("heading", { name: FAILED_CAMPAIGN_TITLE }),
     ).toBeVisible();
 
     await expect(
-      page.getByRole("heading", { name: CANCELLED_CAMPAIGN_TITLE })
+      page.getByRole("heading", { name: CANCELLED_CAMPAIGN_TITLE }),
     ).toBeVisible();
   });
 
-  test("refund claim dialog uses deterministic transaction flow", async ({ page }) => {
+  test("refund claim dialog uses deterministic transaction flow", async ({
+    page,
+  }) => {
     await gotoRefund(page);
     await connectWallet(page);
 
@@ -368,17 +374,19 @@ test.describe("Refund Flow — deterministic fixtures (#1737)", () => {
     // Should still be claimable (state from blockchain, not client)
     const cardAfterReload = refundCard(page, CANCELLED_CAMPAIGN_TITLE);
     await expect(
-      cardAfterReload.getByRole("button", { name: /claim refund/i })
+      cardAfterReload.getByRole("button", { name: /claim refund/i }),
     ).toBeVisible();
   });
 
-  test("contributor can verify refund eligibility before claiming", async ({ page }) => {
+  test("contributor can verify refund eligibility before claiming", async ({
+    page,
+  }) => {
     await gotoRefund(page);
     await connectWallet(page);
 
     // Should show list of refundable campaigns
     await expect(
-      page.getByRole("heading", { name: "Claim Refunds" })
+      page.getByRole("heading", { name: "Claim Refunds" }),
     ).toBeVisible();
 
     const cards = page.locator("[role='heading']:has-text(/Rural|Ocean/i)");
@@ -391,8 +399,10 @@ test.describe("Refund Flow — deterministic fixtures (#1737)", () => {
     for (let i = 0; i < count; i++) {
       const heading = cards.nth(i);
       const cardContainer = heading.locator("xpath=../..");
-      const claimBtn = cardContainer.getByRole("button", { name: /claim refund/i });
-      
+      const claimBtn = cardContainer.getByRole("button", {
+        name: /claim refund/i,
+      });
+
       await expect(claimBtn).toBeVisible();
     }
   });

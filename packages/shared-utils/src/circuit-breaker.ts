@@ -41,7 +41,7 @@
 
 // ── Errors ────────────────────────────────────────────────────────────────────
 
-import { AppError } from "./errors.js";
+import { AppError } from "./errors";
 
 /** Thrown when a call is rejected because the circuit is currently OPEN. */
 export class CircuitOpenError extends AppError {

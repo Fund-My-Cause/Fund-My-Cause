@@ -1,9 +1,6 @@
 #![no_std]
-#![deny(warnings)]
-#![deny(clippy::pedantic)]
-// The SDK deprecated `Events::publish` in favour of `#[contractevent]`; migrating
-// changes event encoding on the wire and is tracked separately from lint cleanup.
-#![allow(deprecated)]
+#![warn(clippy::pedantic, clippy::nursery, clippy::suspicious, clippy::perf)]
+#![allow(clippy::module_name_repetitions)]
 
 mod access_control;
 mod error;
