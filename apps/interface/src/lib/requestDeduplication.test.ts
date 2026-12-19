@@ -53,6 +53,24 @@ describe("requestDeduplication", () => {
     expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
+  it("should allow a fresh request after a failed request", async () => {
+    const mockFetch = jest
+      .fn()
+      .mockRejectedValueOnce(new Error("temporary failure"))
+      .mockResolvedValueOnce({
+        json: () => Promise.resolve({ data: "recovered" }),
+      });
+    global.fetch = mockFetch as any;
+
+    await expect(deduplicatedFetch("api/retry", { id: 6 })).rejects.toThrow(
+      "temporary failure",
+    );
+    await expect(deduplicatedFetch("api/retry", { id: 6 })).resolves.toEqual({
+      data: "recovered",
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
   it("should track stats", async () => {
     const mockFetch = jest.fn().mockResolvedValue({
       json: () => Promise.resolve({ data: "test" }),

@@ -134,3 +134,152 @@ proptest! {
         }
     }
 }
+
+// ── Issue #1916: edge-case tests ──────────────────────────────────────────────
+
+/// Empty leaderboard returns no entries and rank query returns UserNotFound.
+#[test]
+fn empty_leaderboard_has_no_entries_and_no_rank() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client, _admin, _platform) = deploy_and_init(&env);
+
+    let entries = client.get_leaderboard_entries(&ACHIEVEMENTS_LEADERBOARD, &10);
+    assert_eq!(entries.len(), 0, "empty leaderboard must return 0 entries");
+
+    let user = Address::generate(&env);
+    let result = client.try_get_rank(&user, &ACHIEVEMENTS_LEADERBOARD);
+    assert_eq!(
+        result,
+        Err(Ok(ContractError::UserNotFound)),
+        "rank on empty leaderboard must return UserNotFound"
+    );
+}
+
+/// Leaderboard with the maximum allowed limit still returns correctly.
+#[test]
+fn full_leaderboard_respects_limit() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client, _admin, _platform) = deploy_and_init(&env);
+
+    // Unlock a self-unlockable achievement for each of 5 users.
+    for achievement_type in [2u32, 5, 8, 10, 11] {
+        let user = Address::generate(&env);
+        client.unlock_achievement(&user, &achievement_type, &String::from_str(&env, ""));
+    }
+
+    // Request fewer than the number of entries.
+    let entries = client.get_leaderboard_entries(&ACHIEVEMENTS_LEADERBOARD, &3);
+    assert_eq!(entries.len(), 3, "limit=3 must truncate to 3 entries");
+
+    // Ranks must be 1-based and contiguous.
+    assert_eq!(entries.get(0).unwrap().rank, 1);
+    assert_eq!(entries.get(1).unwrap().rank, 2);
+    assert_eq!(entries.get(2).unwrap().rank, 3);
+}
+
+/// Tied scores: users with equal scores are both present and correctly ordered.
+#[test]
+fn tied_leaderboard_scores_are_ordered_stably() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client, _admin, _platform) = deploy_and_init(&env);
+
+    // Achievement type 11 awards 75 pts — unlock it for two different users.
+    let u1 = Address::generate(&env);
+    let u2 = Address::generate(&env);
+    client.unlock_achievement(&u1, &11, &String::from_str(&env, ""));
+    client.unlock_achievement(&u2, &11, &String::from_str(&env, ""));
+
+    let entries = client.get_leaderboard_entries(&ACHIEVEMENTS_LEADERBOARD, &10);
+    assert_eq!(entries.len(), 2, "both tied users must appear");
+    assert_eq!(
+        entries.get(0).unwrap().score,
+        entries.get(1).unwrap().score,
+        "tied users must have equal scores"
+    );
+    // Both ranks are assigned (1 and 2) — neither is skipped.
+    let ranks: Vec<u32> = (0..entries.len())
+        .map(|i| entries.get(i).unwrap().rank)
+        .collect();
+    assert!(ranks.contains(&1), "rank 1 must be assigned in a tie");
+    assert!(ranks.contains(&2), "rank 2 must be assigned in a tie");
+}
+
+/// Double-claim: unlocking the same achievement twice for the same user must
+/// be rejected with AlreadyExists (or AlreadyClaimed) the second time.
+#[test]
+fn double_claim_same_achievement_is_rejected() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client, _admin, _platform) = deploy_and_init(&env);
+    let user = Address::generate(&env);
+
+    // First unlock — must succeed.
+    client.unlock_achievement(&user, &11, &String::from_str(&env, "first"));
+
+    // Second unlock of the same achievement — must be rejected.
+    let result = client.try_unlock_achievement(&user, &11, &String::from_str(&env, "second"));
+    assert!(
+        result.is_err(),
+        "double-claim of the same achievement must fail"
+    );
+    // The error must be a recognised contract error, not a panic.
+    let err = result.unwrap_err();
+    assert!(
+        matches!(
+            err,
+            Ok(ContractError::AlreadyExists)
+                | Ok(ContractError::AchievementAlreadyClaimed)
+        ),
+        "expected AlreadyExists or AchievementAlreadyClaimed, got {err:?}"
+    );
+}
+
+/// Unauthorized claim: a user trying to unlock an achievement that requires
+/// admin/platform authorisation must be rejected.
+#[test]
+fn unauthorized_claim_without_admin_auth_is_rejected() {
+    let env = Env::default();
+    // Do NOT mock_all_auths — only let the admin initialise.
+    env.mock_all_auths_allowing_non_root_auth();
+    let (client, _admin, _platform) = deploy_and_init(&env);
+
+    // A fresh user has no special auth. Achievement type 1 is admin-gated.
+    let attacker = Address::generate(&env);
+    let result = client.try_unlock_achievement(&attacker, &1, &String::from_str(&env, ""));
+
+    // The contract must reject the call — not silently succeed.
+    assert!(
+        result.is_err(),
+        "admin-gated achievement must be rejected without admin auth"
+    );
+}
+
+/// Score must increase on the leaderboard after each additional achievement,
+/// never decrease.
+#[test]
+fn leaderboard_score_monotonically_increases_with_more_achievements() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client, _admin, _platform) = deploy_and_init(&env);
+    let user = Address::generate(&env);
+
+    client.unlock_achievement(&user, &11, &String::from_str(&env, "")); // 75 pts
+    let score_after_1 = client.get_points(&user);
+
+    client.unlock_achievement(&user, &2, &String::from_str(&env, "")); // +150 pts
+    let score_after_2 = client.get_points(&user);
+
+    assert!(
+        score_after_2 > score_after_1,
+        "score must increase after a second achievement ({score_after_2} > {score_after_1})"
+    );
+
+    let rank = client.get_rank(&user, &ACHIEVEMENTS_LEADERBOARD);
+    assert_eq!(rank, 1, "sole user must be ranked first");
+
+    let entry = client.get_leaderboard_entries(&ACHIEVEMENTS_LEADERBOARD, &1).get(0).unwrap();
+    assert_eq!(entry.score, score_after_2);
+}

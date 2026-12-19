@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { RateLimiter, createRateLimiter } from './index';
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { RateLimiter, createRateLimiter } from "./index";
 
-describe('RateLimiter', () => {
+describe("RateLimiter", () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });
@@ -10,8 +10,8 @@ describe('RateLimiter', () => {
     vi.useRealTimers();
   });
 
-  describe('limit-window calculation', () => {
-    it('allows calls up to the configured limit within a window', () => {
+  describe("limit-window calculation", () => {
+    it("allows calls up to the configured limit within a window", () => {
       const limiter = new RateLimiter({ limit: 3, windowMs: 1000 });
 
       expect(limiter.tryAcquire()).toBe(true);
@@ -19,7 +19,7 @@ describe('RateLimiter', () => {
       expect(limiter.tryAcquire()).toBe(true);
     });
 
-    it('rejects calls once the limit is exceeded', () => {
+    it("rejects calls once the limit is exceeded", () => {
       const limiter = new RateLimiter({ limit: 2, windowMs: 1000 });
 
       expect(limiter.tryAcquire()).toBe(true);
@@ -27,7 +27,7 @@ describe('RateLimiter', () => {
       expect(limiter.tryAcquire()).toBe(false);
     });
 
-    it('reports remaining capacity within the window', () => {
+    it("reports remaining capacity within the window", () => {
       const limiter = new RateLimiter({ limit: 5, windowMs: 1000 });
 
       limiter.tryAcquire();
@@ -36,7 +36,7 @@ describe('RateLimiter', () => {
       expect(limiter.remaining()).toBe(3);
     });
 
-    it('does not count rejected calls against the window', () => {
+    it("does not count rejected calls against the window", () => {
       const limiter = new RateLimiter({ limit: 1, windowMs: 1000 });
 
       expect(limiter.tryAcquire()).toBe(true);
@@ -46,8 +46,8 @@ describe('RateLimiter', () => {
     });
   });
 
-  describe('reset behavior', () => {
-    it('resets capacity after the window elapses', () => {
+  describe("reset behavior", () => {
+    it("resets capacity after the window elapses", () => {
       const limiter = new RateLimiter({ limit: 2, windowMs: 1000 });
 
       expect(limiter.tryAcquire()).toBe(true);
@@ -60,7 +60,7 @@ describe('RateLimiter', () => {
       expect(limiter.remaining()).toBe(1);
     });
 
-    it('keeps the limiter blocked just before the reset boundary', () => {
+    it("keeps the limiter blocked just before the reset boundary", () => {
       const limiter = new RateLimiter({ limit: 1, windowMs: 1000 });
 
       expect(limiter.tryAcquire()).toBe(true);
@@ -72,7 +72,7 @@ describe('RateLimiter', () => {
       expect(limiter.tryAcquire()).toBe(true);
     });
 
-    it('resets explicitly via reset()', () => {
+    it("resets explicitly via reset()", () => {
       const limiter = new RateLimiter({ limit: 1, windowMs: 1000 });
 
       expect(limiter.tryAcquire()).toBe(true);
@@ -84,7 +84,7 @@ describe('RateLimiter', () => {
       expect(limiter.tryAcquire()).toBe(true);
     });
 
-    it('computes time until the next available slot', () => {
+    it("computes time until the next available slot", () => {
       const limiter = new RateLimiter({ limit: 1, windowMs: 1000 });
 
       limiter.tryAcquire();
@@ -95,8 +95,8 @@ describe('RateLimiter', () => {
     });
   });
 
-  describe('concurrent-call edge cases', () => {
-    it('handles a burst of calls without exceeding the limit', () => {
+  describe("concurrent-call edge cases", () => {
+    it("handles a burst of calls without exceeding the limit", () => {
       const limiter = new RateLimiter({ limit: 10, windowMs: 1000 });
 
       const results = Array.from({ length: 50 }, () => limiter.tryAcquire());
@@ -106,7 +106,7 @@ describe('RateLimiter', () => {
       expect(limiter.remaining()).toBe(0);
     });
 
-    it('serializes concurrent acquire() promises within the limit', async () => {
+    it("serializes concurrent acquire() promises within the limit", async () => {
       const limiter = new RateLimiter({ limit: 3, windowMs: 1000 });
 
       const pending = [
@@ -123,7 +123,7 @@ describe('RateLimiter', () => {
       expect(limiter.remaining()).toBeGreaterThanOrEqual(0);
     });
 
-    it('does not leak capacity across independent limiter instances', () => {
+    it("does not leak capacity across independent limiter instances", () => {
       const a = new RateLimiter({ limit: 1, windowMs: 1000 });
       const b = new RateLimiter({ limit: 1, windowMs: 1000 });
 
@@ -132,7 +132,7 @@ describe('RateLimiter', () => {
       expect(b.tryAcquire()).toBe(true);
     });
 
-    it('createRateLimiter returns a working limiter', () => {
+    it("createRateLimiter returns a working limiter", () => {
       const limiter = createRateLimiter({ limit: 1, windowMs: 500 });
 
       expect(limiter.tryAcquire()).toBe(true);
@@ -140,6 +140,52 @@ describe('RateLimiter', () => {
 
       vi.advanceTimersByTime(500);
       expect(limiter.tryAcquire()).toBe(true);
+    });
+  });
+
+  describe("independent keys and reset behavior", () => {
+    it("tracks capacity independently for each key", () => {
+      const limiter = createRateLimiter({
+        limit: 1,
+        windowMs: 1000,
+        now: () => 50,
+      });
+
+      expect(limiter.check("user-a")).toEqual({
+        allowed: true,
+        remaining: 0,
+        resetInMs: 1000,
+      });
+      expect(limiter.check("user-a").allowed).toBe(false);
+      expect(limiter.check("user-b").allowed).toBe(true);
+    });
+
+    it("resets one key without changing other keys", () => {
+      const limiter = createRateLimiter({ limit: 1, windowMs: 1000 });
+      limiter.check("user-a");
+      limiter.check("user-b");
+
+      limiter.reset("user-a");
+
+      expect(limiter.check("user-a").allowed).toBe(true);
+      expect(limiter.check("user-b").allowed).toBe(false);
+    });
+
+    it("reports the remaining reset time as the clock advances", () => {
+      let now = 100;
+      const limiter = createRateLimiter({
+        limit: 1,
+        windowMs: 500,
+        now: () => now,
+      });
+      limiter.check("route");
+
+      now = 375;
+      expect(limiter.check("route")).toEqual({
+        allowed: false,
+        remaining: 0,
+        resetInMs: 225,
+      });
     });
   });
 });

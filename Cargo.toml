@@ -3,7 +3,6 @@ resolver = "2"
 members = [
   "contracts/*",
 ]
-exclude = ["contracts/benchmarks"]
 
 [workspace.lints.rust]
 unsafe_code = "warn"

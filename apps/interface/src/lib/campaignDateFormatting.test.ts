@@ -88,5 +88,19 @@ describe("campaignDateFormatting", () => {
       const result2 = formatCampaignDateShort(testDate, "en-US");
       expect(result1).toBe(result2);
     });
+
+    it("formats the same instant according to an explicit UTC locale date", () => {
+      const instant = new Date("2026-03-08T00:30:00Z");
+      expect(formatCampaignDateShort(instant, "en-US")).toBe("Mar 8, 2026");
+      expect(formatCampaignDateShort(instant, "de-DE")).toBe("8. März 2026");
+    });
+
+    it("returns a stable invalid-date result for malformed campaign dates", () => {
+      expect(formatCampaignDateShort("not-a-date")).toBe("Invalid Date");
+      expect(formatCampaignDateLong("not-a-date")).toBe("Invalid Date");
+      expect(formatCampaignDateTime("not-a-date")).toBe(
+        "Invalid Date at Invalid Date",
+      );
+    });
   });
 });

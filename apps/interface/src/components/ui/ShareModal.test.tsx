@@ -48,6 +48,23 @@ describe("ShareModal", () => {
     expect(screen.getByText(/facebook/i)).toBeInTheDocument();
   });
 
+  it("renders an accessible QR image when the QR code is requested", () => {
+    render(
+      <ShareModal
+        campaignId="test-123"
+        campaignTitle="Save the Rainforest"
+        onClose={mockOnClose}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /qr code/i }));
+    expect(
+      screen.getByRole("img", { name: /qr code for campaign url/i }),
+    ).toHaveAttribute("width", "160");
+    expect(
+      screen.getByRole("img", { name: /qr code for campaign url/i }),
+    ).toHaveAttribute("height", "160");
+  });
+
   it("provides copy-to-clipboard functionality", () => {
     render(
       <ShareModal
