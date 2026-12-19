@@ -1,4 +1,10 @@
-import { getCampaignInfo, getCampaignStats, contribute, ContractError } from "./contract";
+import {
+  getCampaignInfo,
+  getCampaignStats,
+  contribute,
+  ContractError,
+  getContractClient,
+} from "./contract";
 
 // ── Minimal ScVal stand-ins ───────────────────────────────────────────────────
 // We avoid jest.requireActual(@stellar/stellar-sdk) because the minified bundle
@@ -26,22 +32,34 @@ jest.mock("@stellar/stellar-sdk", () => {
 
   class MockTransactionBuilder {
     private ops: unknown[] = [];
-    addOperation(op: unknown) { this.ops.push(op); return this; }
-    setTimeout() { return this; }
+    addOperation(op: unknown) {
+      this.ops.push(op);
+      return this;
+    }
+    setTimeout() {
+      return this;
+    }
     build() {
-      const xdr = Buffer.from(JSON.stringify({ ops: this.ops }, (_k, v) =>
-        typeof v === "bigint" ? v.toString() : v
-      )).toString("base64");
+      const xdr = Buffer.from(
+        JSON.stringify({ ops: this.ops }, (_k, v) =>
+          typeof v === "bigint" ? v.toString() : v,
+        ),
+      ).toString("base64");
       return {
         toXDR: () => xdr,
         toEnvelope: () => ({ toXDR: () => Buffer.from(xdr, "base64") }),
       };
     }
-    static fromXDR(xdr: string) { return { xdr }; }
+    static fromXDR(xdr: string) {
+      return { xdr };
+    }
   }
 
   class MockAccount {
-    constructor(public id: string, public seq: string) {}
+    constructor(
+      public id: string,
+      public seq: string,
+    ) {}
   }
 
   return {
@@ -73,6 +91,12 @@ const CONTRIBUTOR = "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN";
 // ── getCampaignInfo ───────────────────────────────────────────────────────────
 
 describe("getCampaignInfo", () => {
+  it("builds the requested RPC client when a URL override is supplied", () => {
+    expect(getContractClient("https://rpc.example.test")).toBeInstanceOf(
+      require("@stellar/stellar-sdk").rpc.Server,
+    );
+  });
+
   it("parses the contract response correctly", async () => {
     mockSimulateTransaction
       .mockResolvedValueOnce(simSuccess("Save the Reef"))
@@ -91,10 +115,14 @@ describe("getCampaignInfo", () => {
   });
 
   it("surfaces RPC errors as ContractError", async () => {
-    mockSimulateTransaction.mockResolvedValue({ error: "HostError: contract not found" });
+    mockSimulateTransaction.mockResolvedValue({
+      error: "HostError: contract not found",
+    });
 
     await expect(getCampaignInfo(CONTRACT_ID)).rejects.toThrow(ContractError);
-    await expect(getCampaignInfo(CONTRACT_ID)).rejects.toThrow("HostError: contract not found");
+    await expect(getCampaignInfo(CONTRACT_ID)).rejects.toThrow(
+      "HostError: contract not found",
+    );
   });
 });
 
@@ -103,7 +131,11 @@ describe("getCampaignInfo", () => {
 describe("getCampaignStats", () => {
   it("maps progress_bps to a percentage correctly", async () => {
     mockSimulateTransaction.mockResolvedValue(
-      simSuccess({ total_raised: 5000n, progress_bps: 5000n, contributor_count: 12n })
+      simSuccess({
+        total_raised: 5000n,
+        progress_bps: 5000n,
+        contributor_count: 12n,
+      }),
     );
 
     const stats = await getCampaignStats(CONTRACT_ID);
@@ -114,7 +146,9 @@ describe("getCampaignStats", () => {
   });
 
   it("surfaces RPC errors as ContractError", async () => {
-    mockSimulateTransaction.mockResolvedValue({ error: "HostError: out of bounds" });
+    mockSimulateTransaction.mockResolvedValue({
+      error: "HostError: out of bounds",
+    });
 
     await expect(getCampaignStats(CONTRACT_ID)).rejects.toThrow(ContractError);
   });
@@ -125,7 +159,10 @@ describe("getCampaignStats", () => {
 describe("contribute", () => {
   it("builds the correct transaction and calls signTx", async () => {
     const signTx = jest.fn().mockImplementation(async (xdr: string) => xdr);
-    mockSendTransaction.mockResolvedValue({ status: "PENDING", hash: "abc123" });
+    mockSendTransaction.mockResolvedValue({
+      status: "PENDING",
+      hash: "abc123",
+    });
 
     const hash = await contribute(CONTRACT_ID, CONTRIBUTOR, 100n, signTx);
 
@@ -138,9 +175,16 @@ describe("contribute", () => {
 
   it("throws ContractError when sendTransaction returns ERROR status", async () => {
     const signTx = jest.fn().mockImplementation(async (xdr: string) => xdr);
-    mockSendTransaction.mockResolvedValue({ status: "ERROR", errorResult: "op_bad_auth" });
+    mockSendTransaction.mockResolvedValue({
+      status: "ERROR",
+      errorResult: "op_bad_auth",
+    });
 
-    await expect(contribute(CONTRACT_ID, CONTRIBUTOR, 100n, signTx)).rejects.toThrow(ContractError);
-    await expect(contribute(CONTRACT_ID, CONTRIBUTOR, 100n, signTx)).rejects.toThrow("Transaction failed");
+    await expect(
+      contribute(CONTRACT_ID, CONTRIBUTOR, 100n, signTx),
+    ).rejects.toThrow(ContractError);
+    await expect(
+      contribute(CONTRACT_ID, CONTRIBUTOR, 100n, signTx),
+    ).rejects.toThrow("Transaction failed");
   });
 });

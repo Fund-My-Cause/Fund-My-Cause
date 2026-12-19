@@ -178,3 +178,23 @@ class TestTraceIDMiddleware:
         )
         echo = resp.headers.get(TRACE_ID_HEADER, "")
         assert echo.startswith("unknown-")
+
+    def test_trace_id_is_bound_to_structured_request_logs(self, monkeypatch):
+        """Both request lifecycle events carry the accepted trace ID."""
+        import stages.trace_id as trace_module
+
+        observed = []
+
+        class CapturingLogger:
+            def info(self, event, **fields):
+                observed.append((event, fields))
+
+        monkeypatch.setattr(trace_module, "log", CapturingLogger())
+        valid_id = "fmc-67946a1b-3f8c2a0d9e4b71c2"
+        response = self._client.get("/ping", headers={TRACE_ID_HEADER: valid_id})
+
+        assert response.status_code == 200
+        assert [event for event, _ in observed] == ["request_started", "request_completed"]
+        assert all(fields.get("trace_id") == valid_id for _, fields in observed)
+        assert observed[0][1]["path"] == "/ping"
+        assert observed[1][1]["status_code"] == 200

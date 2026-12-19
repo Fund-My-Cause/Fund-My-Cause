@@ -46,6 +46,40 @@ describe("rate limiter bucket isolation (#1463)", () => {
     ).resolves.toBeUndefined();
   });
 
+  it("keeps IP, user, request, and mutation buckets independent", async () => {
+    const svc = new RateLimiterService();
+    const ip = "192.0.2.187";
+    const wallet = "wallet-shared";
+
+    for (let i = 0; i < MUTATION_LIMITS.createCampaign.points; i++) {
+      await svc.checkMutationLimit("createCampaign", wallet);
+    }
+    await expect(svc.checkIpLimit(ip)).resolves.toBeUndefined();
+    await expect(svc.checkUserLimit(wallet)).resolves.toBeUndefined();
+    await expect(svc.checkRequestLimit(wallet)).resolves.toBeUndefined();
+    await expect(
+      svc.checkMutationLimit("recordContribution", wallet),
+    ).resolves.toBeUndefined();
+  });
+
+  it("reports the exhausted mutation and retry interval through the service API", async () => {
+    const svc = new RateLimiterService();
+    const { points } = MUTATION_LIMITS.createCampaign;
+    for (let i = 0; i < points; i++) {
+      await svc.checkMutationLimit("createCampaign", "wallet-exhausted");
+    }
+
+    await expect(
+      svc.checkMutationLimit("createCampaign", "wallet-exhausted"),
+    ).rejects.toMatchObject({
+      message: expect.stringContaining(
+        "Rate limit exceeded for 'createCampaign'",
+      ),
+      mutation: "createCampaign",
+      retryAfter: expect.any(Number),
+    });
+  });
+
   it("mutation key prefixes are unique so Redis buckets never collide", () => {
     const prefixes = Object.values(MUTATION_LIMITS).map((cfg) => cfg.keyPrefix);
     expect(new Set(prefixes).size).toBe(prefixes.length);

@@ -14,7 +14,9 @@ describe("useAsync", () => {
     const fn = jest.fn().mockResolvedValue("ok");
     const { result } = renderHook(() => useAsync(fn));
 
-    act(() => { result.current.execute(); });
+    act(() => {
+      result.current.execute();
+    });
     expect(result.current.isLoading).toBe(true);
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
@@ -58,12 +60,22 @@ describe("useAsync", () => {
 
   it("ignores stale response when reset is called before resolution", async () => {
     let resolve!: (v: string) => void;
-    const fn = jest.fn().mockReturnValue(new Promise<string>((r) => { resolve = r; }));
+    const fn = jest.fn().mockReturnValue(
+      new Promise<string>((r) => {
+        resolve = r;
+      }),
+    );
     const { result } = renderHook(() => useAsync(fn));
 
-    act(() => { result.current.execute(); });
-    act(() => { result.current.reset(); });
-    act(() => { resolve("stale"); });
+    act(() => {
+      result.current.execute();
+    });
+    act(() => {
+      result.current.reset();
+    });
+    act(() => {
+      resolve("stale");
+    });
 
     // Should remain idle, not success
     await waitFor(() => expect(result.current.status).toBe("idle"));
@@ -76,5 +88,34 @@ describe("useAsync", () => {
 
     await act(() => result.current.execute("arg1", 2));
     expect(fn).toHaveBeenCalledWith("arg1", 2);
+  });
+
+  it("keeps loading state independent between hook instances", async () => {
+    let resolveFirst!: (value: string) => void;
+    const firstTask = jest.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
+    const secondTask = jest.fn().mockResolvedValue("second result");
+    const first = renderHook(() => useAsync(firstTask));
+    const second = renderHook(() => useAsync(secondTask));
+
+    act(() => {
+      first.result.current.execute();
+    });
+    await act(async () => {
+      await second.result.current.execute();
+    });
+
+    expect(first.result.current.isLoading).toBe(true);
+    expect(second.result.current.data).toBe("second result");
+    expect(second.result.current.isLoading).toBe(false);
+
+    await act(async () => {
+      resolveFirst("first result");
+    });
+    expect(first.result.current.data).toBe("first result");
   });
 });

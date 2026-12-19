@@ -68,4 +68,10 @@ describe("hooks: orphan ratchet (#1461)", () => {
     const missing = KNOWN_ORPHAN_HOOKS.filter((hook) => !modules.has(hook));
     expect(missing).toEqual([]);
   });
+
+  it("keeps the RTL hook explicitly tracked until it gains a caller", () => {
+    expect(hookModules()).toContain("useRTL");
+    expect(KNOWN_ORPHAN_HOOKS).toContain("useRTL");
+    expect(isReferenced("useRTL")).toBe(false);
+  });
 });

@@ -55,6 +55,14 @@ const mockCampaigns: Campaign[] = [
 const mockOnRemove = vi.fn();
 
 describe("ComparisonTable", () => {
+  it("renders nothing when there are no campaigns to compare", () => {
+    const { container } = render(
+      <ComparisonTable campaigns={[]} onRemove={mockOnRemove} />,
+    );
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("renders the table container", () => {
     render(
       <ComparisonTable campaigns={mockCampaigns} onRemove={mockOnRemove} />,
