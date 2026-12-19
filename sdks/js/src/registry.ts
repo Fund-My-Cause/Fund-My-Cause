@@ -6,7 +6,11 @@ import {
   scValToNative,
   nativeToScVal,
 } from "@stellar/stellar-sdk";
-import type { RegistryClientConfig, ListOptions, ListByCategoryOptions } from "./types";
+import type {
+  RegistryClientConfig,
+  ListOptions,
+  ListByCategoryOptions,
+} from "./types";
 import { parseAndThrow } from "./errors";
 
 /**
@@ -56,14 +60,21 @@ export class FmcRegistryClient {
    * transactions.
    */
   constructor(config: RegistryClientConfig) {
-    this.rpc               = new rpc.Server(config.rpcUrl);
-    this.contract          = new Contract(config.contractId);
+    this.rpc = new rpc.Server(config.rpcUrl);
+    this.contract = new Contract(config.contractId);
     this.networkPassphrase = config.networkPassphrase;
   }
 
-  private async view<T>(method: string, args: ReturnType<typeof nativeToScVal>[]): Promise<T> {
-    const DUMMY = "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN";
-    const account = { accountId: () => DUMMY, sequenceNumber: () => "0", incrementSequenceNumber: () => {} } as unknown as ConstructorParameters<typeof TransactionBuilder>[0];
+  private async view<T>(
+    method: string,
+    args: ReturnType<typeof nativeToScVal>[],
+  ): Promise<T> {
+    const DUMMY = "GA5WUJ54Z23KILLCUOUNAKTPBVZWKMQVO4O6EQ5GHLAERIMLLHNCSKYH"; // valid StrKey; never submitted
+    const account = {
+      accountId: () => DUMMY,
+      sequenceNumber: () => "0",
+      incrementSequenceNumber: () => {},
+    } as unknown as ConstructorParameters<typeof TransactionBuilder>[0];
 
     const tx = new TransactionBuilder(account, {
       fee: BASE_FEE,
@@ -75,7 +86,9 @@ export class FmcRegistryClient {
 
     const result = await this.rpc.simulateTransaction(tx);
     if (rpc.Api.isSimulationError(result)) parseAndThrow(result.error);
-    return scValToNative((result as rpc.Api.SimulateTransactionSuccessResponse).result!.retval) as T;
+    return scValToNative(
+      (result as rpc.Api.SimulateTransactionSuccessResponse).result!.retval,
+    ) as T;
   }
 
   /**
@@ -96,7 +109,7 @@ export class FmcRegistryClient {
   async list(opts: ListOptions): Promise<string[]> {
     return this.view<string[]>("list", [
       nativeToScVal(opts.offset, { type: "u32" }),
-      nativeToScVal(opts.limit,  { type: "u32" }),
+      nativeToScVal(opts.limit, { type: "u32" }),
     ]);
   }
 
@@ -119,8 +132,8 @@ export class FmcRegistryClient {
   async getByCampaignCategory(opts: ListByCategoryOptions): Promise<string[]> {
     return this.view<string[]>("get_campaigns_by_category", [
       nativeToScVal(opts.categoryId, { type: "u32" }),
-      nativeToScVal(opts.offset,     { type: "u32" }),
-      nativeToScVal(opts.limit,      { type: "u32" }),
+      nativeToScVal(opts.offset, { type: "u32" }),
+      nativeToScVal(opts.limit, { type: "u32" }),
     ]);
   }
 

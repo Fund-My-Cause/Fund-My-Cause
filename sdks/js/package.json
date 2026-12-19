@@ -33,8 +33,12 @@
     "@walletconnect/sign-client": "^2.0.0"
   },
   "peerDependenciesMeta": {
-    "@stellar/freighter-api": { "optional": true },
-    "@walletconnect/sign-client": { "optional": true }
+    "@stellar/freighter-api": {
+      "optional": true
+    },
+    "@walletconnect/sign-client": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@stellar/freighter-api": "^6.0.0",
@@ -42,6 +46,7 @@
     "@types/node": "^20.0.0",
     "@walletconnect/sign-client": "^2.0.0",
     "jest": "^30.0.0",
+    "msw": "^2.4.9",
     "ts-jest": "^29.0.0",
     "typedoc": "^0.28.20",
     "typedoc-plugin-markdown": "^4.12.0",

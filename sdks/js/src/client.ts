@@ -7,6 +7,7 @@ import {
   nativeToScVal,
   Address,
   Horizon,
+  xdr,
 } from "@stellar/stellar-sdk";
 
 import type {
@@ -86,19 +87,26 @@ export class FmcClient {
    * Horizon URLs point at, or signatures will be rejected on submission.
    */
   constructor(config: FmcClientConfig) {
-    this.config   = config;
-    this.rpc      = new rpc.Server(config.rpcUrl);
-    this.horizon  = new Horizon.Server(config.horizonUrl);
+    this.config = config;
+    this.rpc = new rpc.Server(config.rpcUrl);
+    this.horizon = new Horizon.Server(config.horizonUrl);
     this.contract = new Contract(config.contractId);
   }
 
   // ── Internal helpers ───────────────────────────────────────────────────────
 
   /** Execute a view (read-only) call via simulateTransaction. */
-  private async view<T>(method: string, args: Parameters<typeof nativeToScVal>[0][] = []): Promise<T> {
+  private async view<T>(
+    method: string,
+    args: Parameters<typeof nativeToScVal>[0][] = [],
+  ): Promise<T> {
     // Use a well-known funded account for simulation — never submitted
-    const DUMMY = "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN";
-    const account = { accountId: () => DUMMY, sequenceNumber: () => "0", incrementSequenceNumber: () => {} } as unknown as ConstructorParameters<typeof TransactionBuilder>[0];
+    const DUMMY = "GA5WUJ54Z23KILLCUOUNAKTPBVZWKMQVO4O6EQ5GHLAERIMLLHNCSKYH"; // valid StrKey; never submitted
+    const account = {
+      accountId: () => DUMMY,
+      sequenceNumber: () => "0",
+      incrementSequenceNumber: () => {},
+    } as unknown as ConstructorParameters<typeof TransactionBuilder>[0];
 
     const tx = new TransactionBuilder(account, {
       fee: BASE_FEE,
@@ -112,7 +120,9 @@ export class FmcClient {
     if (rpc.Api.isSimulationError(result)) {
       parseAndThrow(result.error);
     }
-    return scValToNative((result as rpc.Api.SimulateTransactionSuccessResponse).result!.retval) as T;
+    return scValToNative(
+      (result as rpc.Api.SimulateTransactionSuccessResponse).result!.retval,
+    ) as T;
   }
 
   /** Build, prepare, sign, submit, and poll a state-changing transaction. */
@@ -122,7 +132,7 @@ export class FmcClient {
     args: Parameters<typeof nativeToScVal>[0][],
     signTx: (xdr: string) => Promise<string>,
   ): Promise<string> {
-    const account  = await this.horizon.loadAccount(caller);
+    const account = await this.horizon.loadAccount(caller);
     const tx = new TransactionBuilder(account, {
       fee: BASE_FEE,
       networkPassphrase: this.config.networkPassphrase,
@@ -131,9 +141,21 @@ export class FmcClient {
       .setTimeout(30)
       .build();
 
-    const prepared   = await this.rpc.prepareTransaction(tx);
-    const signedXdr  = await signTx(prepared.toXDR());
-    const signedTx   = TransactionBuilder.fromXDR(signedXdr, this.config.networkPassphrase);
+    // prepareTransaction simulates first; a contract rejection there arrives as
+    // a raw "Error(Contract, #n)" message and must be mapped like view errors.
+    let prepared: Awaited<ReturnType<rpc.Server["prepareTransaction"]>>;
+    try {
+      prepared = await this.rpc.prepareTransaction(tx);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/Error\(Contract,\s*#\d+\)/.test(msg)) parseAndThrow(msg);
+      throw err;
+    }
+    const signedXdr = await signTx(prepared.toXDR());
+    const signedTx = TransactionBuilder.fromXDR(
+      signedXdr,
+      this.config.networkPassphrase,
+    );
     const sendResult = await this.rpc.sendTransaction(signedTx);
 
     if (sendResult.status === "ERROR") {
@@ -147,7 +169,7 @@ export class FmcClient {
     for (let i = 0; i < 20; i++) {
       await new Promise((r) => setTimeout(r, 1500));
       const res = await this.rpc.getTransaction(hash);
-      if (res.status === rpc.Api.GetTransactionStatus.SUCCESS)  return hash;
+      if (res.status === rpc.Api.GetTransactionStatus.SUCCESS) return hash;
       if (res.status === rpc.Api.GetTransactionStatus.FAILED) {
         throw new Error(`Transaction failed on-chain: ${hash}`);
       }
@@ -173,18 +195,22 @@ export class FmcClient {
    */
   async getStats(): Promise<CampaignStats> {
     const raw = await this.view<{
-      total_raised: bigint; goal: bigint; progress_bps: number;
-      contributor_count: number; average_contribution: bigint; largest_contribution: bigint;
+      total_raised: bigint;
+      goal: bigint;
+      progress_bps: number;
+      contributor_count: number;
+      average_contribution: bigint;
+      largest_contribution: bigint;
     }>("get_stats");
     return {
-      raisedXlm:              stroopsToXlm(raw.total_raised),
-      goalXlm:                stroopsToXlm(raw.goal),
-      progressPercent:        raw.progress_bps / 100,
-      contributorCount:       raw.contributor_count,
-      avgContributionXlm:     stroopsToXlm(raw.average_contribution),
+      raisedXlm: stroopsToXlm(raw.total_raised),
+      goalXlm: stroopsToXlm(raw.goal),
+      progressPercent: raw.progress_bps / 100,
+      contributorCount: raw.contributor_count,
+      avgContributionXlm: stroopsToXlm(raw.average_contribution),
       largestContributionXlm: stroopsToXlm(raw.largest_contribution),
-      raisedStroops:          raw.total_raised,
-      goalStroops:            raw.goal,
+      raisedStroops: raw.total_raised,
+      goalStroops: raw.goal,
     };
   }
 
@@ -204,21 +230,21 @@ export class FmcClient {
   async getCampaignInfo(): Promise<CampaignInfo> {
     const raw = await this.view<Record<string, unknown>>("get_campaign_info");
     return {
-      creator:                raw.creator as string,
-      token:                  raw.token as string,
-      goalXlm:                stroopsToXlm(raw.goal as bigint),
-      goalStroops:            raw.goal as bigint,
-      deadline:               new Date(Number(raw.deadline as bigint) * 1000),
-      minContributionXlm:     stroopsToXlm(raw.min_contribution as bigint),
+      creator: raw.creator as string,
+      token: raw.token as string,
+      goalXlm: stroopsToXlm(raw.goal as bigint),
+      goalStroops: raw.goal as bigint,
+      deadline: new Date(Number(raw.deadline as bigint) * 1000),
+      minContributionXlm: stroopsToXlm(raw.min_contribution as bigint),
       minContributionStroops: raw.min_contribution as bigint,
-      maxContributionXlm:     stroopsToXlm(raw.max_contribution as bigint),
+      maxContributionXlm: stroopsToXlm(raw.max_contribution as bigint),
       maxContributionStroops: raw.max_contribution as bigint,
-      title:                  raw.title as string,
-      description:            raw.description as string,
-      status:                 raw.status as CampaignInfo["status"],
-      category:               raw.category as CampaignInfo["category"],
-      hasPlatformConfig:      raw.has_platform_config as boolean,
-      platformFeeBps:         raw.platform_fee_bps as number,
+      title: raw.title as string,
+      description: raw.description as string,
+      status: raw.status as CampaignInfo["status"],
+      category: raw.category as CampaignInfo["category"],
+      hasPlatformConfig: raw.has_platform_config as boolean,
+      platformFeeBps: raw.platform_fee_bps as number,
     };
   }
 
@@ -239,16 +265,22 @@ export class FmcClient {
    * @throws {FmcContractError} If the contract rejects the call.
    */
   async getPerformanceMetrics(): Promise<PerformanceMetrics> {
-    const raw = await this.view<Record<string, unknown>>("get_performance_metrics");
+    const raw = await this.view<Record<string, unknown>>(
+      "get_performance_metrics",
+    );
     return {
-      successRateBps:           raw.success_rate_bps as number,
-      contributionVelocityXlm:  stroopsToXlm(raw.contribution_velocity as bigint),
-      trending:                 raw.trending as number,
-      milestonesReached:        raw.milestones_reached as number,
-      totalMilestones:          raw.total_milestones as number,
-      timeElapsedSeconds:       Number(raw.time_elapsed as bigint),
-      estimatedSecondsToGoal:   Number(raw.estimated_time_to_goal as bigint),
-      avgDailyContributionXlm:  stroopsToXlm(raw.average_daily_contribution as bigint),
+      successRateBps: raw.success_rate_bps as number,
+      contributionVelocityXlm: stroopsToXlm(
+        raw.contribution_velocity as bigint,
+      ),
+      trending: raw.trending as number,
+      milestonesReached: raw.milestones_reached as number,
+      totalMilestones: raw.total_milestones as number,
+      timeElapsedSeconds: Number(raw.time_elapsed as bigint),
+      estimatedSecondsToGoal: Number(raw.estimated_time_to_goal as bigint),
+      avgDailyContributionXlm: stroopsToXlm(
+        raw.average_daily_contribution as bigint,
+      ),
     };
   }
 
@@ -267,7 +299,9 @@ export class FmcClient {
    * @throws {Error} If `address` is not a valid Stellar address.
    */
   async getContribution(address: string): Promise<number> {
-    const stroops = await this.view<bigint>("contribution", [new Address(address).toScVal()]);
+    const stroops = await this.view<bigint>("contribution", [
+      new Address(address).toScVal(),
+    ]);
     return stroopsToXlm(stroops);
   }
 
@@ -289,14 +323,13 @@ export class FmcClient {
    * @throws {Error} If `address` is not a valid Stellar address.
    */
   async getContributionHistory(address: string): Promise<ContributionRecord[]> {
-    const raw = await this.view<Array<{ amount: bigint; timestamp: bigint; running_total: bigint }>>(
-      "get_contribution_history",
-      [new Address(address).toScVal()],
-    );
+    const raw = await this.view<
+      Array<{ amount: bigint; timestamp: bigint; running_total: bigint }>
+    >("get_contribution_history", [new Address(address).toScVal()]);
     return raw.map((r) => ({
-      amountXlm:        stroopsToXlm(r.amount),
-      timestamp:        new Date(Number(r.timestamp) * 1000),
-      runningTotalXlm:  stroopsToXlm(r.running_total),
+      amountXlm: stroopsToXlm(r.amount),
+      timestamp: new Date(Number(r.timestamp) * 1000),
+      runningTotalXlm: stroopsToXlm(r.running_total),
     }));
   }
 
@@ -313,7 +346,9 @@ export class FmcClient {
    * @throws {Error} If `address` is not a valid Stellar address.
    */
   async isContributor(address: string): Promise<boolean> {
-    return this.view<boolean>("is_contributor", [new Address(address).toScVal()]);
+    return this.view<boolean>("is_contributor", [
+      new Address(address).toScVal(),
+    ]);
   }
 
   /**
@@ -334,7 +369,7 @@ export class FmcClient {
   async listContributors(opts: ListContributorsOptions): Promise<string[]> {
     return this.view<string[]>("contributor_list", [
       nativeToScVal(opts.offset, { type: "u32" }),
-      nativeToScVal(opts.limit,  { type: "u32" }),
+      nativeToScVal(opts.limit, { type: "u32" }),
     ]);
   }
 
@@ -353,12 +388,14 @@ export class FmcClient {
    * @throws {FmcContractError} If the contract rejects the call.
    */
   async getMatchingConfig(): Promise<MatchingConfig | null> {
-    const raw = await this.view<Record<string, unknown> | null>("get_matching_config");
+    const raw = await this.view<Record<string, unknown> | null>(
+      "get_matching_config",
+    );
     if (!raw) return null;
     return {
-      sponsor:       raw.sponsor as string,
+      sponsor: raw.sponsor as string,
       matchRatioBps: raw.match_ratio as number,
-      maxMatchXlm:   stroopsToXlm(raw.max_match as bigint),
+      maxMatchXlm: stroopsToXlm(raw.max_match as bigint),
       maxMatchStroops: raw.max_match as bigint,
     };
   }
@@ -422,14 +459,19 @@ export class FmcClient {
    * polling window (~30s).
    */
   async contribute(opts: ContributeOptions): Promise<string> {
-    return this.invoke(opts.contributor, "contribute", [
-      new Address(opts.contributor).toScVal(),
-      nativeToScVal(xlmToStroops(opts.amountXlm), { type: "i128" }),
-      new Address(opts.tokenId).toScVal(),
-      opts.message
-        ? nativeToScVal(opts.message, { type: "string" })
-        : { switch: () => "scvVoid" } as unknown as ReturnType<typeof nativeToScVal>,
-    ], opts.signTx);
+    return this.invoke(
+      opts.contributor,
+      "contribute",
+      [
+        new Address(opts.contributor).toScVal(),
+        nativeToScVal(xlmToStroops(opts.amountXlm), { type: "i128" }),
+        new Address(opts.tokenId).toScVal(),
+        opts.message
+          ? nativeToScVal(opts.message, { type: "string" })
+          : xdr.ScVal.scvVoid(),
+      ],
+      opts.signTx,
+    );
   }
 
   /**
@@ -476,9 +518,12 @@ export class FmcClient {
    * for why refunds are claimed individually rather than pushed in bulk.
    */
   async refundSingle(opts: RefundOptions): Promise<string> {
-    return this.invoke(opts.contributor, "refund_single", [
-      new Address(opts.contributor).toScVal(),
-    ], opts.signTx);
+    return this.invoke(
+      opts.contributor,
+      "refund_single",
+      [new Address(opts.contributor).toScVal()],
+      opts.signTx,
+    );
   }
 
   /**
@@ -524,11 +569,16 @@ export class FmcClient {
    * window (~30s).
    */
   async setupMatching(opts: SetupMatchingOptions): Promise<string> {
-    return this.invoke(opts.sponsorAddress, "setup_matching", [
-      new Address(opts.sponsorAddress).toScVal(),
-      nativeToScVal(opts.matchRatioBps,                  { type: "u32"  }),
-      nativeToScVal(xlmToStroops(opts.maxMatchXlm), { type: "i128" }),
-    ], opts.signTx);
+    return this.invoke(
+      opts.sponsorAddress,
+      "setup_matching",
+      [
+        new Address(opts.sponsorAddress).toScVal(),
+        nativeToScVal(opts.matchRatioBps, { type: "u32" }),
+        nativeToScVal(xlmToStroops(opts.maxMatchXlm), { type: "i128" }),
+      ],
+      opts.signTx,
+    );
   }
 
   /**
@@ -551,8 +601,14 @@ export class FmcClient {
    * `signTx` rejects, or if the transaction is not confirmed within the polling
    * window (~30s).
    */
-  async refundMatchingSponsor(opts: RefundMatchingSponsorOptions): Promise<string> {
-    return this.invoke(opts.creatorAddress, "refund_matching_sponsor", [], opts.signTx);
+  async refundMatchingSponsor(
+    opts: RefundMatchingSponsorOptions,
+  ): Promise<string> {
+    return this.invoke(
+      opts.creatorAddress,
+      "refund_matching_sponsor",
+      [],
+      opts.signTx,
+    );
   }
-
 }
