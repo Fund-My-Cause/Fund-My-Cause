@@ -18,6 +18,9 @@ impl IssuanceValidator {
     /// Validate that `kind` falls within the inclusive `[min, max]` range
     /// used to identify a valid issuance "type" (e.g. an achievement type
     /// id, a badge tier).
+    ///
+    /// # Errors
+    /// Returns `CommonError::InvalidInput` when `kind` is outside `[min, max]`.
     pub fn validate_type_range(kind: u32, min: u32, max: u32) -> Result<(), CommonError> {
         if kind < min || kind > max {
             return Err(CommonError::InvalidInput);
@@ -28,6 +31,9 @@ impl IssuanceValidator {
     /// Validate that the target has not already been issued/marked. Callers
     /// pass whatever boolean check makes sense for their storage layout
     /// (e.g. `has_achievement(...)` or `project.verified`).
+    ///
+    /// # Errors
+    /// Returns `CommonError::AlreadyExists` when `already_issued` is `true`.
     pub fn check_not_already_issued(already_issued: bool) -> Result<(), CommonError> {
         if already_issued {
             return Err(CommonError::AlreadyExists);

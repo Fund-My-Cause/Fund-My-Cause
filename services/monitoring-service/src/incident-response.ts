@@ -335,6 +335,7 @@ export class IncidentResponseEngine {
     if (currentLevel < maxLevel) {
       const newLevel = currentLevel + 1;
       const escalationInfo = this.escalationLevels[newLevel - 1];
+      if (!escalationInfo) return undefined;
 
       logger.info(
         {
@@ -371,37 +372,40 @@ export class IncidentResponseEngine {
     threshold: number,
     _window: number,
   ): AnalysisResult {
-    const isSimulated = process.env.SIMULATION_MODE === 'true';
+    const isSimulated = process.env.SIMULATION_MODE === "true";
     const prometheusUrl = process.env.PROMETHEUS_URL;
 
     if (!isSimulated && !prometheusUrl) {
       // Hard fail fast so an accidental production deployment without real
       // config is caught at call-time rather than silently faking values.
       throw new Error(
-        '[analyzeMetric] Neither PROMETHEUS_URL nor SIMULATION_MODE=true is configured. ' +
-          'Set PROMETHEUS_URL to enable real metric queries, or set SIMULATION_MODE=true ' +
-          'only in non-production environments.',
+        "[analyzeMetric] Neither PROMETHEUS_URL nor SIMULATION_MODE=true is configured. " +
+          "Set PROMETHEUS_URL to enable real metric queries, or set SIMULATION_MODE=true " +
+          "only in non-production environments.",
       );
     }
 
     if (isSimulated) {
       console.warn(
-        '[analyzeMetric] SIMULATION_MODE=true – returning synthetic metric value. ' +
-          'This must not be used in production.',
+        "[analyzeMetric] SIMULATION_MODE=true – returning synthetic metric value. " +
+          "This must not be used in production.",
       );
       // Deterministic synthetic value: threshold * 1.1 so anomalous=true for
       // easy testing, but clearly not a real measurement.
       const synthetic_value = threshold * 1.1;
       const anomalous = synthetic_value > threshold;
       const recommendations = anomalous
-        ? ['[SIMULATED] Scale up service', '[SIMULATED] Review resource allocation']
+        ? [
+            "[SIMULATED] Scale up service",
+            "[SIMULATED] Review resource allocation",
+          ]
         : [];
       return {
         metric,
         current_value: synthetic_value,
         threshold,
         anomalous,
-        severity: anomalous ? 'warning' : 'info',
+        severity: anomalous ? "warning" : "info",
         recommendations,
         simulated: true,
       };
@@ -411,7 +415,7 @@ export class IncidentResponseEngine {
     // For backward API compatibility we return a placeholder here and log a
     // clear intent. Prefer queryMetricAsync() for new callers.
     throw new Error(
-      '[analyzeMetric] Use analyzeMetricAsync() for real Prometheus queries. ' +
+      "[analyzeMetric] Use analyzeMetricAsync() for real Prometheus queries. " +
         `PROMETHEUS_URL is configured as: ${prometheusUrl}`,
     );
   }
@@ -425,12 +429,12 @@ export class IncidentResponseEngine {
     threshold: number,
     _window: number,
   ): Promise<AnalysisResult> {
-    const isSimulated = process.env.SIMULATION_MODE === 'true';
+    const isSimulated = process.env.SIMULATION_MODE === "true";
     const prometheusUrl = process.env.PROMETHEUS_URL;
 
     if (isSimulated) {
       console.warn(
-        '[analyzeMetricAsync] SIMULATION_MODE=true – returning synthetic metric value.',
+        "[analyzeMetricAsync] SIMULATION_MODE=true – returning synthetic metric value.",
       );
       const synthetic_value = threshold * 1.1;
       const anomalous = synthetic_value > threshold;
@@ -439,22 +443,22 @@ export class IncidentResponseEngine {
         current_value: synthetic_value,
         threshold,
         anomalous,
-        severity: anomalous ? 'warning' : 'info',
-        recommendations: anomalous ? ['[SIMULATED] Scale up service'] : [],
+        severity: anomalous ? "warning" : "info",
+        recommendations: anomalous ? ["[SIMULATED] Scale up service"] : [],
         simulated: true,
       };
     }
 
     if (!prometheusUrl) {
       throw new Error(
-        '[analyzeMetricAsync] PROMETHEUS_URL is not configured. ' +
-          'Set PROMETHEUS_URL or SIMULATION_MODE=true.',
+        "[analyzeMetricAsync] PROMETHEUS_URL is not configured. " +
+          "Set PROMETHEUS_URL or SIMULATION_MODE=true.",
       );
     }
 
     // Query Prometheus instant query endpoint.
     // We import axios lazily here to avoid a circular dep with alert-transport.
-    const axios = await import('axios');
+    const axios = await import("axios");
     const response = await axios.default.get(`${prometheusUrl}/api/v1/query`, {
       params: { query: metric },
       timeout: 5_000,
@@ -528,18 +532,18 @@ export class IncidentResponseEngine {
       };
     }
 
-    const isSimulated = process.env.SIMULATION_MODE === 'true';
+    const isSimulated = process.env.SIMULATION_MODE === "true";
     const deploymentApiUrl = process.env.DEPLOYMENT_API_URL;
 
     if (!isSimulated && !deploymentApiUrl) {
       return {
         success: false,
         incident_id,
-        action: 'rollback',
+        action: "rollback",
         message:
-          '[rollback] Neither DEPLOYMENT_API_URL nor SIMULATION_MODE=true is configured. ' +
-          'Set DEPLOYMENT_API_URL to enable real rollbacks, or set SIMULATION_MODE=true ' +
-          'only in non-production environments.',
+          "[rollback] Neither DEPLOYMENT_API_URL nor SIMULATION_MODE=true is configured. " +
+          "Set DEPLOYMENT_API_URL to enable real rollbacks, or set SIMULATION_MODE=true " +
+          "only in non-production environments.",
         duration_ms: Date.now() - startTime,
       };
     }
@@ -548,7 +552,7 @@ export class IncidentResponseEngine {
       if (isSimulated) {
         console.warn(
           `[rollback] SIMULATION_MODE=true – simulating rollback of deployment ${deployment_id}. ` +
-            'This must not be used in production.',
+            "This must not be used in production.",
         );
         // Deterministic short delay instead of the previous opaque setTimeout.
         await new Promise<void>((resolve) => setTimeout(resolve, 50));
@@ -556,18 +560,18 @@ export class IncidentResponseEngine {
         const result: RemediationResult = {
           success: true,
           incident_id,
-          action: 'rollback',
+          action: "rollback",
           message: `[SIMULATED] Deployment ${deployment_id} rolled back successfully`,
           duration_ms: Date.now() - startTime,
           execution_details: {
             deployment_id,
-            previous_version: 'v1.0.0',
+            previous_version: "v1.0.0",
             rollback_time_ms: Date.now() - startTime,
             simulated: true,
           },
         };
         this.remediation_history.push(result);
-        this.updateIncident(incident_id, { status: 'resolved' });
+        this.updateIncident(incident_id, { status: "resolved" });
         return result;
       }
 
@@ -576,7 +580,7 @@ export class IncidentResponseEngine {
         `[rollback] Triggering rollback of deployment ${deployment_id} for incident ${incident_id}`,
       );
 
-      const axios = await import('axios');
+      const axios = await import("axios");
       const response = await axios.default.post(
         `${deploymentApiUrl}/rollback`,
         { deployment_id, incident_id },

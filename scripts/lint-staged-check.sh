@@ -13,22 +13,23 @@ fi
 # Detect which workspaces have staged changes (space-separated list)
 WORKSPACES=""
 
+add_workspace() {
+  case " $WORKSPACES " in
+    *" $1 "*) ;;
+    *) WORKSPACES="$WORKSPACES $1" ;;
+  esac
+}
+
+# A changed file belongs to the workspace named by its first two path
+# segments (e.g. services/graphql-api/src/index.ts -> services/graphql-api).
+# Only directories that own a tsconfig.json are type-checked.
 for FILE in "${STAGED_FILES[@]}"; do
   case "$FILE" in
-    apps/interface/*)
-      echo "$WORKSPACES" | grep -qw "apps/interface" || WORKSPACES="$WORKSPACES apps/interface"
-      ;;
-    apps/components-lib/*)
-      echo "$WORKSPACES" | grep -qw "apps/components-lib" || WORKSPACES="$WORKSPACES apps/components-lib"
-      ;;
-    packages/types/*)
-      echo "$WORKSPACES" | grep -qw "packages/types" || WORKSPACES="$WORKSPACES packages/types"
-      ;;
-    packages/shared-utils/*)
-      echo "$WORKSPACES" | grep -qw "packages/shared-utils" || WORKSPACES="$WORKSPACES packages/shared-utils"
-      ;;
-    sdks/js/*)
-      echo "$WORKSPACES" | grep -qw "sdks/js" || WORKSPACES="$WORKSPACES sdks/js"
+    apps/*/*|packages/*/*|services/*/*|sdks/*/*)
+      WS="$(printf '%s' "$FILE" | cut -d/ -f1-2)"
+      if [ -f "$WS/tsconfig.json" ]; then
+        add_workspace "$WS"
+      fi
       ;;
   esac
 done
@@ -46,10 +47,16 @@ for WS in $WORKSPACES; do
 
   echo "🔍 Type-checking $WS ..."
 
-  # Run typecheck if the workspace has a typecheck script
+  # Run the workspace's typecheck script when it has one; otherwise run a
+  # plain `tsc --noEmit` against its tsconfig.json (#1942).
   if grep -q '"typecheck"' "$WS/package.json" 2>/dev/null; then
     if ! npm run typecheck --workspace="$WS" 2>&1; then
       echo "❌ Type-check failed in $WS"
+      FAILED=1
+    fi
+  elif [ -f "$WS/tsconfig.json" ]; then
+    if ! (cd "$WS" && npx --no -- tsc --noEmit -p tsconfig.json 2>&1); then
+      echo "❌ tsc --noEmit failed in $WS"
       FAILED=1
     fi
   fi

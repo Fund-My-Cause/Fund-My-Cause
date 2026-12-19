@@ -9,7 +9,6 @@ import {
   Address,
 } from "@stellar/stellar-sdk";
 import { createRpcServer } from "@fund-my-cause/rpc-client";
-import type { CampaignStatus } from "../types.js";
 import type {
   AuthenticatedUser,
   Campaign,
@@ -417,8 +416,8 @@ export class ContractService {
    * Returns a `Campaign` object representing the newly created campaign.
    */
   async createCampaign(
-    creator: AuthenticatedUser,
-    input: CreateCampaignInput,
+    _creator: AuthenticatedUser,
+    _input: CreateCampaignInput,
   ): Promise<Campaign> {
     throw new Error(
       "createCampaign requires a pre-signed deploy+initialize transaction. " +
@@ -430,9 +429,9 @@ export class ContractService {
    * Submit a pre-signed `update_metadata` transaction for an existing campaign.
    */
   async updateCampaign(
-    id: string,
-    user: AuthenticatedUser,
-    input: UpdateCampaignInput,
+    _id: string,
+    _user: AuthenticatedUser,
+    _input: UpdateCampaignInput,
   ): Promise<Campaign> {
     throw new Error(
       "updateCampaign requires a pre-signed update_metadata transaction. " +

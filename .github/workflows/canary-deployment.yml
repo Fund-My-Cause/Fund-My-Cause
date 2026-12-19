@@ -4,15 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       contract_id:
-        description: 'Contract ID to deploy'
+        description: "Contract ID to deploy"
         required: true
       new_version:
-        description: 'New version tag'
+        description: "New version tag"
         required: true
       network:
-        description: 'Network (testnet/mainnet)'
+        description: "Network (testnet/mainnet)"
         required: true
-        default: 'testnet'
+        default: "testnet"
 
 jobs:
   canary-deploy:
@@ -69,15 +69,15 @@ jobs:
               const state = JSON.parse(fs.readFileSync('.canary-state', 'utf8'));
               const status = `## 🚀 Canary Deployment Status
 
-| Field | Value |
-|-------|-------|
-| Contract | \`${state.contract_id}\` |
-| Version | ${state.new_version} |
-| Canary Contract | \`${state.canary_contract_id}\` |
-| Network | ${state.network} |
-| Status | ${state.status} |
-| Traffic | ${state.canary_percentage}% |
-| Started | ${state.start_time} |`;
+            | Field | Value |
+            |-------|-------|
+            | Contract | \`${state.contract_id}\` |
+            | Version | ${state.new_version} |
+            | Canary Contract | \`${state.canary_contract_id}\` |
+            | Network | ${state.network} |
+            | Status | ${state.status} |
+            | Traffic | ${state.canary_percentage}% |
+            | Started | ${state.start_time} |`;
 
               github.rest.repos.createCommitComment({
                 owner: context.repo.owner,

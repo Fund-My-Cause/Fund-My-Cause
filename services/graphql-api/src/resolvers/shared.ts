@@ -30,16 +30,18 @@ export async function enforceMutationRateLimit(
   mutation: MutationName,
   context: Context,
 ): Promise<void> {
-  const rateLimiter = (context as any).rateLimiter;
+  const rateLimiter = context.rateLimiter;
   if (!rateLimiter) return;
 
-  const key = context.user?.address ?? (context as any).ip ?? "anonymous";
+  const transport = context as Context & { ip?: string };
+  const key = context.user?.address ?? transport.ip ?? "anonymous";
   try {
     await rateLimiter.checkMutationLimit(mutation, key);
-  } catch (error: any) {
-    const retryAfter: number = error.retryAfter ?? 60;
+  } catch (error: unknown) {
+    const limitError = error as { retryAfter?: number; message?: string };
+    const retryAfter: number = limitError.retryAfter ?? 60;
     throw new GraphQLError(
-      error.message ??
+      limitError.message ??
         `Rate limit exceeded for mutation '${mutation}'. Retry after ${retryAfter}s.`,
       {
         extensions: {
@@ -60,9 +62,9 @@ export const BigIntScalar = {
   parseValue(value: string) {
     return BigInt(value);
   },
-  parseLiteral(ast: any) {
+  parseLiteral(ast: { kind: string; value?: string }) {
     if (ast.kind === "IntValue") {
-      return BigInt(ast.value);
+      return BigInt(ast.value ?? 0);
     }
     throw new GraphQLError(`Cannot coerce value: ${ast}`);
   },

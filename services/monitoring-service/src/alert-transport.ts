@@ -46,7 +46,9 @@ export class AlertTransport implements Transport {
 
   async send(payload: AlertPayload): Promise<DeliveryResult[]> {
     return Promise.all(
-      this.config.channels.map((channel) => this.deliverToChannel(channel, payload)),
+      this.config.channels.map((channel) =>
+        this.deliverToChannel(channel, payload),
+      ),
     );
   }
 
@@ -72,7 +74,10 @@ export class AlertTransport implements Transport {
         }
       }
     } catch (error) {
-      logger.error({ err: error, channel: channel.type }, "Alert delivery failed");
+      logger.error(
+        { err: error, channel: channel.type },
+        "Alert delivery failed",
+      );
       return {
         channel: channel.type,
         success: false,
@@ -146,7 +151,9 @@ export class AlertTransport implements Transport {
         `Message: ${payload.message}`,
         "",
         "Context:",
-        ...Object.entries(payload.context).map(([key, value]) => `  ${key}: ${String(value)}`),
+        ...Object.entries(payload.context).map(
+          ([key, value]) => `  ${key}: ${String(value)}`,
+        ),
       ].join("\n"),
     };
     const response = await this.http.post(channel.smtpEndpoint, body);
@@ -175,7 +182,12 @@ export function buildAlertTransportFromEnv(): AlertTransport | null {
   const emailFrom = process.env.EMAIL_FROM;
   const emailTo = process.env.EMAIL_TO;
   if (smtpEndpoint && emailFrom && emailTo) {
-    channels.push({ type: "email", smtpEndpoint, from: emailFrom, to: emailTo });
+    channels.push({
+      type: "email",
+      smtpEndpoint,
+      from: emailFrom,
+      to: emailTo,
+    });
   }
 
   if (channels.length === 0) {
@@ -275,7 +287,9 @@ export class SlackAlertTransport implements Transport {
           channel: "slack",
           success: response.ok,
           statusCode: response.status,
-          error: response.ok ? undefined : `Slack delivery failed: HTTP ${response.status}`,
+          error: response.ok
+            ? undefined
+            : `Slack delivery failed: HTTP ${response.status}`,
         },
       ];
     } catch (error) {
@@ -291,8 +305,8 @@ export class SlackAlertTransport implements Transport {
 
   async deliver(payload: AlertPayload): Promise<void> {
     const [result] = await this.send(payload);
-    if (!result.success) {
-      throw new Error(result.error ?? "Slack delivery failed");
+    if (!result?.success) {
+      throw new Error(result?.error ?? "Slack delivery failed");
     }
   }
 }
@@ -302,7 +316,9 @@ export class CompositeAlertTransport implements Transport {
 
   constructor(transports: Transport[]) {
     if (transports.length === 0) {
-      throw new Error("CompositeAlertTransport requires at least one transport");
+      throw new Error(
+        "CompositeAlertTransport requires at least one transport",
+      );
     }
     this.transports = transports;
   }
@@ -318,8 +334,13 @@ export class CompositeAlertTransport implements Transport {
         results.push(...result.value);
       } else {
         const message =
-          result.reason instanceof Error ? result.reason.message : String(result.reason);
-        logger.error({ err: result.reason }, "[CompositeAlertTransport] Transport failed");
+          result.reason instanceof Error
+            ? result.reason.message
+            : String(result.reason);
+        logger.error(
+          { err: result.reason },
+          "[CompositeAlertTransport] Transport failed",
+        );
         results.push({ channel: "unknown", success: false, error: message });
       }
     }

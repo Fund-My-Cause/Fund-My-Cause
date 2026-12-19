@@ -29,7 +29,8 @@
     "test:e2e": "playwright test",
     "fixtures:generate": "npx ts-node scripts/generate-fixtures.ts",
     "seed:testnet": "bash scripts/seed-testnet.sh",
-    "format": "cd apps/interface && npx prettier --write",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -56,7 +57,8 @@
       "eslint --max-warnings=0"
     ],
     "*.rs": [
-      "bash -c 'cargo fmt --all -- --check'"
+      "bash -c 'cargo fmt --all -- --check'",
+      "bash scripts/rust-clippy-check.sh"
     ],
     "*.{ts,tsx}": [
       "bash scripts/lint-staged-check.sh"

@@ -1,11 +1,4 @@
-import {
-  DocumentNode,
-  visit,
-  FieldNode,
-  InlineFragmentNode,
-  FragmentDefinitionNode,
-} from "graphql";
-import type { GraphQLSchema } from "graphql";
+import { DocumentNode, visit } from "graphql";
 import { AppError } from "../errors/AppError.js";
 
 /**
@@ -78,7 +71,7 @@ export class QueryCostAnalyzer {
               )
             ) {
               if (arg.value && "value" in arg.value) {
-                const value = (arg.value as any).value;
+                const value = (arg.value as { value?: unknown }).value;
                 const size =
                   typeof value === "number"
                     ? Math.min(value, this.defaultListSize)

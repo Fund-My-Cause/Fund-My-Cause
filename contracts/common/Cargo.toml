@@ -11,6 +11,9 @@ testutils = ["soroban-sdk/testutils"]
 soroban-sdk = { workspace = true }
 
 [dev-dependencies]
+# Unit tests use the Soroban test host (mock_all_auths, Address::generate),
+# so enable its testutils feature when this crate is built on its own (#1942).
+soroban-sdk = { workspace = true, features = ["testutils"] }
 proptest = { workspace = true }
 
 [lints.rust]

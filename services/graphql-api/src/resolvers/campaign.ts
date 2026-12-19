@@ -20,7 +20,23 @@ import {
   invalidateCampaignCaches,
 } from "../services/cache.js";
 
-export const campaignResolvers: IResolvers<any, Context> = {
+interface Contributor {
+  address: string;
+  amount: bigint;
+}
+
+interface CampaignFundingFields {
+  goal: bigint;
+  raised: bigint;
+  deadline: string | number | Date;
+}
+
+interface CampaignDetailParent {
+  contributors: Contributor[];
+  campaign: { raised: bigint };
+}
+
+export const campaignResolvers: IResolvers<unknown, Context> = {
   Query: {
     async campaign(_, { id }, context: Context) {
       const cacheKey = CacheKeys.campaign(id);
@@ -128,11 +144,13 @@ export const campaignResolvers: IResolvers<any, Context> = {
   },
 
   Campaign: {
-    percentageFunded(campaign) {
+    percentageFunded(parent) {
+      const campaign = parent as CampaignFundingFields;
       if (campaign.goal === 0n) return 0;
       return Number((campaign.raised * 100n) / campaign.goal);
     },
-    daysRemaining(campaign) {
+    daysRemaining(parent) {
+      const campaign = parent as CampaignFundingFields;
       const now = Date.now();
       const deadline = new Date(campaign.deadline).getTime();
       return Math.max(0, Math.ceil((deadline - now) / (1000 * 60 * 60 * 24)));
@@ -141,15 +159,16 @@ export const campaignResolvers: IResolvers<any, Context> = {
 
   CampaignDetail: {
     topContributors(parent, { limit = 10 }) {
-      return parent.contributors
-        .sort((a: any, b: any) => Number(b.amount - a.amount))
+      const detail = parent as CampaignDetailParent;
+      return detail.contributors
+        .sort((a: Contributor, b: Contributor) => Number(b.amount - a.amount))
         .slice(0, limit)
-        .map((contributor: any, index: number) => ({
+        .map((contributor: Contributor, index: number) => ({
           rank: index + 1,
           address: contributor.address,
           amount: contributor.amount,
           percentage: Number(
-            (contributor.amount * 100n) / parent.campaign.raised,
+            (contributor.amount * 100n) / detail.campaign.raised,
           ),
         }));
     },

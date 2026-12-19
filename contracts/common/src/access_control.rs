@@ -84,6 +84,9 @@ impl AccessControl {
     ///       .map_err(|_| ContractError::InvalidAddress)?;
     ///   ```
     ///
+    /// # Errors
+    /// Returns `CommonError::NotInitialized` when the key is absent.
+    ///
     /// # Storage tier
     /// Instance storage only.  Use [`require_persistent_auth`] for persistent
     /// storage keys.
@@ -110,6 +113,9 @@ impl AccessControl {
     /// # Returns
     /// - `Ok(address)` — the stored address; it has already authorised the call.
     /// - `Err(CommonError::NotInitialized)` — the key is absent.
+    ///
+    /// # Errors
+    /// Returns `CommonError::NotInitialized` when the key is absent.
     pub fn require_persistent_auth(env: &Env, key: &Symbol) -> Result<Address, CommonError>
     where
         Symbol: IntoVal<Env, Val>,
@@ -131,12 +137,12 @@ impl AccessControl {
     /// need the equality assertion for error routing.
     ///
     /// Returns `true` when the stored address exists and equals `caller`.
+    #[must_use]
     pub fn is_stored_role(env: &Env, key: &Symbol, caller: &Address) -> bool {
         env.storage()
             .instance()
             .get::<_, Address>(key)
-            .map(|a| a == *caller)
-            .unwrap_or(false)
+            .is_some_and(|a| a == *caller)
     }
 }
 
