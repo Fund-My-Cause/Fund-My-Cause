@@ -121,6 +121,57 @@ describe("EventStoreRepository integration (real EventStore)", () => {
     repoImpl = new EventStoreRepository(store, silentLogger);
   });
 
+  it("satisfies the shared repository query contract for ordering and limits (#1877)", () => {
+    const eventRepository: EventRepository = repoImpl;
+    const campaignRepository: CampaignRepository = repoImpl;
+    const contributionRepository: ContributionRepository = repoImpl;
+    const campaignId = "CONTRACT_CAMPAIGN";
+
+    eventRepository.addEvents([
+      makeEvent({
+        id: "older",
+        timestamp: 10,
+        contractId: campaignId,
+        type: "Contribute",
+      }),
+      makeEvent({
+        id: "newest",
+        timestamp: 30,
+        contractId: campaignId,
+        type: "Contribute",
+      }),
+      makeEvent({
+        id: "middle",
+        timestamp: 20,
+        contractId: campaignId,
+        type: "Withdraw",
+      }),
+      makeEvent({
+        id: "other-campaign",
+        timestamp: 40,
+        contractId: "OTHER",
+        type: "Contribute",
+      }),
+    ]);
+
+    expect(
+      eventRepository.queryByContract(campaignId, 2).map((event) => event.id),
+    ).toEqual(["newest", "middle"]);
+    expect(
+      eventRepository.queryByType("Contribute", 2).map((event) => event.id),
+    ).toEqual(["other-campaign", "newest"]);
+    expect(
+      campaignRepository
+        .getEventsByCampaign(campaignId, 1)
+        .map((event) => event.id),
+    ).toEqual(["newest"]);
+    expect(
+      contributionRepository
+        .getContributionsForCampaign(campaignId, 1)
+        .map((event) => event.id),
+    ).toEqual(["newest"]);
+  });
+
   // ── EventRepository contract ────────────────────────────────────────────
 
   describe("satisfies EventRepository", () => {

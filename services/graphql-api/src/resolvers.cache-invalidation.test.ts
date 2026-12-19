@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { resolvers } from "./resolvers.js";
+import { resolvers as barrelResolvers } from "./resolvers/index.js";
 import { CacheService } from "./services/cache.js";
 import type { Context } from "./types.js";
 
@@ -77,6 +78,10 @@ function buildContext(
 }
 
 describe("cache-invalidation regression (del() vs delPattern())", () => {
+  it("keeps the compatibility entrypoint aligned with the resolver barrel", () => {
+    expect(resolvers).toBe(barrelResolvers);
+  });
+
   it("actually evicts cached campaign lists and trending after createCampaign", async () => {
     const redis = new FakeRedis();
     const context = buildContext(redis);

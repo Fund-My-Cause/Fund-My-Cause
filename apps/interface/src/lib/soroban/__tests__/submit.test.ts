@@ -4,7 +4,7 @@ import { simulateTx, submitSignedTx } from "../submit";
 import {
   createMockHorizonServer,
   createMockRpcServer,
-} from "@/test-utils/stellar-mocks";
+} from "@/__mocks__/lib/stellar-mocks";
 
 jest.mock("../client");
 jest.mock("@stellar/stellar-sdk");

@@ -27,7 +27,7 @@
       "complexity": 20
     },
     "apps/interface/src/__tests__/graphql-contract.test.ts": {
-      "lines": 602,
+      "lines": 629,
       "complexity": 20
     },
     "apps/interface/src/app/[locale]/campaigns/[id]/CampaignDetailContent.tsx": {
@@ -103,7 +103,7 @@
       "complexity": 20
     },
     "apps/interface/src/services/search.service.test.ts": {
-      "lines": 518,
+      "lines": 551,
       "complexity": 20
     },
     "apps/interface/src/services/search.service.ts": {

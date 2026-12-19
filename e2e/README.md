@@ -8,10 +8,12 @@ This directory contains end-to-end tests for the Fund My Cause platform, powered
 
 - `navigation.spec.ts` - Basic navigation and landing page tests
 - `campaign-creation.spec.ts` - Campaign creation wizard flow
-- `campaigns.spec.ts` - _(empty — see file for removal rationale; issue #950)_
 - `contribution-flow.spec.ts` - Full contribution journey (wallet connect → pledge → receipt)
 - `refund-flow.spec.ts` - Refund claim flow: single contributor, plus a multi-contributor pull-based scenario (#1063). Batch/partial refund have no UI, so they're covered at the contract level — see the note at the top of the file.
 - `visual-regression.spec.ts` - Visual regression tests (Chromium only)
+- `components-visual-regression.spec.ts` - Component-level visual snapshots (Chromium only)
+- `accessibility.spec.ts` - axe-core accessibility audits, including per-step scans of the campaign creation wizard
+- `withdraw-flow.spec.ts` - Withdraw control access control and status messaging
 
 ## Duplicate-Test Audit (issue #950)
 
@@ -30,9 +32,8 @@ E2E browser tests, which exercise the rendered UI.
 |---|---|---|
 | "home page featured campaigns render a ProgressBar" | `campaigns.spec.ts` | Fully covered by `visual-regression.spec.ts` (home-page screenshot) and `contribution-flow.spec.ts` (campaign discovery flow) |
 
-The removed test was the sole test in `campaigns.spec.ts`.  The file is kept
-as a placeholder with a comment explaining the removal decision so the context
-is not lost if the file is inspected later.
+The removed test was the sole test in `campaigns.spec.ts`. That file was deleted
+in #1926 because it held no tests; this table is the record of the decision.
 
 ### Assertion coverage before / after
 
@@ -50,6 +51,36 @@ Removing one test across three browser projects saves approximately **25–35 se
 of wall-clock E2E time in CI (estimated at 8–12 s per browser × 3 browsers).
 This is consistent with the project goal of keeping the E2E suite fast enough
 to run on every PR without queueing pressure.
+
+## Spec Consolidation (issue #1926)
+
+Overlapping journey specs were merged so each journey has one spec. Accessibility
+checks stay in `accessibility.spec.ts`.
+
+| Removed file | Where its coverage now lives |
+|---|---|
+| `create-campaign-wizard.spec.ts` | Back navigation: `campaign-creation.spec.ts`. Per-step axe scans: `accessibility.spec.ts`. The file had a syntax error (an unclosed `describe`, duplicate helpers), so it could not load. |
+| `donation-flow.spec.ts` | `contribution-flow.spec.ts` ("Donation-specific regressions") |
+| `campaigns.spec.ts` | Empty placeholder, deleted (see the audit section above) |
+
+The journey specs are `campaign-creation.spec.ts` (creator) and
+`contribution-flow.spec.ts` (contributor and donor). Keeping one spec per
+journey means shared fixtures and helpers exist in one place.
+
+## Skipped Tests (issue #1925)
+
+Every skip/fixme that existed before #1925 was reviewed. Each one was either
+made deterministic or deleted:
+
+| Test | File | Previous behaviour | Resolution |
+|---|---|---|---|
+| "creator withdraws funds once the goal is met and the deadline has passed" | `withdraw-flow.spec.ts` | Conditionally skipped (`test.skip(!visible)`). The mocked wallet always connects as `GMOCK...`, which never matches a campaign creator, so it could never run. | Deleted. Creator withdrawal is covered at the contract level (`contracts/crowdfund/tests/integration.rs`). |
+| "campaign detail page matches baseline" | `visual-regression.spec.ts` | Bare `test.skip()` when no campaign link was found, so a missing fixture passed silently. | Now asserts a campaign link is visible, matching the precondition used by `contribution-flow.spec.ts`. |
+
+**Rule:** a new `test.skip`, `test.fixme` or `describe.skip` in `e2e/` must
+reference a tracked issue in a comment on the same line or the two lines above
+it (for example `// tracked in #1234`). `npm run lint:e2e-skips` enforces this
+in CI (`scripts/check-e2e-skips.mjs`).
 
 ## Running Tests
 
