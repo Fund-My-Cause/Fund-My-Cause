@@ -19,7 +19,7 @@ import {
   buildContributeTx,
 } from "../tx-builders";
 import type { InitializeParams } from "@/types/soroban";
-import { createMockHorizonServer } from "../../../test-utils/stellar-mocks";
+import { createMockHorizonServer } from "@/test-utils/stellar-mocks";
 
 jest.mock("../client");
 jest.mock("@stellar/stellar-sdk");
