@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const pascalCaseComponentFiles = require("./eslint-rules/pascal-case-component-files.js");
 const noMixedNullUndefined = require("./eslint-rules/no-mixed-null-undefined.js");
+const todoIssueLink = require("./eslint-rules/todo-issue-link.js");
 // Length/complexity ratchet (issue #1952). Thresholds and the baseline of
 // existing offenders live in eslint-ratchet.json; see scripts/lint-ratchet.mjs.
 const lintRatchet = require("./eslint-ratchet.json");
@@ -64,10 +65,12 @@ export default [
       "local-rules": {
         rules: {
           "pascal-case-component-files": pascalCaseComponentFiles,
+          "todo-issue-link": todoIssueLink,
         },
       },
     },
     rules: {
+      "local-rules/todo-issue-link": "error",
       "@typescript-eslint/no-unused-vars": [
         "error",
         {
@@ -108,11 +111,13 @@ export default [
       "local-rules": {
         rules: {
           "no-mixed-null-undefined": noMixedNullUndefined,
+          "todo-issue-link": todoIssueLink,
         },
       },
     },
     rules: {
       "local-rules/no-mixed-null-undefined": "error",
+      "local-rules/todo-issue-link": "error",
     },
   },
   {
@@ -169,6 +174,16 @@ export default [
       "@typescript-eslint/no-unused-vars": "off",
       "no-console": "off",
       "react-hooks/exhaustive-deps": "off",
+    },
+  },
+  // Components library: TODO/FIXME must link an issue (issue #1954).
+  {
+    files: ["apps/components-lib/src/**/*.{ts,tsx}"],
+    plugins: {
+      "local-rules": { rules: { "todo-issue-link": todoIssueLink } },
+    },
+    rules: {
+      "local-rules/todo-issue-link": "error",
     },
   },
   // Length and complexity: global limits for all in-scope files...
