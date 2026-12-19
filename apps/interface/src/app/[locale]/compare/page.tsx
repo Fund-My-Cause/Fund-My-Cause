@@ -28,7 +28,6 @@ export default function ComparePage() {
         .filter(Boolean);
       if (ids.length > 0) hydrate(ids);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const campaigns = selected

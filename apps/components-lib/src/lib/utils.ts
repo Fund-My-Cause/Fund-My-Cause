@@ -50,4 +50,3 @@ export const textOnDestructive = "text-destructive-foreground";
 export function withClassName(base: string, className?: string): string {
   return cn(base, className);
 }
-</｜｜DSML｜｜ parameter>

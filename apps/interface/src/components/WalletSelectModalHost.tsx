@@ -42,10 +42,5 @@ export function WalletSelectModalHost() {
 
   if (!showWalletSelect) return null;
 
-  return (
-    <WalletSelectModal
-      onSelect={handleSelect}
-      onClose={() => setShowWalletSelect(false)}
-    />
-  );
+  return <WalletSelectModal onSelect={handleSelect} onClose={handleClose} />;
 }

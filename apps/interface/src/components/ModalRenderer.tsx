@@ -42,40 +42,6 @@ function ModalItem({
     };
   }, [isTop]);
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!isTop) return;
-
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      onClose();
-      return;
-    }
-
-    if (event.key !== "Tab") return;
-
-    const dialog = dialogRef.current;
-    const focusable = getFocusableElements(dialog);
-    if (focusable.length === 0) {
-      event.preventDefault();
-      dialog?.focus();
-      return;
-    }
-
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    const active = document.activeElement;
-
-    if (event.shiftKey) {
-      if (active === first || !dialog?.contains(active)) {
-        event.preventDefault();
-        last.focus();
-      }
-    } else if (active === last || !dialog?.contains(active)) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
-
   return (
     <div
       className={cn(

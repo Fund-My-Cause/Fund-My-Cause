@@ -10,7 +10,7 @@
  */
 
 /** A value that can be coerced into a valid `Date`. */
-export type DateInput = Date | string | number | null | undefined;
+export type DateInput = Date | string | number | null;
 
 /** Options shared by the formatting helpers. */
 export interface FormatOptions {
@@ -26,7 +26,7 @@ export interface DeadlineFormatOptions extends FormatOptions {
   includeTime?: boolean;
 }
 
-const DEFAULT_TIMEZONE = 'UTC';
+const DEFAULT_TIMEZONE = "UTC";
 
 /**
  * Resolve the user's timezone from the runtime, falling back to UTC when it
@@ -69,7 +69,10 @@ function createFormatter(
     return new Intl.DateTimeFormat(locale, { ...options, timeZone });
   } catch {
     // Invalid timezone or locale: retry with safe defaults.
-    return new Intl.DateTimeFormat(locale, { ...options, timeZone: DEFAULT_TIMEZONE });
+    return new Intl.DateTimeFormat(locale, {
+      ...options,
+      timeZone: DEFAULT_TIMEZONE,
+    });
   }
 }
 
@@ -77,13 +80,16 @@ function createFormatter(
  * Format a date as a human-readable date string (e.g. `"Jan 5, 2025"`).
  * Returns an empty string for null/invalid input.
  */
-export function formatDate(input: DateInput, options: FormatOptions = {}): string {
+export function formatDate(
+  input: DateInput,
+  options: FormatOptions = {},
+): string {
   const date = toValidDate(input);
   if (!date) {
-    return '';
+    return "";
   }
   return createFormatter(
-    { year: 'numeric', month: 'short', day: 'numeric' },
+    { year: "numeric", month: "short", day: "numeric" },
     options,
   ).format(date);
 }
@@ -92,13 +98,16 @@ export function formatDate(input: DateInput, options: FormatOptions = {}): strin
  * Format a date as a human-readable time string (e.g. `"3:45 PM"`).
  * Returns an empty string for null/invalid input.
  */
-export function formatTime(input: DateInput, options: FormatOptions = {}): string {
+export function formatTime(
+  input: DateInput,
+  options: FormatOptions = {},
+): string {
   const date = toValidDate(input);
   if (!date) {
-    return '';
+    return "";
   }
   return createFormatter(
-    { hour: 'numeric', minute: '2-digit' },
+    { hour: "numeric", minute: "2-digit" },
     options,
   ).format(date);
 }
@@ -114,18 +123,18 @@ export function formatDeadline(
 ): string {
   const date = toValidDate(input);
   if (!date) {
-    return '';
+    return "";
   }
   const { includeTime = true, ...formatOptions } = options;
   const intlOptions: Intl.DateTimeFormatOptions = includeTime
     ? {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
       }
-    : { year: 'numeric', month: 'short', day: 'numeric' };
+    : { year: "numeric", month: "short", day: "numeric" };
   return createFormatter(intlOptions, formatOptions).format(date);
 }
 
@@ -147,29 +156,29 @@ export function formatRelativeDeadline(
   const date = toValidDate(input);
   const reference = toValidDate(now);
   if (!date || !reference) {
-    return '';
+    return "";
   }
 
   const diff = date.getTime() - reference.getTime();
   const abs = Math.abs(diff);
-  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
 
   if (abs < MINUTE) {
-    return rtf.format(Math.round(diff / 1000), 'second');
+    return rtf.format(Math.round(diff / 1000), "second");
   }
   if (abs < HOUR) {
-    return rtf.format(Math.round(diff / MINUTE), 'minute');
+    return rtf.format(Math.round(diff / MINUTE), "minute");
   }
   if (abs < DAY) {
-    return rtf.format(Math.round(diff / HOUR), 'hour');
+    return rtf.format(Math.round(diff / HOUR), "hour");
   }
   if (abs < 30 * DAY) {
-    return rtf.format(Math.round(diff / DAY), 'day');
+    return rtf.format(Math.round(diff / DAY), "day");
   }
   if (abs < 365 * DAY) {
-    return rtf.format(Math.round(diff / (30 * DAY)), 'month');
+    return rtf.format(Math.round(diff / (30 * DAY)), "month");
   }
-  return rtf.format(Math.round(diff / (365 * DAY)), 'year');
+  return rtf.format(Math.round(diff / (365 * DAY)), "year");
 }
 
 /**
@@ -187,12 +196,12 @@ export function formatTimeLeft(
   const date = toValidDate(input);
   const reference = toValidDate(now);
   if (!date || !reference) {
-    return '';
+    return "";
   }
 
   const diff = date.getTime() - reference.getTime();
   if (diff <= 0) {
-    return 'Overdue';
+    return "Overdue";
   }
 
   const days = Math.floor(diff / DAY);
@@ -208,179 +217,22 @@ export function formatTimeLeft(
   if (minutes > 0) {
     return `${minutes}m`;
   }
-  return '<1m';
+  return "<1m";
 }
-```
 
-File: apps/interface/src/lib/date.test.ts
-
-```ts
-import {
-  formatDate,
-  formatDeadline,
-  formatRelativeDeadline,
-  formatTime,
-  formatTimeLeft,
-  resolveTimezone,
-  toValidDate,
-} from './date';
-
-describe('date utils', () => {
-  describe('toValidDate', () => {
-    it('returns null for null/undefined', () => {
-      expect(toValidDate(null)).toBeNull();
-      expect(toValidDate(undefined)).toBeNull();
-    });
-
-    it('returns null for invalid input', () => {
-      expect(toValidDate('not-a-date')).toBeNull();
-      expect(toValidDate(Number.NaN)).toBeNull();
-    });
-
-    it('parses valid inputs', () => {
-      expect(toValidDate('2025-01-05T00:00:00Z')?.toISOString()).toBe(
-        '2025-01-05T00:00:00.000Z',
-      );
-      const d = new Date('2025-01-05T00:00:00Z');
-      expect(toValidDate(d)).toBe(d);
-    });
-  });
-
-  describe('resolveTimezone', () => {
-    it('returns a non-empty string', () => {
-      expect(typeof resolveTimezone()).toBe('string');
-      expect(resolveTimezone().length).toBeGreaterThan(0);
-    });
-  });
-
-  describe('formatDate', () => {
-    const date = '2025-01-05T12:00:00Z';
-
-    it('formats in UTC', () => {
-      expect(formatDate(date, { timezone: 'UTC', locale: 'en-US' })).toBe('Jan 5, 2025');
-    });
-
-    it('formats in a different timezone', () => {
-      // 12:00 UTC is 07:00 in New York on Jan 5.
-      expect(
-        formatDate(date, { timezone: 'America/New_York', locale: 'en-US' }),
-      ).toBe('Jan 5, 2025');
-    });
-
-    it('handles timezone day rollover', () => {
-      // 23:30 UTC on Jan 5 is Jan 6 in Tokyo.
-      expect(
-        formatDate('2025-01-05T23:30:00Z', { timezone: 'Asia/Tokyo', locale: 'en-US' }),
-      ).toBe('Jan 6, 2025');
-    });
-
-    it('returns empty string for null/invalid input', () => {
-      expect(formatDate(null)).toBe('');
-      expect(formatDate('invalid')).toBe('');
-    });
-
-    it('falls back gracefully for invalid timezone', () => {
-      expect(formatDate(date, { timezone: 'Not/AZone', locale: 'en-US' })).toBe(
-        'Jan 5, 2025',
-      );
-    });
-  });
-
-  describe('formatTime', () => {
-    it('formats time in the given timezone', () => {
-      const result = formatTime('2025-01-05T12:00:00Z', {
-        timezone: 'UTC',
-        locale: 'en-US',
-      });
-      expect(result).toMatch(/12:00/);
-    });
-
-    it('returns empty string for invalid input', () => {
-      expect(formatTime(null)).toBe('');
-    });
-  });
-
-  describe('formatDeadline', () => {
-    const deadline = '2025-06-15T18:30:00Z';
-
-    it('includes date and time by default', () => {
-      const result = formatDeadline(deadline, { timezone: 'UTC', locale: 'en-US' });
-      expect(result).toContain('Jun 15, 2025');
-      expect(result).toMatch(/6:30/);
-    });
-
-    it('omits time when includeTime is false', () => {
-      expect(
-        formatDeadline(deadline, {
-          timezone: 'UTC',
-          locale: 'en-US',
-          includeTime: false,
-        }),
-      ).toBe('Jun 15, 2025');
-    });
-
-    it('handles DST boundaries', () => {
-      // US DST starts 2025-03-09. 07:00 UTC is 03:00 EDT (UTC-4).
-      const result = formatDeadline('2025-03-09T07:00:00Z', {
-        timezone: 'America/New_York',
-        locale: 'en-US',
-      });
-      expect(result).toContain('Mar 9, 2025');
-      expect(result).toMatch(/3:00/);
-    });
-
-    it('returns empty string for null/invalid input', () => {
-      expect(formatDeadline(null)).toBe('');
-      expect(formatDeadline('nope')).toBe('');
-    });
-  });
-
-  describe('formatRelativeDeadline', () => {
-    const now = new Date('2025-01-05T12:00:00Z');
-
-    it('formats future deadlines', () => {
-      expect(formatRelativeDeadline('2025-01-07T12:00:00Z', now)).toBe('in 2 days');
-    });
-
-    it('formats past deadlines', () => {
-      expect(formatRelativeDeadline('2025-01-05T09:00:00Z', now)).toBe('3 hours ago');
-    });
-
-    it('formats near deadlines in minutes', () => {
-      expect(formatRelativeDeadline('2025-01-05T12:30:00Z', now)).toBe('in 30 minutes');
-    });
-
-    it('returns empty string for invalid input', () => {
-      expect(formatRelativeDeadline(null, now)).toBe('');
-      expect(formatRelativeDeadline('2025-01-07T12:00:00Z', null)).toBe('');
-    });
-  });
-
-  describe('formatTimeLeft', () => {
-    const now = new Date('2025-01-05T12:00:00Z');
-
-    it('formats days and hours', () => {
-      expect(formatTimeLeft('2025-01-07T15:00:00Z', now)).toBe('2d 3h');
-    });
-
-    it('formats hours and minutes', () => {
-      expect(formatTimeLeft('2025-01-05T14:30:00Z', now)).toBe('2h 30m');
-    });
-
-    it('formats minutes only', () => {
-      expect(formatTimeLeft('2025-01-05T12:45:00Z', now)).toBe('45m');
-    });
-
-    it('formats sub-minute', () => {
-      expect(formatTimeLeft('2025-01-05T12:00:30Z', now)).toBe('<1m');
-    });
-
-    it('marks past deadlines as overdue', () => {
-      expect(formatTimeLeft('2025-01-05T11:00:00Z', now)).toBe('Overdue');
-    });
-
-    it('returns empty string for invalid input', () => {
-      expect(formatTimeLeft(null, now)).toBe('');
-    });
-  });
-});
+/**
+ * Normalizes a date input (e.g. a URL query value) to a calendar `YYYY-MM-DD`
+ * string, or `null` when the input is empty or not a real date. Used by the
+ * campaign filter hook to keep date filters stable across URL round-trips.
+ */
+export function normalizeDateInput(input: DateInput): string | null {
+  if (typeof input === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input)) {
+    const parsed = new Date(`${input}T00:00:00Z`);
+    return Number.isNaN(parsed.getTime()) ||
+      parsed.toISOString().slice(0, 10) !== input
+      ? null
+      : input;
+  }
+  const date = toValidDate(input);
+  return date ? date.toISOString().slice(0, 10) : null;
+}

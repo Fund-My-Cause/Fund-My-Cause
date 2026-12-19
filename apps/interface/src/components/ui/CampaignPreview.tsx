@@ -127,7 +127,7 @@ function PreviewContent({ data }: { data: PreviewData }) {
   return (
     <article aria-label="Campaign preview">
       {/* Hero image */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {}
       <img
         src={heroSrc}
         alt={data.title || "Campaign image"}

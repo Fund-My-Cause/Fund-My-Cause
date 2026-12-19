@@ -45,7 +45,9 @@ export class ThresholdAlertRule implements AlertRule {
 
   evaluate(ctx: AlertRuleContext): AlertRuleResult {
     const triggered =
-      this.direction === "above" ? ctx.value > ctx.threshold : ctx.value < ctx.threshold;
+      this.direction === "above"
+        ? ctx.value > ctx.threshold
+        : ctx.value < ctx.threshold;
 
     const message = triggered
       ? `${ctx.metric} is ${ctx.value} (${this.direction} threshold ${ctx.threshold})`
@@ -79,7 +81,11 @@ export class RateAlertRule implements AlertRule {
   }
 
   evaluate(ctx: AlertRuleContext): AlertRuleResult {
-    if (ctx.previousValue === undefined || !ctx.windowSeconds || ctx.windowSeconds <= 0) {
+    if (
+      ctx.previousValue === undefined ||
+      !ctx.windowSeconds ||
+      ctx.windowSeconds <= 0
+    ) {
       return {
         ruleId: this.ruleId,
         triggered: false,
@@ -219,7 +225,8 @@ const DEFAULT_WEBHOOK_RULES: AlertmanagerRule[] = [
   },
   {
     id: "catch-all-critical",
-    description: "Catch-all for any critical severity alert not matched by a specific rule",
+    description:
+      "Catch-all for any critical severity alert not matched by a specific rule",
     severity: "critical",
     matches: (alert) =>
       alert.labels["severity"] === "critical" && alert.status === "firing",
@@ -248,7 +255,7 @@ export class AlertRuleEvaluator {
     if (Array.isArray(rulesOrTransport)) {
       this.metricRules = rulesOrTransport;
       this.webhookRules = [];
-      this.transport = (transportOrRules as Transport | null | undefined) ?? null;
+      this.transport = (transportOrRules as Transport | null) ?? null;
       return;
     }
 
@@ -284,7 +291,9 @@ export class AlertRuleEvaluator {
     ];
   }
 
-  private async evaluateMetric(ctx: AlertRuleContext): Promise<AlertRuleResult[]> {
+  private async evaluateMetric(
+    ctx: AlertRuleContext,
+  ): Promise<AlertRuleResult[]> {
     const results: AlertRuleResult[] = [];
 
     for (const rule of this.metricRules) {
@@ -351,7 +360,12 @@ export class AlertRuleEvaluator {
 
         try {
           const deliveryResults = await this.transport.send(payload);
-          results.push({ ruleId: rule.id, fired: true, payload, deliveryResults });
+          results.push({
+            ruleId: rule.id,
+            fired: true,
+            payload,
+            deliveryResults,
+          });
         } catch (error) {
           results.push({
             ruleId: rule.id,

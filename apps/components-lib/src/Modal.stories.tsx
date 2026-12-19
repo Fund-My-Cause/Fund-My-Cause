@@ -11,7 +11,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const ModalWrapper = (args: any) => {
+const ModalWrapper = (args: Record<string, unknown>) => {
   const [isOpen, setIsOpen] = useState(true);
 
   return (
@@ -83,7 +83,10 @@ export const FocusTrap: Story = {
           never escape to the page behind it.
         </p>
         <div className="space-y-1">
-          <label htmlFor="focus-trap-name" className="block text-sm font-medium">
+          <label
+            htmlFor="focus-trap-name"
+            className="block text-sm font-medium"
+          >
             Name
           </label>
           <input
@@ -94,7 +97,10 @@ export const FocusTrap: Story = {
           />
         </div>
         <div className="space-y-1">
-          <label htmlFor="focus-trap-email" className="block text-sm font-medium">
+          <label
+            htmlFor="focus-trap-email"
+            className="block text-sm font-medium"
+          >
             Email
           </label>
           <input
@@ -108,7 +114,10 @@ export const FocusTrap: Story = {
           <button type="button" className="px-4 py-2 border rounded">
             Cancel
           </button>
-          <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded">
+          <button
+            type="submit"
+            className="px-4 py-2 bg-blue-600 text-white rounded"
+          >
             Submit
           </button>
         </div>

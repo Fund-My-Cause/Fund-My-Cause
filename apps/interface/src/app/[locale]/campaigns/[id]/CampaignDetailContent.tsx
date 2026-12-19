@@ -211,12 +211,9 @@ function CampaignDetailView({
     address,
     progress,
     deadlineIso,
-    deadlinePassed,
     goalMet,
     totalRaisedXlm,
     pauseReason,
-    applyOptimisticContribution,
-    rollbackOptimistic,
   } = useCampaignContext();
 
   return (

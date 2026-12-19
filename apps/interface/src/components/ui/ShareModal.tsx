@@ -15,7 +15,6 @@ interface ShareModalProps {
 function QRCode({ url }: { url: string }) {
   const encoded = encodeURIComponent(url);
   return (
-    // eslint-disable-next-line @next/next/no-img-element
     <img
       src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encoded}`}
       alt="QR code for campaign URL"
@@ -77,11 +76,17 @@ const PLATFORMS = [
   },
 ];
 
-export function ShareModal({ campaignId, campaignTitle, onClose }: ShareModalProps) {
+export function ShareModal({
+  campaignId,
+  campaignTitle,
+  onClose,
+}: ShareModalProps) {
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const trapRef = useFocusTrap(true, { onEscape: onClose }) as React.RefObject<HTMLDivElement>;
+  const trapRef = useFocusTrap(true, {
+    onEscape: onClose,
+  }) as React.RefObject<HTMLDivElement>;
 
   const slug = getCampaignSlug(campaignId);
   const campaignUrl =
@@ -100,12 +105,16 @@ export function ShareModal({ campaignId, campaignTitle, onClose }: ShareModalPro
 
   const handleEmail = () => {
     const subject = encodeURIComponent(`Check out: ${campaignTitle}`);
-    const body = encodeURIComponent(`I thought you might be interested in this campaign on Fund-My-Cause:\n\n${campaignTitle}\n${campaignUrl}`);
+    const body = encodeURIComponent(
+      `I thought you might be interested in this campaign on Fund-My-Cause:\n\n${campaignTitle}\n${campaignUrl}`,
+    );
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
   };
 
   useEffect(() => {
-    return () => { if (timeoutRef.current) clearTimeout(timeoutRef.current); };
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
   }, []);
 
   // Close on backdrop click
@@ -123,9 +132,15 @@ export function ShareModal({ campaignId, campaignTitle, onClose }: ShareModalPro
         role="dialog"
         aria-modal="true"
         aria-labelledby="share-modal-title"
-        className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6 w-full max-w-sm space-y-5 shadow-2xl">
+        className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6 w-full max-w-sm space-y-5 shadow-2xl"
+      >
         <div className="flex items-center justify-between">
-          <h2 id="share-modal-title" className="font-semibold text-gray-900 dark:text-white">Share Campaign</h2>
+          <h2
+            id="share-modal-title"
+            className="font-semibold text-gray-900 dark:text-white"
+          >
+            Share Campaign
+          </h2>
           <button
             onClick={onClose}
             className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition text-gray-500"
@@ -156,7 +171,13 @@ export function ShareModal({ campaignId, campaignTitle, onClose }: ShareModalPro
           {PLATFORMS.map((p) => (
             <button
               key={p.id}
-              onClick={() => window.open(p.getUrl(campaignUrl, campaignTitle), "_blank", "noopener,noreferrer")}
+              onClick={() =>
+                window.open(
+                  p.getUrl(campaignUrl, campaignTitle),
+                  "_blank",
+                  "noopener,noreferrer",
+                )
+              }
               className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-white transition ${p.color}`}
             >
               {p.icon}
