@@ -1,5 +1,10 @@
 import { renderHook, waitFor } from "@testing-library/react";
-import { useIntersectionObserver, useLazyLoad } from "./lazyLoading";
+import {
+  LazyComponent,
+  useIntersectionObserver,
+  useLazyLoad,
+} from "./lazyLoading";
+import { render, screen } from "@testing-library/react";
 
 describe("lazyLoading", () => {
   beforeEach(() => {
@@ -59,5 +64,39 @@ describe("lazyLoading", () => {
     await waitFor(() => {
       expect(result.current[3]).toEqual(error);
     });
+  });
+
+  it("keeps lazy components hidden until their observer reports visibility", () => {
+    const observe = jest.fn();
+    const disconnect = jest.fn();
+    window.IntersectionObserver = jest.fn(() => ({
+      observe,
+      unobserve: jest.fn(),
+      disconnect,
+    })) as any;
+
+    render(
+      <LazyComponent fallback={<span>Waiting</span>}>
+        <span>Loaded content</span>
+      </LazyComponent>,
+    );
+
+    expect(screen.getByText("Waiting")).toBeInTheDocument();
+    expect(screen.queryByText("Loaded content")).not.toBeInTheDocument();
+    expect(observe).toHaveBeenCalledTimes(1);
+  });
+
+  it("disconnects the observer when a lazy component unmounts", () => {
+    const disconnect = jest.fn();
+    window.IntersectionObserver = jest.fn(() => ({
+      observe: jest.fn(),
+      unobserve: jest.fn(),
+      disconnect,
+    })) as any;
+
+    const { unmount } = render(<LazyComponent>Content</LazyComponent>);
+    unmount();
+
+    expect(disconnect).toHaveBeenCalledTimes(1);
   });
 });
