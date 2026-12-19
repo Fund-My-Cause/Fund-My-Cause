@@ -1,12 +1,11 @@
 /** @type {import('jest').Config} */
 const config = {
   testEnvironment: "jsdom",
-  // Include tests under src/ AND the mocks/ directory (issue #1167)
+  // All tests live under src/ (manual mocks and their tests live in
+  // src/__mocks__, the single mock location — issue #1923).
   testMatch: [
     "<rootDir>/src/**/*.test.{ts,tsx}",
     "<rootDir>/src/**/*.spec.{ts,tsx}",
-    "<rootDir>/mocks/**/*.test.{ts,tsx}",
-    "<rootDir>/mocks/**/*.spec.{ts,tsx}",
   ],
   transform: { "^.+\\.tsx?$": ["ts-jest", { tsconfig: { jsx: "react-jsx" } }] },
   moduleNameMapper: {
@@ -33,7 +32,6 @@ const config = {
     "^@/lib/constants$": "<rootDir>/src/__mocks__/lib/constants.ts",
     "^@/i18n/(.*)$": "<rootDir>/src/__mocks__/i18n/$1",
     "^next-intl$": "<rootDir>/src/__mocks__/next-intl.ts",
-    "^next-intl/(.*)$": "<rootDir>/src/__mocks__/next-intl/$1.ts",
     "^@/hooks/useTheme$": "<rootDir>/src/__mocks__/hooks/useTheme.ts",
     "^vitest$": "<rootDir>/src/__mocks__/vitest.ts",
     "\\.css$": "<rootDir>/src/__mocks__/styleMock.js",

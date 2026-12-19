@@ -1,7 +1,4 @@
-import {
-  createMockHorizonServer,
-  createMockRpcServer,
-} from "../../test-utils/stellar-mocks";
+import { createMockHorizonServer, createMockRpcServer } from "./stellar-mocks";
 
 export const getRpcServer = jest.fn(() => createMockRpcServer());
 
