@@ -1,9 +1,16 @@
 name: Contract Coverage
 
-# Issue #717 — Measures Rust smart-contract test coverage using cargo-llvm-cov.
-# Reports coverage as a job summary on every PR and enforces a minimum threshold.
-# Badge value is written to a step output so downstream jobs can update shields.io
-# or a coverage badge service.
+# Issue #717 / #1915 — Measures Rust smart-contract test coverage using
+# cargo-llvm-cov. Reports coverage as a job summary on every PR and enforces
+# per-contract minimum thresholds. Badge value is written to a step output so
+# downstream jobs can update shields.io or a coverage badge service.
+#
+# Per-contract thresholds (issue #1915):
+#   crowdfund  ≥ 90 %  line coverage
+#   registry   ≥ 85 %  line coverage
+#   qf         ≥ 85 %  line coverage
+#   common     ≥ 85 %  line coverage
+#   aggregate  ≥ 80 %  line coverage (workspace baseline)
 
 on:
   push:
@@ -25,6 +32,10 @@ on:
 # Ratchet this value upward as coverage improves.
 env:
   COVERAGE_THRESHOLD: '80'
+  THRESHOLD_CROWDFUND: '90'
+  THRESHOLD_REGISTRY: '85'
+  THRESHOLD_QF: '85'
+  THRESHOLD_COMMON: '85'
 
 jobs:
   coverage:
@@ -145,6 +156,47 @@ jobs:
             exit 1
           fi
           echo "Coverage check passed."
+
+      # Enforce per-contract thresholds (issue #1915)
+      - name: Enforce per-contract coverage thresholds
+        run: |
+          set -e
+
+          check_threshold() {
+            local package="$1"
+            local threshold="$2"
+            local cov
+            cov=$(cargo llvm-cov \
+              --lib \
+              --package "${package}" \
+              --ignore-filename-regex '(test_snapshots|benches|fuzz_tests)' \
+              --summary-only 2>&1 \
+              | grep -E '^TOTAL' \
+              | awk '{print $NF}' \
+              | tr -d '%' \
+              | head -1)
+            local cov_int
+            cov_int=$(printf '%.0f' "${cov:-0}")
+            echo "${package}: ${cov}% (threshold: ${threshold}%)"
+            if ! awk "BEGIN {exit !(${cov_int} >= ${threshold})}"; then
+              echo "ERROR: ${package} coverage ${cov}% is below the required ${threshold}%."
+              return 1
+            fi
+            echo "  ✅ ${package}: ${cov}% >= ${threshold}%"
+            return 0
+          }
+
+          FAILURES=0
+          check_threshold "crowdfund"           "${{ env.THRESHOLD_CROWDFUND }}" || FAILURES=$((FAILURES+1))
+          check_threshold "registry"            "${{ env.THRESHOLD_REGISTRY }}"  || FAILURES=$((FAILURES+1))
+          check_threshold "qf"                  "${{ env.THRESHOLD_QF }}"        || FAILURES=$((FAILURES+1))
+          check_threshold "fund-my-cause-common" "${{ env.THRESHOLD_COMMON }}"   || FAILURES=$((FAILURES+1))
+
+          if [ "${FAILURES}" -gt 0 ]; then
+            echo "FAILED: ${FAILURES} contract(s) below their coverage threshold."
+            exit 1
+          fi
+          echo "All per-contract coverage thresholds passed."
 
       # Upload the LCOV report as a build artefact for external badge services
       - name: Upload LCOV report
