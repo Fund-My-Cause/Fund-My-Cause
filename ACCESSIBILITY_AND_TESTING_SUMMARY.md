@@ -15,7 +15,6 @@ The E2E test suite in `e2e/` has already been implemented with best practices an
 ### Verification
 
 **Files audited:**
-- `e2e/donation-flow.spec.ts`
 - `e2e/contribution-flow.spec.ts`
 - `e2e/campaign-creation.spec.ts`
 - `e2e/accessibility.spec.ts`
@@ -27,7 +26,6 @@ The E2E test suite in `e2e/` has already been implemented with best practices an
 - `e2e/withdraw-flow.spec.ts`
 - `e2e/components-visual-regression.spec.ts`
 - `e2e/visual-regression.spec.ts`
-- `e2e/campaigns.spec.ts`
 
 ### Current Implementation
 

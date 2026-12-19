@@ -202,7 +202,7 @@ npm run lint                # Just ESLint
 ### Issue #1549 — E2E Tests
 ```bash
 npm run test:e2e
-npx playwright test e2e/donation-flow.spec.ts
+npx playwright test e2e/contribution-flow.spec.ts
 ```
 
 ### Issue #1550 — Coverage
