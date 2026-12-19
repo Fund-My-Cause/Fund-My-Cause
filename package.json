@@ -14,6 +14,8 @@
     "lint": "eslint apps/interface/src apps/components-lib/src packages/types/src",
     "lint:dead-code": "npx --yes ts-prune@0.10.3 -p apps/interface/tsconfig.json",
     "lint:imports": "node scripts/check-import-aliases.mjs",
+    "lint:ratchet": "node scripts/lint-ratchet.mjs",
+    "lint:ratchet:update": "node scripts/lint-ratchet.mjs --update",
     "lint:all": "npm run lint && npm run lint:imports && npm run lint:dead-code",
     "test:quality": "node --test eslint-rules/__tests__/*.test.mjs scripts/__tests__/*.test.mjs",
     "test:a11y": "playwright test --grep @a11y",

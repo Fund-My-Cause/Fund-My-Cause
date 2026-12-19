@@ -7,6 +7,19 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const pascalCaseComponentFiles = require("./eslint-rules/pascal-case-component-files.js");
 const noMixedNullUndefined = require("./eslint-rules/no-mixed-null-undefined.js");
+// Length/complexity ratchet (issue #1952). Thresholds and the baseline of
+// existing offenders live in eslint-ratchet.json; see scripts/lint-ratchet.mjs.
+const lintRatchet = require("./eslint-ratchet.json");
+
+// Keep this list in sync with SCOPE_DIRS in scripts/lint-ratchet.mjs.
+const RATCHET_SCOPE = [
+  "apps/interface/src/**/*.{ts,tsx}",
+  "apps/components-lib/src/**/*.{ts,tsx}",
+  "packages/types/src/**/*.{ts,tsx}",
+];
+
+// Escape glob metacharacters so paths such as app/[locale]/ match literally.
+const escapeGlob = (p) => p.replace(/[[\]()*?{}!+@]/g, "\\$&");
 
 const dummyPlugin = (ruleNames) => ({
   rules: Object.fromEntries(
@@ -158,4 +171,21 @@ export default [
       "react-hooks/exhaustive-deps": "off",
     },
   },
+  // Length and complexity: global limits for all in-scope files...
+  {
+    files: RATCHET_SCOPE,
+    rules: {
+      "max-lines": ["error", { max: lintRatchet.maxLines }],
+      complexity: ["error", lintRatchet.maxComplexity],
+    },
+  },
+  // ...then per-file ratchet limits for existing offenders (later blocks win).
+  // Their limits equal today's values, so they can shrink but not grow.
+  ...Object.entries(lintRatchet.files).map(([file, limit]) => ({
+    files: [escapeGlob(file)],
+    rules: {
+      "max-lines": ["error", { max: limit.lines }],
+      complexity: ["error", limit.complexity],
+    },
+  })),
 ];
