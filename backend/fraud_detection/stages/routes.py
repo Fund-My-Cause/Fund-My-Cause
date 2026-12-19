@@ -21,15 +21,11 @@ from pydantic import BaseModel, Field, ValidationError
 # error_schema can be imported without duplicating it here.
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "shared"))
 from error_schema import (  # noqa: E402
+    ERROR_RESPONSE_SCHEMA,
     BadRequestError,
     NotFoundError,
     UnprocessableEntityError,
-    ERROR_RESPONSE_SCHEMA,
-    bad_request,
-    not_found,
-    unprocessable_entity,
 )
-
 from repository import (
     ContributionEvent,
     FlagReason,
@@ -49,6 +45,7 @@ _IDEMPOTENCY_STORE = IdempotencyStore()
 
 # Contributions list reference (kept here for direct append in the handler).
 import repository as _repo
+
 _CONTRIBUTIONS = _repo._CONTRIBUTIONS
 
 # Shared error schema responses used by the OpenAPI spec generation so that

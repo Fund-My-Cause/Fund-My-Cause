@@ -17,12 +17,16 @@ describe("requireRecord (#1697)", () => {
   });
 
   it.each([null, undefined])("throws NOT_FOUND for %s", (missing) => {
-    expect(() => requireRecord(missing, "Campaign", "c9")).toThrow("Campaign not found: c9");
+    expect(() => requireRecord(missing as null, "Campaign", "c9")).toThrow(
+      "Campaign not found: c9",
+    );
 
     try {
-      requireRecord(missing, "Campaign", "c9");
+      requireRecord(missing as null, "Campaign", "c9");
     } catch (err) {
-      expect((err as { extensions: { code: string } }).extensions.code).toBe("NOT_FOUND");
+      expect((err as { extensions: { code: string } }).extensions.code).toBe(
+        "NOT_FOUND",
+      );
     }
   });
 });

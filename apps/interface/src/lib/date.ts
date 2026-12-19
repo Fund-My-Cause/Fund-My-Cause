@@ -10,7 +10,7 @@
  */
 
 /** A value that can be coerced into a valid `Date`. */
-export type DateInput = Date | string | number | null | undefined;
+export type DateInput = Date | string | number | null;
 
 /** Options shared by the formatting helpers. */
 export interface FormatOptions {
@@ -218,4 +218,21 @@ export function formatTimeLeft(
     return `${minutes}m`;
   }
   return "<1m";
+}
+
+/**
+ * Normalizes a date input (e.g. a URL query value) to a calendar `YYYY-MM-DD`
+ * string, or `null` when the input is empty or not a real date. Used by the
+ * campaign filter hook to keep date filters stable across URL round-trips.
+ */
+export function normalizeDateInput(input: DateInput): string | null {
+  if (typeof input === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input)) {
+    const parsed = new Date(`${input}T00:00:00Z`);
+    return Number.isNaN(parsed.getTime()) ||
+      parsed.toISOString().slice(0, 10) !== input
+      ? null
+      : input;
+  }
+  const date = toValidDate(input);
+  return date ? date.toISOString().slice(0, 10) : null;
 }

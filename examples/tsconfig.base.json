@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "lib": ["ES2022", "DOM"],
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@fund-my-cause/sdk": ["../sdks/js/src/index.ts"],
+      "@fund-my-cause/sdk/wallet": ["../sdks/js/src/wallet/index.ts"],
+      "@fund-my-cause/example-shared": ["./shared/src/index.ts"],
+      "@fund-my-cause/components": ["../apps/components-lib/src/index.ts"]
+    }
+  }
+}

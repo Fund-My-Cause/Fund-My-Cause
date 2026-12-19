@@ -14,11 +14,9 @@ Closes #1309
 from __future__ import annotations
 
 import ast
-from dataclasses import dataclass
-import time
 import inspect
-from unittest.mock import patch
-import pytest
+import time
+from dataclasses import dataclass
 
 import repository
 import scoring
@@ -727,7 +725,7 @@ class TestDuplicateScanRateLimiting:
         append_campaign(CampaignRecord("rl1", "Identical Title", ""))
         append_campaign(CampaignRecord("rl2", "Identical Title", ""))
 
-        first_flags = run_full_scan()
+        run_full_scan()
         before = scoring._last_duplicate_scan_at
 
         second_flags = run_full_scan()

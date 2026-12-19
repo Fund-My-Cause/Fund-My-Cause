@@ -28,15 +28,15 @@ Fallback behaviour contract (documented here per AC):
 from __future__ import annotations
 
 import time
+
 import pytest
 from fastapi.testclient import TestClient
-
 from service import (
-    Campaign,
-    IndexedActivity,
     _ACTIVITY,
     _CACHE,
     _CAMPAIGNS,
+    Campaign,
+    IndexedActivity,
     app,
 )
 

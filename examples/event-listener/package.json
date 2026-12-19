@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "tsx index.ts"
+    "start": "tsx index.ts",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@fund-my-cause/example-shared": "file:../shared",
@@ -12,6 +13,7 @@
     "dotenv": "^16.0.0"
   },
   "devDependencies": {
-    "tsx": "^4.0.0"
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
   }
 }

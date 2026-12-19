@@ -66,6 +66,9 @@ jobs:
       - name: Test code-quality tooling (#1764)
         run: npm run test:quality
 
+      - name: Custom ESLint rules across workspaces (#1948)
+        run: npm run lint:custom-rules
+
       - name: Lint (apps/interface)
         working-directory: apps/interface
         run: npx eslint src --max-warnings 0

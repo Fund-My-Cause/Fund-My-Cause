@@ -29,6 +29,13 @@ cp .env.example .env
 node scripts/run.js
 ```
 
+Check that the scripts parse (no network or keys needed):
+
+```bash
+cd playground
+npm run check
+```
+
 ### 3. VS Code REST Client
 
 If you use [REST Client](https://marketplace.visualstudio.com/items?itemName=humao.rest-client), open `playground/requests.http` and click **Send Request** on any block.

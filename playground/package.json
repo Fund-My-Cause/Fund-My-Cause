@@ -6,6 +6,7 @@
   "description": "Interactive contract playground for testnet exploration",
   "scripts": {
     "start": "node scripts/run.js",
+    "check": "node --check scripts/run.js && node --check scripts/query.js && node --check scripts/contribute.js",
     "query": "node scripts/query.js",
     "contribute": "node scripts/contribute.js"
   },

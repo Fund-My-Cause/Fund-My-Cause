@@ -1,0 +1,10 @@
+# cargo-audit configuration (Issue #1950).
+# Advisory exceptions must match the `ignore` list in deny.toml and be documented
+# in security/cargo-deny-triage.md. Keep both lists in sync.
+
+[advisories]
+ignore = []
+
+[yanked]
+enabled = true
+action = "deny"

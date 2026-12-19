@@ -20,8 +20,8 @@ from fastapi import FastAPI
 # ``backend/shared`` is not an installable package; add it to the path so
 # shared modules can be imported without duplicating them here.
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shared"))
-from structured_logger import configure_structlog  # noqa: E402
 from db_config import load_db_pool_config  # noqa: E402
+from structured_logger import configure_structlog  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Logging — structlog configured for JSON output in production,
@@ -36,49 +36,70 @@ log: structlog.BoundLogger = structlog.get_logger("fraud_detection")
 # Domain types and repository — single source of truth in repository.py
 # ---------------------------------------------------------------------------
 
+import scoring as _scoring  # noqa: F401
+from config import load_fraud_detection_config  # noqa: F401
 from repository import (  # noqa: F401
-    CampaignRecord, ContributionEvent, Flag, FlagReason, FlagSeverity, RefundEvent,
-    append_contribution, append_campaign, append_refund, enqueue_flag, next_flag_id,
-    get_contributions, get_refunds, get_campaign_records, get_flags, total_flag_count,
-    mark_flag_reviewed,
+    _CAMPAIGN_RECORDS,
     # Internal stores re-exported for test access (test_pipeline.py).
-    _CONTRIBUTIONS, _REFUNDS, _CAMPAIGN_RECORDS, _QUEUE,
+    _CONTRIBUTIONS,
+    _QUEUE,
+    _REFUNDS,
+    CampaignRecord,
+    ContributionEvent,
+    Flag,
+    FlagReason,
+    FlagSeverity,
+    RefundEvent,
+    append_campaign,
+    append_contribution,
+    append_refund,
+    enqueue_flag,
+    get_campaign_records,
+    get_contributions,
+    get_flags,
+    get_refunds,
+    mark_flag_reviewed,
+    next_flag_id,
+    total_flag_count,
 )
 
 # ---------------------------------------------------------------------------
 # Scoring — single source of truth in scoring.py
 # ---------------------------------------------------------------------------
-
 from scoring import (  # noqa: F401
-    WASH_WINDOW_SECONDS, WASH_MIN_OCCURRENCES, SPIKE_WINDOW_SECONDS,
-    SPIKE_MAX_CONTRIBUTIONS, DUPLICATE_JACCARD_THRESHOLD, DUPLICATE_SCAN_MIN_INTERVAL_SECONDS,
-    scan_wash_contributions, scan_contribution_spikes, scan_duplicate_content, run_full_scan,
+    DUPLICATE_JACCARD_THRESHOLD,
+    DUPLICATE_SCAN_MIN_INTERVAL_SECONDS,
+    SPIKE_MAX_CONTRIBUTIONS,
+    SPIKE_WINDOW_SECONDS,
+    WASH_MIN_OCCURRENCES,
+    WASH_WINDOW_SECONDS,
+    run_full_scan,
+    scan_contribution_spikes,
+    scan_duplicate_content,
+    scan_wash_contributions,
 )
-import scoring as _scoring  # noqa: F401
+from stages.idempotency import IDEMPOTENCY_KEY_HEADER, IDEMPOTENCY_KEY_MAX_LEN, IdempotencyStore  # noqa: F401
+from stages.routes import (
+    get_metrics_handler,
+    ingest_contribution,
+    mark_reviewed_handler,
+    moderation_queue_handler,
+    trigger_scan,
+)
+
+# Route handlers — all HTTP logic lives in stages/routes.py.
+from stages.routes import healthz as _healthz  # noqa: F401
+from stages.routes import readyz as _readyz
+from stages.scoring_worker import (  # noqa: F401
+    ContributionPayload,
+    ScoringJob,
+)
+from stages.scoring_worker import scoring_worker as _scoring_worker
 
 # ---------------------------------------------------------------------------
 # Stages
 # ---------------------------------------------------------------------------
-
 from stages.trace_id import TraceIDMiddleware  # noqa: F401
-from stages.idempotency import IdempotencyStore, IDEMPOTENCY_KEY_HEADER, IDEMPOTENCY_KEY_MAX_LEN  # noqa: F401
-from stages.scoring_worker import (  # noqa: F401
-    ContributionPayload, ScoringJob,
-    scoring_queue as _scoring_queue,
-    scoring_worker as _scoring_worker,
-)
-from config import load_fraud_detection_config  # noqa: F401
-
-# Route handlers — all HTTP logic lives in stages/routes.py.
-from stages.routes import (  # noqa: F401
-    healthz as _healthz,
-    readyz as _readyz,
-    ingest_contribution,
-    trigger_scan,
-    get_metrics_handler,
-    moderation_queue_handler,
-    mark_reviewed_handler,
-)
 
 # ---------------------------------------------------------------------------
 # Startup: resolve and log the DB pool configuration

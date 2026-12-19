@@ -12,8 +12,6 @@ from __future__ import annotations
 
 import time
 
-import pytest
-
 from stages.idempotency import IDEMPOTENCY_TTL_SECONDS, IdempotencyStore
 
 

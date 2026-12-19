@@ -48,28 +48,24 @@ run_full_scan(force_duplicate_scan=False)
 from __future__ import annotations
 
 import time
-from typing import Optional
-
-# ``shared_math_utils`` is importable via the package layout / PYTHONPATH
-# configured by the service and test runners.  This module deliberately
-# performs no ``sys.path`` mutation and has no logging side effects: it is a
-# pure scoring module.
-from shared_math_utils import normalize, round_score
 
 # Repository layer — data access only; no FastAPI / asyncio deps.
 from repository import (
-    CampaignRecord,
-    ContributionEvent,
     Flag,
     FlagReason,
     FlagSeverity,
-    RefundEvent,
     enqueue_flag,
     get_campaign_records,
     get_contributions,
     get_refunds,
     next_flag_id,
 )
+
+# ``shared_math_utils`` is importable via the package layout / PYTHONPATH
+# configured by the service and test runners.  This module deliberately
+# performs no ``sys.path`` mutation and has no logging side effects: it is a
+# pure scoring module.
+from shared_math_utils import normalize, round_score
 
 __all__ = [
     "round_score",
