@@ -25,7 +25,8 @@
     "test:e2e": "playwright test",
     "fixtures:generate": "npx ts-node scripts/generate-fixtures.ts",
     "seed:testnet": "bash scripts/seed-testnet.sh",
-    "format": "cd apps/interface && npx prettier --write",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "prepare": "husky"
   },
   "devDependencies": {
