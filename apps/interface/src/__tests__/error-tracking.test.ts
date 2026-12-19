@@ -1,54 +1,86 @@
-import { errorTracker } from '@/lib/error-tracking';
-import { useErrorTracking } from '@/hooks/use-error-tracking';
+import { errorTracker } from "@/lib/error-tracking";
+import { useErrorTracking } from "@/hooks/use-error-tracking";
 
-describe('Error Tracking', () => {
+describe("Error Tracking", () => {
   beforeEach(() => {
     errorTracker.clear();
   });
 
-  describe('errorTracker', () => {
-    it('should capture errors', () => {
-      const error = new Error('Test error');
+  describe("errorTracker", () => {
+    it("should capture errors", () => {
+      const error = new Error("Test error");
       errorTracker.captureError(error);
 
       const errors = errorTracker.getErrors();
       expect(errors).toHaveLength(1);
-      expect(errors[0].message).toBe('Test error');
+      expect(errors[0].message).toBe("Test error");
     });
 
-    it('should capture string errors', () => {
-      errorTracker.captureError('String error');
+    it("should capture string errors", () => {
+      errorTracker.captureError("String error");
 
       const errors = errorTracker.getErrors();
       expect(errors).toHaveLength(1);
-      expect(errors[0].message).toBe('String error');
+      expect(errors[0].message).toBe("String error");
     });
 
-    it('should set and clear context', () => {
-      errorTracker.setContext({ userId: 'user123' });
-      errorTracker.captureError('Error with context');
+    it("reports the captured batch with analytics to the requested endpoint", async () => {
+      const fetchSpy = jest
+        .spyOn(global, "fetch")
+        .mockResolvedValue({ ok: true } as Response);
+      errorTracker.captureError("RequestError: unavailable");
+
+      await errorTracker.reportErrors("/api/errors");
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "/api/errors",
+        expect.objectContaining({
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+      const request = fetchSpy.mock.calls[0][1];
+      const payload = JSON.parse(String(request?.body));
+      expect(payload.errors).toHaveLength(1);
+      expect(payload.analytics.total).toBe(1);
+      expect(payload.analytics.byType.RequestError).toBe(1);
+      fetchSpy.mockRestore();
+    });
+
+    it("does not send a request when there are no captured errors", async () => {
+      const fetchSpy = jest.spyOn(global, "fetch");
+
+      await errorTracker.reportErrors("/api/errors");
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
+    });
+
+    it("should set and clear context", () => {
+      errorTracker.setContext({ userId: "user123" });
+      errorTracker.captureError("Error with context");
 
       const errors = errorTracker.getErrors();
-      expect(errors[0].context.userId).toBe('user123');
+      expect(errors[0].context.userId).toBe("user123");
 
       errorTracker.clearContext();
-      errorTracker.captureError('Error without context');
+      errorTracker.captureError("Error without context");
 
       const allErrors = errorTracker.getErrors();
       expect(allErrors[1].context.userId).toBeUndefined();
     });
 
-    it('should generate analytics', () => {
-      errorTracker.captureError('Error: Type A');
-      errorTracker.captureError('Error: Type A');
-      errorTracker.captureError('Error: Type B');
+    it("should generate analytics", () => {
+      errorTracker.captureError("Error: Type A");
+      errorTracker.captureError("Error: Type A");
+      errorTracker.captureError("Error: Type B");
 
       const analytics = errorTracker.getErrorAnalytics();
       expect(analytics.total).toBe(3);
-      expect(analytics.byType['Error']).toBe(3);
+      expect(analytics.byType["Error"]).toBe(3);
     });
 
-    it('should maintain max error limit', () => {
+    it("should maintain max error limit", () => {
       for (let i = 0; i < 150; i++) {
         errorTracker.captureError(`Error ${i}`);
       }
@@ -56,17 +88,33 @@ describe('Error Tracking', () => {
       const errors = errorTracker.getErrors();
       expect(errors.length).toBeLessThanOrEqual(100);
     });
+
+    it("logs captured errors with merged context in the browser", () => {
+      const errorSpy = jest.spyOn(console, "error").mockImplementation();
+      errorTracker.setContext({ campaignId: "campaign-1" });
+
+      errorTracker.captureError("CampaignError: failed", { action: "load" });
+
+      expect(errorSpy).toHaveBeenCalledWith(
+        "[ErrorTracker]",
+        expect.objectContaining({
+          message: "CampaignError: failed",
+          context: { campaignId: "campaign-1", action: "load" },
+        }),
+      );
+      errorSpy.mockRestore();
+    });
   });
 
-  describe('useErrorTracking hook', () => {
-    it('should provide error tracking methods', () => {
+  describe("useErrorTracking hook", () => {
+    it("should provide error tracking methods", () => {
       const { captureError, getErrors } = useErrorTracking();
 
-      captureError('Hook error');
+      captureError("Hook error");
       const errors = getErrors();
 
       expect(errors).toHaveLength(1);
-      expect(errors[0].message).toBe('Hook error');
+      expect(errors[0].message).toBe("Hook error");
     });
   });
 });
