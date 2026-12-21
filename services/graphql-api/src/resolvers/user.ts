@@ -5,7 +5,7 @@ import type { Context } from "../types.js";
 import { decodeCursor, CursorError, buildPage } from "./cursor.js";
 import { CACHE_TTL, CacheKeys } from "../services/cache.js";
 
-export const userResolvers: IResolvers<any, Context> = {
+export const userResolvers: IResolvers<unknown, Context> = {
   Query: {
     async user(_, { address }, context: Context) {
       const cacheKey = CacheKeys.user(address);
@@ -28,7 +28,8 @@ export const userResolvers: IResolvers<any, Context> = {
   },
 
   User: {
-    async campaigns(user, { first, after }, context: Context) {
+    async campaigns(parent, { first, after }, context: Context) {
+      const user = parent as { address: string };
       const pageSize = first ?? 20;
       const clampedSize = Math.max(1, Math.min(pageSize, 100));
 
@@ -73,7 +74,8 @@ export const userResolvers: IResolvers<any, Context> = {
       );
     },
 
-    async contributions(user, { first, after }, context: Context) {
+    async contributions(parent, { first, after }, context: Context) {
+      const user = parent as { address: string };
       const pageSize = first ?? 20;
       const clampedSize = Math.max(1, Math.min(pageSize, 100));
 
@@ -138,7 +140,13 @@ export const userResolvers: IResolvers<any, Context> = {
   },
 };
 
-function validateAuthenticateInput(input: any): void {
+interface AuthenticateInput {
+  address?: unknown;
+  message?: unknown;
+  signature?: unknown;
+}
+
+function validateAuthenticateInput(input: AuthenticateInput | undefined): void {
   if (!input?.address || typeof input.address !== "string") {
     throw new GraphQLError("address is required", {
       extensions: { code: "BAD_USER_INPUT" },

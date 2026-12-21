@@ -1,10 +1,26 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { useModalSlice } from "@/hooks/useUiSlice";
 import type { ModalConfig } from "@/store/useModalStore";
-import { Modal } from "@interface/components-lib";
+import { Modal } from "@fund-my-cause/components";
+
+const FOCUSABLE_SELECTOR = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  '[tabindex]:not([tabindex="-1"])',
+].join(",");
+
+function getFocusableElements(container: HTMLElement | null): HTMLElement[] {
+  if (!container) return [];
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+  );
+}
 
 function ModalItem({
   modal,
@@ -94,20 +110,20 @@ function ModalItem({
         aria-hidden="true"
       />
       <div
+        ref={dialogRef}
+        onKeyDown={handleKeyDown}
         className="relative w-full mx-4"
         style={{
           transform: `translateY(-${offset}px) scale(${1 - (total - 1 - index) * 0.02})`,
         }}
       >
         <Modal
-          open
+          isOpen
           onClose={onClose}
           title={modal.title}
           footer={modal.footer}
           size={modal.size ?? "md"}
           closeOnBackdropClick={false}
-          showCloseButton
-          className="mx-0"
         >
           {modal.content}
         </Modal>

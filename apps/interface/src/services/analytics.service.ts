@@ -1,5 +1,9 @@
 import { CampaignData } from "@/types/soroban";
-import { getCachedAnalyticsData, invalidateAnalyticsCache, setCachedAnalyticsData } from "@/lib/cacheStrategy";
+import {
+  getCachedAnalyticsData,
+  invalidateAnalyticsCache,
+  setCachedAnalyticsData,
+} from "@/lib/cacheStrategy";
 import { apiClient } from "@/lib/api-client";
 
 export interface RealtimeAnalyticsPayload {
@@ -7,9 +11,9 @@ export interface RealtimeAnalyticsPayload {
   timestamp: number;
 }
 
-export type AnalyticsMessageType = "snapshot" | "update";
+type AnalyticsMessageType = "snapshot" | "update";
 
-export interface AnalyticsWebSocketMessage {
+interface AnalyticsWebSocketMessage {
   type: AnalyticsMessageType;
   payload: RealtimeAnalyticsPayload;
 }
@@ -21,7 +25,9 @@ function getAnalyticsEndpoint(campaignIds: string[]): string {
   if (typeof window === "undefined") return "";
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   const host = window.location.host;
-  const query = campaignIds.map((id) => `campaignId=${encodeURIComponent(id)}`).join("&");
+  const query = campaignIds
+    .map((id) => `campaignId=${encodeURIComponent(id)}`)
+    .join("&");
   return `${protocol}//${host}/ws/analytics${query ? `?${query}` : ""}`;
 }
 
@@ -29,7 +35,7 @@ export function createAnalyticsWebSocket(
   campaignIds: string[],
   onMessage: (payload: RealtimeAnalyticsPayload) => void,
   onOpen?: () => void,
-  onError?: (error: Error | Event) => void
+  onError?: (error: Error | Event) => void,
 ) {
   let socket: WebSocket | null = null;
   if (typeof window === "undefined" || campaignIds.length === 0) {
@@ -50,7 +56,11 @@ export function createAnalyticsWebSocket(
       try {
         const data = JSON.parse(event.data) as AnalyticsWebSocketMessage;
         if (data?.payload?.campaigns) {
-          setCachedAnalyticsData<RealtimeAnalyticsPayload>(ANALYTICS_CACHE_KEY, data.payload, SNAPSHOT_TTL);
+          setCachedAnalyticsData<RealtimeAnalyticsPayload>(
+            ANALYTICS_CACHE_KEY,
+            data.payload,
+            SNAPSHOT_TTL,
+          );
           onMessage(data.payload);
         }
       } catch (error) {
@@ -76,9 +86,10 @@ export function createAnalyticsWebSocket(
 }
 
 export async function fetchAnalyticsSnapshot(
-  campaignIds: string[]
+  campaignIds: string[],
 ): Promise<RealtimeAnalyticsPayload> {
-  const cached = getCachedAnalyticsData<RealtimeAnalyticsPayload>(ANALYTICS_CACHE_KEY);
+  const cached =
+    getCachedAnalyticsData<RealtimeAnalyticsPayload>(ANALYTICS_CACHE_KEY);
   if (cached?.campaigns?.length) {
     return cached;
   }
@@ -88,11 +99,17 @@ export async function fetchAnalyticsSnapshot(
   }
 
   try {
-    const query = campaignIds.map((id) => `campaignId=${encodeURIComponent(id)}`).join("&");
+    const query = campaignIds
+      .map((id) => `campaignId=${encodeURIComponent(id)}`)
+      .join("&");
     const payload = await apiClient.get<RealtimeAnalyticsPayload>(
       `/api/analytics/snapshot${query ? `?${query}` : ""}`,
     );
-    setCachedAnalyticsData<RealtimeAnalyticsPayload>(ANALYTICS_CACHE_KEY, payload, SNAPSHOT_TTL);
+    setCachedAnalyticsData<RealtimeAnalyticsPayload>(
+      ANALYTICS_CACHE_KEY,
+      payload,
+      SNAPSHOT_TTL,
+    );
     return payload;
   } catch {
     return { campaigns: [], timestamp: Date.now() };

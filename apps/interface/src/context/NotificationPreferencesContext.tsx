@@ -17,9 +17,8 @@ export interface NotificationPreferences {
 }
 
 // Re-exported so callers of this context don't also need to import from the store.
-export { NOTIFICATION_PREFS_STORAGE_KEY };
 
-export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
+const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   categories: DEFAULT_NOTIFICATION_CATEGORY_PREFS,
   channels: {
     inApp: true,

@@ -5,28 +5,7 @@ import { cn } from "@/lib/utils";
 
 // ── Base primitive ────────────────────────────────────────────────────────────
 
-export function Skeleton({ className }: { className?: string }) {
-  return (
-    <div
-      className={cn("rounded skeleton-shimmer", className)}
-      aria-hidden="true"
-    />
-  );
-}
-
 // ── Fade-in wrapper (wraps content that replaces a skeleton) ──────────────────
-
-export function FadeIn({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={cn("animate-fade-in-up", className)}>{children}</div>
-  );
-}
 
 // ── Internal shimmer block ────────────────────────────────────────────────────
 
@@ -38,11 +17,7 @@ function Block({ className }: { className: string }) {
 
 export function LoadingSkeleton() {
   return (
-    <div
-      className="ds-card"
-      aria-busy="true"
-      aria-label="Loading campaign"
-    >
+    <div className="ds-card" aria-busy="true" aria-label="Loading campaign">
       <Block className="w-full h-48" />
       <div className="p-5 space-y-3">
         <Block className="h-5 rounded w-3/4" />
@@ -106,11 +81,7 @@ export function StatCardSkeleton() {
 
 export function FormFieldSkeleton() {
   return (
-    <div
-      className="space-y-1"
-      aria-busy="true"
-      aria-label="Loading field"
-    >
+    <div className="space-y-1" aria-busy="true" aria-label="Loading field">
       <Block className="h-3 rounded w-1/4" />
       <Block className="h-10 rounded-[var(--radius-xl)] w-full" />
     </div>

@@ -30,7 +30,7 @@ export const EVENT_HANDLER_CONSTRUCTORS = {
   reg_proj: RegisteredHandler,
 } as const satisfies Record<string, HandlerConstructor>;
 
-export type CanonicalEventType = keyof typeof EVENT_HANDLER_CONSTRUCTORS;
+type CanonicalEventType = keyof typeof EVENT_HANDLER_CONSTRUCTORS;
 
 /**
  * Instantiate one handler per canonical event type.

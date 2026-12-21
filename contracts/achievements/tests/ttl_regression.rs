@@ -35,7 +35,8 @@ fn legacy_instance_data_survives_large_ledger_advance() {
     let user = Address::generate(&env);
     client.unlock_achievement(&user, &2, &String::from_str(&env, "still-live"));
 
-    env.ledger().set_sequence_number(env.ledger().sequence() + 100);
+    env.ledger()
+        .set_sequence_number(env.ledger().sequence() + 100);
     assert_eq!(
         client.try_unlock_achievement(&user, &2, &String::from_str(&env, "again")),
         Err(Ok(ContractError::AchievementAlreadyUnlocked))

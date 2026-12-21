@@ -130,6 +130,13 @@ pub const MAX_UPDATES: u32 = 100;
 /// Maximum number of milestones per campaign
 pub const MAX_MILESTONES: u32 = 20;
 
+/// Maximum number of contributors to iterate over in a single call (pagination limit for issue #1907)
+/// Used in analytics and recurring functions to prevent unbounded loops
+pub const MAX_CONTRIBUTORS_PER_PAGE: u32 = 50;
+
+/// Default pagination offset for contributor iteration
+pub const DEFAULT_PAGE_OFFSET: u32 = 0;
+
 // ── Storage Keys ──────────────────────────────────────────────────────────────
 /// Storage key for campaign creator address
 pub const KEY_CREATOR: Symbol = soroban_sdk::symbol_short!("CREATOR");
@@ -321,6 +328,158 @@ pub const TTL_INSTANCE_EXTEND_MAX: u32 = 518400;
 /// Limits the number of contributors processed in a single `refund_batch` call
 /// to prevent exceeding transaction resource limits and ensure predictable gas costs.
 pub const MAX_BATCH_REFUND_SIZE: u32 = 25;
+
+// ── Issue #1910: Storage Key Registry and Versioned Schema ────────────────────
+/// Comprehensive registry of all storage keys and their durability.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum StorageKeyRegistry {
+    // Instance storage keys
+    Creator,
+    Token,
+    Goal,
+    Deadline,
+    Total,
+    Status,
+    Min,
+    Max,
+    Title,
+    Description,
+    SocialLinks,
+    PlatformFee,
+    Admin,
+    RateLimit,
+    Insurance,
+    InsurancePool,
+    Category,
+    VestingSchedule,
+    Visibility,
+    StartTime,
+    Archived,
+    ContractVersion,
+    LastValidation,
+    DebugSnapshot,
+    PerfThreshold,
+    GovernanceConfig,
+    GovernanceNonce,
+    EmergencyPause,
+    Stream,
+    SoftCap,
+    StretchGoal,
+    Released,
+    PauseTimelock,
+    UnpauseAfter,
+    GrossTotal,
+    YieldConfig,
+    YieldTotal,
+    // Persistent storage keys
+    GoalHistory,
+    MetadataHistory,
+    Milestones,
+    Disputes,
+    DisputeId,
+    VersionHistory,
+    Contributions,
+    ContributionHistory,
+    RecurringPlans,
+    GovernanceProposals,
+    // Reserved keys
+    Contributors,
+    MilestoneStatus,
+    NextRelease,
+    Verification,
+    Analytics,
+    AnalyticsData,
+    DisputeVotes,
+    PerfStats,
+    ReentrancyLock,
+    IpfsCid,
+}
+
+impl StorageKeyRegistry {
+    pub fn storage_tier(&self) -> StorageTier {
+        use StorageKeyRegistry as K;
+        match self {
+            K::Creator
+            | K::Token
+            | K::Goal
+            | K::Deadline
+            | K::Total
+            | K::Status
+            | K::Min
+            | K::Max
+            | K::Title
+            | K::Description
+            | K::SocialLinks
+            | K::PlatformFee
+            | K::Admin
+            | K::RateLimit
+            | K::Insurance
+            | K::InsurancePool
+            | K::Category
+            | K::VestingSchedule
+            | K::Visibility
+            | K::StartTime
+            | K::Archived
+            | K::ContractVersion
+            | K::LastValidation
+            | K::DebugSnapshot
+            | K::PerfThreshold
+            | K::GovernanceConfig
+            | K::GovernanceNonce
+            | K::EmergencyPause
+            | K::Stream
+            | K::SoftCap
+            | K::StretchGoal
+            | K::Released
+            | K::PauseTimelock
+            | K::UnpauseAfter
+            | K::GrossTotal
+            | K::YieldConfig
+            | K::YieldTotal => StorageTier::Instance,
+            K::GoalHistory
+            | K::MetadataHistory
+            | K::Milestones
+            | K::Disputes
+            | K::DisputeId
+            | K::VersionHistory
+            | K::Contributions
+            | K::ContributionHistory
+            | K::RecurringPlans
+            | K::GovernanceProposals => StorageTier::Persistent,
+            K::Contributors
+            | K::MilestoneStatus
+            | K::NextRelease
+            | K::Verification
+            | K::Analytics
+            | K::AnalyticsData
+            | K::DisputeVotes
+            | K::PerfStats
+            | K::ReentrancyLock
+            | K::IpfsCid => StorageTier::Reserved,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum StorageTier {
+    Instance,
+    Persistent,
+    Reserved,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct SchemaVersion(pub u32);
+
+impl SchemaVersion {
+    pub const V1: Self = SchemaVersion(1);
+    pub const V2: Self = SchemaVersion(2);
+    pub const V3: Self = SchemaVersion(3);
+    pub const CURRENT: Self = Self::V3;
+    pub fn is_migratable_to_current(&self) -> bool {
+        *self >= SchemaVersion::V1 && *self <= SchemaVersion::CURRENT
+    }
+}
 
 use soroban_sdk::{Address, Symbol as SorobanSymbol};
 

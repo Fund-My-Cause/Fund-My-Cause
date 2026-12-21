@@ -39,23 +39,3 @@ export function LimitedConnectivityBanner() {
  * Inline badge placed next to data values that came from cache during RPC degradation.
  * Renders nothing when connectivity is healthy.
  */
-export function StaleBadge({ className = "" }: { className?: string }) {
-  const [limited, setLimited] = useState(isRpcLimited);
-
-  useEffect(() => {
-    setLimited(isRpcLimited());
-    return onConnectivityChange(setLimited);
-  }, []);
-
-  if (!limited) return null;
-
-  return (
-    <span
-      aria-label="Stale data — loaded from cache"
-      title="Loaded from cache while RPC is unavailable"
-      className={`inline-flex items-center rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300 ${className}`}
-    >
-      cached
-    </span>
-  );
-}

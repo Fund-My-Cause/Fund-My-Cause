@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- test fixtures intentionally render a plain <img> */
 import React from "react";
 import { render } from "@testing-library/react";
 import { CampaignCard } from "./CampaignCard";

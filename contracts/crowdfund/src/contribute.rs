@@ -192,7 +192,7 @@ fn enforce_rate_limit(
     };
     let new_period = period_amount
         .checked_add(amount)
-        .ok_or(ContractError::Overflow)?;
+        .ok_or(ContractError::Overflow)?; // ✓ Already using checked_add
     if new_period > rl.max_amount {
         env.events().publish(
             ("crowdfund", "rate_limit_hit"),
@@ -837,7 +837,10 @@ pub(crate) fn get_delegation(env: Env, delegator: Address) -> Option<Delegation>
 #[cfg(test)]
 mod issue_1897_tests {
     use crate::{Category, CrowdfundContract, CrowdfundContractClient};
-    use soroban_sdk::{testutils::{Address as _, Ledger}, token, Address, Env, String};
+    use soroban_sdk::{
+        testutils::{Address as _, Ledger},
+        token, Address, Env, String,
+    };
 
     #[test]
     fn repeated_contributions_preserve_aggregate_and_accounting_invariants() {
@@ -851,10 +854,20 @@ mod issue_1897_tests {
         let contract_id = env.register_contract(None, CrowdfundContract);
         let client = CrowdfundContractClient::new(&env, &contract_id);
         client.initialize(
-            &creator, &token_id, &1000, &10_000, &1, &0,
+            &creator,
+            &token_id,
+            &1000,
+            &10_000,
+            &1,
+            &0,
             &String::from_str(&env, "Accounting"),
             &String::from_str(&env, "Contribution invariant"),
-            &None, &None, &None, &Category::Other, &None, &None,
+            &None,
+            &None,
+            &None,
+            &Category::Other,
+            &None,
+            &None,
         );
 
         let backer = Address::generate(&env);

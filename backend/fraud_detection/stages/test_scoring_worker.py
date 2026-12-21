@@ -12,12 +12,10 @@ from __future__ import annotations
 
 import time
 
-import pytest
-
 from stages.scoring_worker import (
+    SCORING_QUEUE_MAXSIZE,
     ContributionPayload,
     ScoringJob,
-    SCORING_QUEUE_MAXSIZE,
     get_metrics,
     scoring_queue,
 )

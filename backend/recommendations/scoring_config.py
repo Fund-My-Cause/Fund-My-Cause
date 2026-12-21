@@ -25,8 +25,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, fields
-from typing import Optional
-
+from typing import Optional, cast
 
 # ---------------------------------------------------------------------------
 # Dataclass
@@ -169,7 +168,7 @@ def load_scoring_config(
 
         if raw is None or raw == "":
             # Fall back to the built-in default — partial config is valid.
-            resolved[name] = field_info.default  # type: ignore[arg-type]
+            resolved[name] = cast(float, field_info.default)
         else:
             try:
                 parsed = float(raw)

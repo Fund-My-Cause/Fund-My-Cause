@@ -11,12 +11,3 @@ import { formatAddress } from "@fund-my-cause/shared-utils";
 export function truncateAddress(addr: string, start = 6, end = 4): string {
   return formatAddress(addr, start, end);
 }
-
-export function formatSocialLinkTitle(url: string): string {
-  try {
-    const parsed = new URL(url);
-    return parsed.hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-}

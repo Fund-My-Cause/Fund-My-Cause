@@ -1,7 +1,11 @@
 import axios, { AxiosInstance } from "axios";
 import { createLogger } from "@fund-my-cause/shared-utils";
 
-import type { AlertPayload, DeliveryResult, Transport } from "./alert-transport";
+import type {
+  AlertPayload,
+  DeliveryResult,
+  Transport,
+} from "./alert-transport";
 
 const logger = createLogger("monitoring-service:pagerduty");
 
@@ -322,10 +326,12 @@ export class PagerDutyIntegration {
         params: schedule_id ? { schedule_ids: [schedule_id] } : {},
       });
 
-      return response.data.oncalls.map((oncall: any) => ({
-        id: oncall.user.id,
-        name: oncall.user.summary,
-      }));
+      return response.data.oncalls.map(
+        (oncall: { user: { id: string; summary: string } }) => ({
+          id: oncall.user.id,
+          name: oncall.user.summary,
+        }),
+      );
     } catch (error) {
       logger.error({ err: error }, "Failed to get on-call users");
       return [];
@@ -396,7 +402,7 @@ export class PagerDutyIntegration {
   /**
    * Get incident alerts
    */
-  async getIncidentAlerts(incident_id: string): Promise<any[]> {
+  async getIncidentAlerts(incident_id: string): Promise<unknown[]> {
     try {
       const response = await this.client.get(
         `/incidents/${incident_id}/alerts`,
@@ -411,7 +417,7 @@ export class PagerDutyIntegration {
   /**
    * Get service details
    */
-  async getService(service_id: string): Promise<any> {
+  async getService(service_id: string): Promise<unknown> {
     try {
       const response = await this.client.get(`/services/${service_id}`);
       return response.data.service;
@@ -427,10 +433,12 @@ export class PagerDutyIntegration {
   async listServices(): Promise<Array<{ id: string; name: string }>> {
     try {
       const response = await this.client.get("/services");
-      return response.data.services.map((service: any) => ({
-        id: service.id,
-        name: service.name,
-      }));
+      return response.data.services.map(
+        (service: { id: string; name: string }) => ({
+          id: service.id,
+          name: service.name,
+        }),
+      );
     } catch (error) {
       logger.error({ err: error }, "Failed to list services");
       return [];
@@ -477,7 +485,10 @@ export class PagerDutyTransport implements Transport {
         service_id: this.serviceId,
         urgency: this.urgency,
         labels: Object.fromEntries(
-          Object.entries(alert.context).map(([key, value]) => [key, String(value)]),
+          Object.entries(alert.context).map(([key, value]) => [
+            key,
+            String(value),
+          ]),
         ),
       });
       return [{ channel: "pagerduty", success: true }];
@@ -493,7 +504,7 @@ export class PagerDutyTransport implements Transport {
   }
 }
 
-export function buildPagerDutyTransportFromEnv(): PagerDutyTransport | null {
+function buildPagerDutyTransportFromEnv(): PagerDutyTransport | null {
   const apiKey = process.env.PAGERDUTY_API_KEY;
   const serviceId = process.env.PAGERDUTY_SERVICE_ID;
   if (!apiKey || !serviceId) {

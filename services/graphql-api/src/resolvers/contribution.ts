@@ -1,14 +1,14 @@
 /** Contribution domain resolvers (#1388). */
 import { GraphQLError } from "graphql";
 import type { IResolvers } from "@graphql-tools/utils";
-import { validateDonationAmount, XLM_TO_STROOPS } from "@fund-my-cause/types";
-import type { Context } from "../types.js";
+import { validateDonationAmount } from "@fund-my-cause/types";
+import type { Context, Contribution } from "../types.js";
 import { notifyContribution } from "../services/fraud-client.js";
 import { decodeCursor, CursorError, buildPage } from "./cursor.js";
 import { enforceMutationRateLimit } from "./shared.js";
 import { CacheKeys } from "../services/cache.js";
 
-export const contributionResolvers: IResolvers<any, Context> = {
+export const contributionResolvers: IResolvers<unknown, Context> = {
   Query: {
     async contribution(_, { id }, context: Context) {
       return context.dataLoader.contributions.load(id);
@@ -40,7 +40,7 @@ export const contributionResolvers: IResolvers<any, Context> = {
         }
       }
 
-      let items: any[] = [];
+      let items: Contribution[] = [];
       if (campaignId) {
         const allContributions =
           await context.dataLoader.campaignContributions.load(campaignId);
@@ -157,7 +157,16 @@ export const contributionResolvers: IResolvers<any, Context> = {
   },
 };
 
-function validateRecordContributionInput(input: any): void {
+interface RecordContributionInput {
+  campaignId?: unknown;
+  contributor?: unknown;
+  transactionHash?: unknown;
+  amount?: string | number | bigint;
+}
+
+function validateRecordContributionInput(
+  input: RecordContributionInput | undefined,
+): void {
   if (!input?.campaignId || typeof input.campaignId !== "string") {
     throw new GraphQLError("campaignId is required", {
       extensions: { code: "BAD_USER_INPUT" },
@@ -173,7 +182,7 @@ function validateRecordContributionInput(input: any): void {
       extensions: { code: "BAD_USER_INPUT" },
     });
   }
-  const stroops = BigInt(input.amount);
+  const stroops = BigInt(input?.amount as string | number | bigint);
   if (typeof validateDonationAmount === "function") {
     validateDonationAmount(Number(stroops));
   } else if (stroops <= 0n) {

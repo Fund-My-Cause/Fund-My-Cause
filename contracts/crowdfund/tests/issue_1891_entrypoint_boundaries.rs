@@ -16,9 +16,20 @@ fn public_entrypoints_preserve_boundary_errors() {
     let c = setup(&env, 1_000, 100, None);
     let stranger = Address::generate(&env);
 
-    assert_eq!(c.client.try_contribute(&stranger, &99, &c.token_id, &None), Err(Ok(ContractError::BelowMinimum)));
-    assert_eq!(c.client.try_contribute(&stranger, &0, &c.token_id, &None), Err(Ok(ContractError::BelowMinimum)));
-    assert_eq!(c.client.try_refund_single(&stranger), Err(Ok(ContractError::NoContributionToRefund)));
-    assert_eq!(c.client.try_withdraw(), Err(Ok(ContractError::CampaignStillActive)));
+    assert_eq!(
+        c.client.try_contribute(&stranger, &99, &c.token_id, &None),
+        Err(Ok(ContractError::BelowMinimum))
+    );
+    assert_eq!(
+        c.client.try_contribute(&stranger, &0, &c.token_id, &None),
+        Err(Ok(ContractError::BelowMinimum))
+    );
+    assert_eq!(
+        c.client.try_refund_single(&stranger),
+        Err(Ok(ContractError::NoContributionToRefund))
+    );
+    assert_eq!(
+        c.client.try_withdraw(),
+        Err(Ok(ContractError::CampaignStillActive))
+    );
 }
-

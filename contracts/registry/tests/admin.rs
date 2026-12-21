@@ -13,33 +13,25 @@
 //!
 //! Each test stands alone: it creates a fresh `Env`, registers the contract,
 //! and drives it through a specific scenario.
+//!
+//! ## Issue #1918 — consolidated fixtures
+//!
+//! Shared `deploy` / `deploy_and_init` helpers have been moved to
+//! `tests/common/mod.rs`.  Local duplicates have been removed.
 
 #![cfg(test)]
 // Test harness still uses the deprecated `register_contract` /
 // `register_stellar_asset_contract` helpers; migrating them is separate work.
 #![allow(deprecated)]
 
+mod common;
+
 use soroban_sdk::{testutils::Address as _, Address, Env};
 
-use common::test_utils::setup_env;
-use registry::{CampaignStatus, ContractError, RegistryContract, RegistryContractClient};
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-/// Deploy a fresh registry contract and return its client.
-/// The contract is **not** initialised — callers must call `initialize` themselves.
-fn deploy(env: &Env) -> RegistryContractClient {
-    let id = env.register_contract(None, RegistryContract);
-    RegistryContractClient::new(env, &id)
-}
-
-/// Deploy and initialise a registry; returns the client and the admin address.
-fn deploy_and_init(env: &Env) -> (RegistryContractClient, Address) {
-    let client = deploy(env);
-    let admin = Address::generate(env);
-    client.initialize(&admin);
-    (client, admin)
-}
+use common::{
+    assert_list_exact, assert_status_count, deploy, deploy_and_init, register_n_with_status,
+};
+use registry::{CampaignStatus, ContractError};
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // initialize()
@@ -406,8 +398,16 @@ fn test_admin_authority_remains_stable_across_status_transitions() {
     let campaign = Address::generate(&env);
     client.register_with_status(&campaign, &CampaignStatus::Active);
 
-    client.update_status(&campaign, &CampaignStatus::Active, &CampaignStatus::Successful);
-    client.update_status(&campaign, &CampaignStatus::Successful, &CampaignStatus::Failed);
+    client.update_status(
+        &campaign,
+        &CampaignStatus::Active,
+        &CampaignStatus::Successful,
+    );
+    client.update_status(
+        &campaign,
+        &CampaignStatus::Successful,
+        &CampaignStatus::Failed,
+    );
 
     assert_eq!(
         client

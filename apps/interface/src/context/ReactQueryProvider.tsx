@@ -23,7 +23,8 @@ const makeClient = () => {
           }
           return failureCount < 3;
         },
-        retryDelay: (attemptIndex) => Math.min(1_000 * 2 ** attemptIndex, 30_000),
+        retryDelay: (attemptIndex) =>
+          Math.min(1_000 * 2 ** attemptIndex, 30_000),
         // Refetch policies: refresh stale data on focus/reconnect, but avoid
         // noisy background polling by default.
         refetchOnWindowFocus: true,
@@ -52,13 +53,41 @@ const makeClient = () => {
   const retryPolicy = qc.getDefaultOptions().queries?.retry;
   const retryDelayPolicy = qc.getDefaultOptions().queries?.retryDelay;
   if (retryPolicy !== undefined) {
-    qc.setQueryDefaults(["campaign"], { ...CACHE_TTLS.campaign, retry: retryPolicy, retryDelay: retryDelayPolicy });
-    qc.setQueryDefaults(["campaign-info"], { ...CACHE_TTLS.campaignInfo, retry: retryPolicy, retryDelay: retryDelayPolicy });
-    qc.setQueryDefaults(["comments"], { ...CACHE_TTLS.comments, retry: retryPolicy, retryDelay: retryDelayPolicy });
-    qc.setQueryDefaults(["leaderboard"], { ...CACHE_TTLS.leaderboard, retry: retryPolicy, retryDelay: retryDelayPolicy });
-    qc.setQueryDefaults(["achievements"], { ...CACHE_TTLS.achievements, retry: retryPolicy, retryDelay: retryDelayPolicy });
-    qc.setQueryDefaults(["achievement-progress"], { ...CACHE_TTLS.achievementProgress, retry: retryPolicy, retryDelay: retryDelayPolicy });
-    qc.setQueryDefaults(["gamification-profile"], { ...CACHE_TTLS.gamificationProfile, retry: retryPolicy, retryDelay: retryDelayPolicy });
+    qc.setQueryDefaults(["campaign"], {
+      ...CACHE_TTLS.campaign,
+      retry: retryPolicy,
+      retryDelay: retryDelayPolicy,
+    });
+    qc.setQueryDefaults(["campaign-info"], {
+      ...CACHE_TTLS.campaignInfo,
+      retry: retryPolicy,
+      retryDelay: retryDelayPolicy,
+    });
+    qc.setQueryDefaults(["comments"], {
+      ...CACHE_TTLS.comments,
+      retry: retryPolicy,
+      retryDelay: retryDelayPolicy,
+    });
+    qc.setQueryDefaults(["leaderboard"], {
+      ...CACHE_TTLS.leaderboard,
+      retry: retryPolicy,
+      retryDelay: retryDelayPolicy,
+    });
+    qc.setQueryDefaults(["achievements"], {
+      ...CACHE_TTLS.achievements,
+      retry: retryPolicy,
+      retryDelay: retryDelayPolicy,
+    });
+    qc.setQueryDefaults(["achievement-progress"], {
+      ...CACHE_TTLS.achievementProgress,
+      retry: retryPolicy,
+      retryDelay: retryDelayPolicy,
+    });
+    qc.setQueryDefaults(["gamification-profile"], {
+      ...CACHE_TTLS.gamificationProfile,
+      retry: retryPolicy,
+      retryDelay: retryDelayPolicy,
+    });
   }
 
   // Log network fetches so request reduction can be observed while developing.
@@ -92,4 +121,3 @@ export function ReactQueryProvider({
 
 // Exported for tests so the shared client configuration can be asserted
 // without mounting the provider.
-export { makeClient as __makeQueryClientForTests };

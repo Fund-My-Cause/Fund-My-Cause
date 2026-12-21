@@ -14,13 +14,14 @@ See docs/fraud-detection-config.md for configuration reference.
 
 from __future__ import annotations
 
-import sys
 import os
+import sys
+from collections.abc import Mapping
 from typing import Optional
 
 # Add shared directory to path for imports
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shared"))
-from config_validator import ConfigValidator, ConfigRule, get_env_int, get_env_bool  # noqa: E402
+from config_validator import ConfigRule, ConfigValidator  # noqa: E402
 from structured_logger import get_logger  # noqa: E402
 
 logger = get_logger(__name__)
@@ -74,7 +75,7 @@ def _validate_threshold(value: str) -> bool:
         return False
 
 
-def load_fraud_detection_config(env: Optional[dict[str, str]] = None) -> FraudDetectionConfig:
+def load_fraud_detection_config(env: Optional[Mapping[str, str]] = None) -> FraudDetectionConfig:
     """
     Load and validate fraud detection configuration from environment variables.
 
@@ -158,13 +159,13 @@ def load_fraud_detection_config(env: Optional[dict[str, str]] = None) -> FraudDe
         if isinstance(threshold_value, (int, str)):
             try:
                 config_dict["duplicate_jaccard_threshold"] = float(threshold_value)
-            except (ValueError, TypeError):
+            except (ValueError, TypeError) as err:
                 msg = (
                     f'Invalid float value for FRAUD_DETECTION_DUPLICATE_JACCARD_THRESHOLD: '
                     f'"{threshold_value}"'
                 )
                 logger.error("fraud_detection_config_validation_failed", error=msg)
-                raise ValueError(msg)
+                raise ValueError(msg) from err
 
     return FraudDetectionConfig(
         wash_window_seconds=config_dict["wash_window_seconds"],

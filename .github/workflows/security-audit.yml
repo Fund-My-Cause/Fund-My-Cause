@@ -6,9 +6,21 @@ on:
   push:
     branches: [main, develop]
   schedule:
-    - cron: '0 0 * * 0'  # Weekly on Sunday
+    - cron: "0 0 * * 0" # Weekly on Sunday
 
 jobs:
+  # Issue #1950 — licenses, advisories, duplicate versions and sources.
+  # Configuration: deny.toml. Triage process: security/cargo-deny-triage.md.
+  cargo-deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: cargo deny check
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+
   cargo-audit:
     runs-on: ubuntu-latest
     steps:

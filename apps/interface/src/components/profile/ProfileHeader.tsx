@@ -114,6 +114,7 @@ export function ProfileHeader({
     <div className="flex flex-col items-center text-center gap-4 sm:flex-row sm:text-left sm:items-start">
       {/* Avatar */}
       {profile.avatarUri ? (
+        // eslint-disable-next-line @next/next/no-img-element -- avatar URLs may be arbitrary or IPFS gateway hosts
         <img
           src={
             profile.avatarUri.startsWith("ipfs://")

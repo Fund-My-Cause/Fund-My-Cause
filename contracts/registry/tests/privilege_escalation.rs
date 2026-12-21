@@ -52,27 +52,21 @@
 // `register_stellar_asset_contract` helpers; migrating them is separate work.
 #![allow(deprecated)]
 
+mod common;
+
 use soroban_sdk::{testutils::Address as _, Address, Env};
 
+use common::{deploy, deploy_and_init};
 use registry::{CampaignStatus, ContractError, RegistryContract, RegistryContractClient};
 
-// ── Local helpers ─────────────────────────────────────────────────────────────
-// Intentionally separate from `tests/common/mod.rs` so each test can control
-// auth mocking independently without inheriting helpers that always call
-// `mock_all_auths`.
-
-fn deploy(env: &Env) -> RegistryContractClient {
-    let id = env.register_contract(None, RegistryContract);
-    RegistryContractClient::new(env, &id)
-}
-
-fn deploy_and_init(env: &Env) -> (RegistryContractClient, Address) {
-    env.mock_all_auths();
-    let client = deploy(env);
-    let admin = Address::generate(env);
-    client.initialize(&admin);
-    (client, admin)
-}
+// ── NOTE (issue #1918) ────────────────────────────────────────────────────────
+// The local `deploy` / `deploy_and_init` helpers have been removed in favour
+// of the shared versions in `tests/common/mod.rs`.  Each test below that
+// previously called the local `deploy_and_init` now calls the common one,
+// which calls `env.mock_all_auths()` before `initialize`.  Tests that need
+// auth NOT to be mocked (V2, V11) use `deploy` directly and manage auth
+// themselves — that behaviour is unchanged.
+// ─────────────────────────────────────────────────────────────────────────────
 
 // ═══════════════════════════════════════════════════════════════════════════
 // V1 — Reinitialise to swap stored admin

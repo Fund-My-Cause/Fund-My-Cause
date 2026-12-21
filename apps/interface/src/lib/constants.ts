@@ -72,7 +72,7 @@ export enum Network {
 }
 
 /** Stellar network passphrases keyed by network. */
-export const NETWORK_PASSPHRASES: Record<Network, string> = {
+const NETWORK_PASSPHRASES: Record<Network, string> = {
   [Network.MAINNET]: "Public Global Stellar Network ; September 2015",
   [Network.TESTNET]: "Test SDF Network ; September 2015",
 };
@@ -88,34 +88,14 @@ export const NETWORK_NAME: Network =
 // ──────────────────────────────────────────────────────────────────────────────
 
 /** Lifecycle status of a campaign. */
-export enum CampaignStatus {
-  ACTIVE = "active",
-  SUCCESSFUL = "successful",
-  FAILED = "failed",
-  CLAIMED = "claimed",
-}
 
 /** Status of a contribution. */
-export enum ContributionStatus {
-  PENDING = "pending",
-  CONFIRMED = "confirmed",
-  FAILED = "failed",
-  REFUNDED = "refunded",
-}
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Route constants
 // ──────────────────────────────────────────────────────────────────────────────
 
 /** Application route paths. */
-export const Routes = {
-  HOME: "/",
-  CAMPAIGNS: "/campaigns",
-  CAMPAIGN_DETAIL: (id: string) => `/campaigns/${id}`,
-  PROFILE: "/profile",
-  STATUS: "/status",
-  CREATE: "/create",
-} as const;
 
 /** Application base URL for metadata and sharing */
 export const APP_BASE_URL =
@@ -133,7 +113,6 @@ export const COINGECKO_API_URL =
 export const PINATA_API_URL = "https://api.pinata.cloud/pinning/pinFileToIPFS";
 
 /** Stellar Expert base URL for transaction and account exploration */
-export const STELLAR_EXPERT_BASE_URL = "https://stellar.expert";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Default placeholder images (Unsplash)
@@ -164,16 +143,13 @@ export const DEFAULT_CAMPAIGN_IMAGE_ALT_3 =
 // ──────────────────────────────────────────────────────────────────────────────
 
 /** Maximum length for campaign title */
-export const MAX_TITLE_LENGTH = 100;
 
 /** Maximum length for campaign description */
-export const MAX_DESCRIPTION_LENGTH = 5000;
 
 /** Default pagination page size */
-export const DEFAULT_PAGE_SIZE = 10;
 
 /** XLM price cache duration (ISR revalidate) in seconds */
 export const XLM_PRICE_CACHE_SECONDS = 300; // 5 minutes
 
 /** Campaign page ISR revalidate interval in seconds */
-export const CAMPAIGN_PAGE_REVALIDATE_SECONDS = 60; // 1 minute
+// 1 minute

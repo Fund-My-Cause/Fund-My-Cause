@@ -19,10 +19,10 @@
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
 /** Arbitrary structured context attached to a log entry. */
-export type LogContext = Record<string, unknown>;
+type LogContext = Record<string, unknown>;
 
 /** A single structured log entry, as handed to the underlying sink. */
-export interface LogEntry {
+interface LogEntry {
   timestamp: string;
   level: LogLevel;
   /** Subsystem the entry came from, e.g. `"react-query"`. */

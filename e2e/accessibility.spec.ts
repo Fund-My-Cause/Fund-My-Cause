@@ -325,3 +325,79 @@ test.describe("Accessibility Audit — Issue #1284", () => {
     });
   });
 });
+
+test.describe("Create Campaign Wizard — per-step scans (#1548)", () => {
+  test("every wizard step has no critical/serious a11y violations", async ({
+    page,
+  }) => {
+    await page.route(
+      "https://api.pinata.cloud/pinning/pinFileToIPFS",
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ IpfsHash: "QmMockImageHash" }),
+        }),
+    );
+    const scanStep = async (step: string) =>
+      expectNoCriticalViolations(
+        (await scanForA11yViolations(page, `Create wizard — ${step}`))
+          .violations,
+      );
+
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    await page.goto("/create");
+    await page.fill(
+      "input[label='Contract ID']",
+      "CTESTCAMPAIGN666666666666666666666666666666666666666666",
+    );
+    await page.fill(
+      "input[label='Token Address']",
+      "CTOKEN66666666666666666666666666666666666666666666666",
+    );
+    await page.fill("input[label='Title']", "Accessibility Scan Campaign");
+    await page.fill(
+      "textarea[label='Description']",
+      "Scanning each wizard step",
+    );
+    await page.selectOption("select[label='Category']", "other");
+    await page.fill("input[label='Goal (XLM)']", "1000");
+    await page.fill("input[label='Min Contribution (XLM)']", "10");
+    await page.fill(
+      "input[label='Deadline']",
+      tomorrow.toISOString().split("T")[0],
+    );
+    await scanStep("Basic Info");
+    await page.click("button:has-text('Next')");
+
+    await expect(page.locator("text=Campaign Image")).toBeVisible();
+    await page.setInputFiles("input[type='file']", {
+      name: "scan.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "base64",
+      ),
+    });
+    await page.click("button:has-text('Confirm Crop')");
+    await scanStep("Media");
+    await page.click("button:has-text('Next')");
+
+    await page.click("button:has-text('Add FAQ')");
+    await scanStep("FAQ & Team");
+    await page.click("button:has-text('Next')");
+
+    await page.fill(
+      "input[label='Platform Fee Address']",
+      "GA5W32UAQEAVJAAOOSBDBUXBKI6T6T6T6T6T6T6T6T6T6T6T6T6T6T6T",
+    );
+    await page.fill("input[label*='Fee (basis points']", "250");
+    await scanStep("Platform Config");
+    await page.click("button:has-text('Review & Deploy')");
+
+    await expect(page.locator("text=Review & Deploy")).toBeVisible();
+    await scanStep("Review & Deploy");
+  });
+});

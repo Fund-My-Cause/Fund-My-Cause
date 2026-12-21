@@ -33,30 +33,34 @@ export function useAdvancedSearch(campaigns: Campaign[]) {
   const searchParams = useSearchParams();
 
   // Parse filters from URL — recomputed whenever searchParams changes
-  const filters: SearchFilters = useMemo(() => ({
-    query: searchParams.get("q") ?? "",
-    category: searchParams.get("category") ?? undefined,
-    status: (searchParams.get("filter") as FilterStatus) ?? "all",
-    goalMin: searchParams.get("goalMin")
-      ? Number(searchParams.get("goalMin"))
-      : undefined,
-    goalMax: searchParams.get("goalMax")
-      ? Number(searchParams.get("goalMax"))
-      : undefined,
-    dateFrom: searchParams.get("dateFrom") ?? undefined,
-    dateTo: searchParams.get("dateTo") ?? undefined,
-    // Keep "recent" as-is — advancedSearch treats it as "newest"
-    sort: (searchParams.get("sort") ?? "recent") as SortOption,
-    page: Math.max(1, Number(searchParams.get("page") ?? "1")),
-    pageSize: Math.max(1, Number(searchParams.get("pageSize") ?? "9")),
-  }), [searchParams]);
+  const filters: SearchFilters = useMemo(
+    () => ({
+      query: searchParams.get("q") ?? "",
+      category: searchParams.get("category") ?? undefined,
+      status: (searchParams.get("filter") as FilterStatus) ?? "all",
+      goalMin: searchParams.get("goalMin")
+        ? Number(searchParams.get("goalMin"))
+        : undefined,
+      goalMax: searchParams.get("goalMax")
+        ? Number(searchParams.get("goalMax"))
+        : undefined,
+      dateFrom: searchParams.get("dateFrom") ?? undefined,
+      dateTo: searchParams.get("dateTo") ?? undefined,
+      // Keep "recent" as-is — advancedSearch treats it as "newest"
+      sort: (searchParams.get("sort") ?? "recent") as SortOption,
+      page: Math.max(1, Number(searchParams.get("page") ?? "1")),
+      pageSize: Math.max(1, Number(searchParams.get("pageSize") ?? "9")),
+    }),
+    [searchParams],
+  );
 
   // Local controlled input value (debounced to URL)
   const [inputValue, setInputValue] = useState(filters.query ?? "");
   // Shared debounce helper — single source of truth for the 300 ms delay
   const debouncedInput = useDebouncedValue(inputValue, 300);
   // User category preference state (persisted to localStorage)
-  const [preferences, setPreferences] = useState<UserPreferences>(loadPreferences);
+  const [preferences, setPreferences] =
+    useState<UserPreferences>(loadPreferences);
 
   const [showAdvanced, setShowAdvanced] = useState(false);
 
@@ -103,8 +107,7 @@ export function useAdvancedSearch(campaigns: Campaign[]) {
       setPreferences(updated);
       savePreferences(updated);
     }
-    // preferences omitted intentionally: query recording must execute strictly when query string changes
-  }, [filters.query]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filters.query, preferences]);
 
   // ── Derived state ──────────────────────────────────────────────────────────
 

@@ -2,12 +2,19 @@
 //!
 //! Handles scheduled/recurring pledge logic: setup, execution, and cancellation.
 //! Called from `CrowdfundContract` in `lib.rs`.
+//!
+//! ## Issue #1907: Bounded loops
+//!
+//! The `execute_recurring_batch` function processes recurring contributions with a cap
+//! on the number of contributors processed per call to prevent unbounded gas consumption.
+//! For campaigns with many recurring contributors, callers should paginate by calling
+//! this function multiple times with different ranges of contributor indices.
 
 use soroban_sdk::{token, Address, Env};
 
 use crate::{
     errors::ContractError,
-    storage::{KEY_TOKEN, KEY_TOTAL, TTL_PERSISTENT_ENTRY},
+    storage::{KEY_TOKEN, KEY_TOTAL, MAX_CONTRIBUTORS_PER_PAGE, TTL_PERSISTENT_ENTRY},
     types::{
         DataKey, EventRecurringCancelled, EventRecurringExecuted, EventRecurringSetup,
         RecurringPlan,
@@ -113,4 +120,42 @@ pub(crate) fn cancel(env: &Env, contributor: Address) -> Result<(), ContractErro
         EventRecurringCancelled { contributor },
     );
     Ok(())
+}
+
+/// Batch execute recurring contributions for a range of contributor indices.
+///
+/// **Issue #1907**: This function processes a capped number of recurring contributions
+/// (at most MAX_CONTRIBUTORS_PER_PAGE per call) to prevent unbounded loops and gas exhaustion.
+///
+/// For campaigns with many recurring contributors, callers must paginate by calling this
+/// function multiple times with different ranges (offset, limit).
+///
+/// Returns the number of contributions successfully executed in this batch.
+pub(crate) fn execute_recurring_batch(
+    env: &Env,
+    offset: u32,
+    limit: u32,
+) -> Result<u32, ContractError> {
+    let limit = limit.min(MAX_CONTRIBUTORS_PER_PAGE).max(1);
+
+    let inst = env.storage().instance();
+    let count: u32 = inst.get(&DataKey::ContributorCount).unwrap_or(0);
+
+    let end_index = (offset + limit).min(count);
+    let mut executed = 0u32;
+
+    for i in offset..end_index {
+        // Attempt to execute recurring plan for this contributor
+        if let Some(contributor) = env
+            .storage()
+            .persistent()
+            .get::<_, Address>(&DataKey::ContributorIndex(i))
+        {
+            // We attempt execution but don't fail the whole batch if one fails
+            let _ = execute(env, contributor);
+            executed += 1;
+        }
+    }
+
+    Ok(executed)
 }

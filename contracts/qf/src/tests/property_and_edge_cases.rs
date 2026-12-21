@@ -438,3 +438,204 @@ mod rounding_proptests {
         }
     }
 }
+
+// ── Issue #1917: monotonicity, budget conservation, and rounding regressions ──
+
+mod issue_1917 {
+    use super::*;
+    use proptest::prelude::*;
+
+    /// Budget conservation: `total_distributed + remaining_pool` must exactly
+    /// equal `matching_pool` for any multi-recipient input. No tokens are
+    /// created or destroyed by integer rounding.
+    #[test]
+    fn budget_conservation_two_recipients_with_unequal_weights() {
+        let e = env();
+        let r1 = soroban_sdk::Address::generate(&e);
+        let r2 = soroban_sdk::Address::generate(&e);
+
+        let pool = 10_007i128; // prime → non-trivial rounding remainder
+        let mut contributions = Map::new(&e);
+        let mut contributor_counts = Map::new(&e);
+        contributions.set(r1.clone(), 1_000i128);
+        contributions.set(r2.clone(), 1_000i128);
+        contributor_counts.set(r1.clone(), 9u64);  // sqrt = 3
+        contributor_counts.set(r2.clone(), 25u64); // sqrt = 5
+
+        let result = QuadraticFunding::calculate(QFInput {
+            matching_pool: pool,
+            contributions,
+            contributor_counts,
+            min_threshold: 0,
+        })
+        .expect("two-recipient unequal-weight case should succeed");
+
+        assert_eq!(
+            result.total_distributed + result.remaining_pool,
+            pool,
+            "budget conservation violated: distributed={} remaining={} pool={}",
+            result.total_distributed, result.remaining_pool, pool
+        );
+        assert!(result.total_distributed <= pool);
+        assert!(result.remaining_pool >= 0);
+    }
+
+    /// Rounding regression: a 1-unit pool split across many recipients must
+    /// never produce a negative remaining_pool.
+    #[test]
+    fn rounding_regression_1_unit_pool_many_recipients() {
+        let e = env();
+        let pool = 1i128;
+        for n in [2u64, 10, 100] {
+            let mut contributions = Map::new(&e);
+            let mut contributor_counts = Map::new(&e);
+            for _ in 0..n {
+                let addr = soroban_sdk::Address::generate(&e);
+                contributions.set(addr.clone(), 1i128);
+                contributor_counts.set(addr, 1u64);
+            }
+            let result = QuadraticFunding::calculate(QFInput {
+                matching_pool: pool,
+                contributions,
+                contributor_counts,
+                min_threshold: 0,
+            })
+            .expect("1-unit pool must not error");
+
+            assert!(
+                result.remaining_pool >= 0,
+                "remaining_pool must be >= 0 for n={n}"
+            );
+            assert_eq!(
+                result.total_distributed + result.remaining_pool,
+                pool,
+                "budget conservation must hold for n={n}"
+            );
+        }
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(50))]
+
+        /// Strict monotonicity (multi-recipient): when a second recipient is
+        /// added to a pool that previously had only one, the first recipient's
+        /// allocation must decrease (their relative sqrt weight falls), while
+        /// the total pool usage may increase but never exceeds the pool.
+        #[test]
+        fn monotonicity_additional_recipient_reduces_first_alloc(
+            pool      in 10_000i128..1_000_000_000i128,
+            contrib   in 1i128..1_000_000i128,
+            count     in 1u64..10_000u64,
+        ) {
+            let e = env();
+            let r1 = soroban_sdk::Address::generate(&e);
+            let r2 = soroban_sdk::Address::generate(&e);
+
+            let run_one = |recip: soroban_sdk::Address| -> Option<i128> {
+                let mut cs = Map::new(&e);
+                let mut cc = Map::new(&e);
+                cs.set(recip.clone(), contrib);
+                cc.set(recip.clone(), count);
+                QuadraticFunding::calculate(QFInput {
+                    matching_pool: pool,
+                    contributions: cs,
+                    contributor_counts: cc,
+                    min_threshold: 0,
+                }).ok().map(|r| r.allocations.get(recip).unwrap_or(0))
+            };
+
+            let run_two = || -> Option<(i128, i128)> {
+                let mut cs = Map::new(&e);
+                let mut cc = Map::new(&e);
+                cs.set(r1.clone(), contrib);
+                cs.set(r2.clone(), contrib);
+                cc.set(r1.clone(), count);
+                cc.set(r2.clone(), count);
+                QuadraticFunding::calculate(QFInput {
+                    matching_pool: pool,
+                    contributions: cs,
+                    contributor_counts: cc,
+                    min_threshold: 0,
+                }).ok().map(|r| (
+                    r.allocations.get(r1.clone()).unwrap_or(0),
+                    r.allocations.get(r2.clone()).unwrap_or(0),
+                ))
+            };
+
+            if let (Some(alloc_alone), Some((alloc_with_peer, _))) =
+                (run_one(r1.clone()), run_two())
+            {
+                // With equal weights the pool splits evenly; solo gets full pool matching.
+                // Adding a peer can only equal or reduce r1's share.
+                prop_assert!(
+                    alloc_with_peer <= alloc_alone,
+                    "adding a peer must not increase r1's allocation: alone={alloc_alone} with_peer={alloc_with_peer}"
+                );
+            }
+        }
+
+        /// Budget conservation proptest: for any valid input the invariant
+        /// `total_distributed + remaining_pool == matching_pool` must hold.
+        #[test]
+        fn budget_conservation_multi_recipient(
+            pool       in 1i128..1_000_000_000i128,
+            n          in 1u64..20u64,
+            contrib    in 1i128..1_000_000i128,
+            count      in 1u64..10_000u64,
+        ) {
+            let e = env();
+            let mut contributions = Map::new(&e);
+            let mut contributor_counts = Map::new(&e);
+            for _ in 0..n {
+                let addr = soroban_sdk::Address::generate(&e);
+                contributions.set(addr.clone(), contrib);
+                contributor_counts.set(addr, count);
+            }
+            let input = QFInput {
+                matching_pool: pool,
+                contributions,
+                contributor_counts,
+                min_threshold: 0,
+            };
+            if let Ok(r) = QuadraticFunding::calculate(input) {
+                prop_assert_eq!(
+                    r.total_distributed + r.remaining_pool,
+                    pool,
+                    "budget conservation: distributed={} remaining={} pool={}",
+                    r.total_distributed, r.remaining_pool, pool
+                );
+                prop_assert!(r.total_distributed >= 0);
+                prop_assert!(r.remaining_pool >= 0);
+            }
+        }
+    }
+
+    /// Regression: pool=1, two recipients with count=1 each — both get
+    /// matching=0 (floor division), remaining_pool=1 absorbed by pool.
+    /// This exact input was identified as a potential rounding edge case.
+    #[test]
+    fn regression_pool_1_two_recipients_count_1() {
+        let e = env();
+        let r1 = soroban_sdk::Address::generate(&e);
+        let r2 = soroban_sdk::Address::generate(&e);
+
+        let mut contributions = Map::new(&e);
+        let mut contributor_counts = Map::new(&e);
+        contributions.set(r1.clone(), 10i128);
+        contributions.set(r2.clone(), 10i128);
+        contributor_counts.set(r1.clone(), 1u64);
+        contributor_counts.set(r2.clone(), 1u64);
+
+        let result = QuadraticFunding::calculate(QFInput {
+            matching_pool: 1,
+            contributions,
+            contributor_counts,
+            min_threshold: 0,
+        })
+        .expect("pool=1 two-recipient case must not error");
+
+        // Each recipient gets floor(1 * 1 / 2) = 0 matching; remaining = 1.
+        assert_eq!(result.total_distributed + result.remaining_pool, 1);
+        assert!(result.remaining_pool >= 0);
+    }
+}

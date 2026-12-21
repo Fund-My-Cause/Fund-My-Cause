@@ -86,12 +86,11 @@ impl From<CommonError> for AchievementsError {
         match err {
             CommonError::Unauthorized => AchievementsError::Unauthorized,
             CommonError::AlreadyInitialized => AchievementsError::AlreadyInitialized,
-            CommonError::NotFound => AchievementsError::KeyNotFound,
+            // "Not found" and "not initialised" both mean a required storage
+            // key is absent, which is the closest generic `KeyNotFound`.
+            CommonError::NotFound | CommonError::NotInitialized => AchievementsError::KeyNotFound,
             CommonError::InvalidInput => AchievementsError::InvalidMetadata,
             CommonError::AlreadyExists => AchievementsError::AchievementAlreadyUnlocked,
-            // "Not initialised" has no dedicated variant here; the closest
-            // generic is `KeyNotFound` (a required storage key is absent).
-            CommonError::NotInitialized => AchievementsError::KeyNotFound,
             CommonError::Paused => AchievementsError::ChallengeNotActive,
             CommonError::Overflow => AchievementsError::InvalidAmount,
         }

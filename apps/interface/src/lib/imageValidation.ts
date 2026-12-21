@@ -4,10 +4,10 @@
  */
 
 /** Accepted MIME types for campaign images */
-export const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
+const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 
 /** Maximum allowed file size in bytes (5 MB) */
-export const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 export interface ValidationResult {
   valid: boolean;
@@ -23,7 +23,10 @@ export interface ValidationResult {
  */
 export function validateImageFile(file: File): ValidationResult {
   if (!(ACCEPTED_TYPES as readonly string[]).includes(file.type)) {
-    return { valid: false, error: "Only PNG, JPG, or WebP images are allowed." };
+    return {
+      valid: false,
+      error: "Only PNG, JPG, or WebP images are allowed.",
+    };
   }
   if (file.size > MAX_FILE_SIZE) {
     return { valid: false, error: "Image must be under 5 MB." };

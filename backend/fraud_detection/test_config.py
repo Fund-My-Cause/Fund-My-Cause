@@ -10,7 +10,7 @@ Tests that:
 """
 
 import pytest
-from config import load_fraud_detection_config, FraudDetectionConfig
+from config import FraudDetectionConfig, load_fraud_detection_config
 
 
 class TestFraudDetectionConfig:
@@ -93,6 +93,45 @@ class TestLoadFraudDetectionConfig:
             load_fraud_detection_config(env)
 
         assert "FRAUD_DETECTION_WASH_WINDOW_SECONDS" in str(exc_info.value)
+
+    def test_invalid_configuration_fails_before_service_startup(self, monkeypatch):
+        """Service startup must not hide an invalid shared configuration value."""
+        import config
+
+        monkeypatch.setenv("FRAUD_DETECTION_WASH_WINDOW_SECONDS", "0")
+        with pytest.raises(ValueError, match="FRAUD_DETECTION_WASH_WINDOW_SECONDS"):
+            config.load_fraud_detection_config()
+
+    def test_config_validator_is_the_shared_source_of_validation(self, monkeypatch):
+        """Fraud settings should delegate schema validation to shared ConfigValidator."""
+        import config
+
+        calls = {}
+
+        class ValidatorSpy:
+
+            def __init__(self, schema, env):
+                calls["args"] = (schema, env)
+
+            def validate(self):
+                return {
+                    "wash_window_seconds": 3600,
+                    "wash_min_occurrences": 3,
+                    "spike_window_seconds": 600,
+                    "spike_max_contributions": 50,
+                    "duplicate_jaccard_threshold": 0.8,
+                    "duplicate_scan_min_interval_seconds": 30,
+                }
+
+        monkeypatch.setattr(config, "ConfigValidator", ValidatorSpy)
+        env = {}
+        config.load_fraud_detection_config(env)
+        assert calls["args"][1] is env
+        assert set(calls["args"][0]) == {
+            "wash_window_seconds", "wash_min_occurrences", "spike_window_seconds",
+            "spike_max_contributions", "duplicate_jaccard_threshold",
+            "duplicate_scan_min_interval_seconds",
+        }
 
     def test_rejects_zero_wash_window(self):
         """Should reject zero wash window seconds."""

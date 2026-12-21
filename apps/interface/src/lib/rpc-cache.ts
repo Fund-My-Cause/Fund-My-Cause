@@ -8,20 +8,13 @@
  * Cache keys are `${contractId}:${method}`.
  */
 
-export interface CacheStats {
-  hits: number;
-  misses: number;
-  size: number;
-  staticSize: number;
-}
-
 interface CacheEntry {
   value: unknown;
   expiresAt: number; // ms epoch; Infinity for static entries
 }
 
 // Default TTL for live campaign data (30 seconds)
-export const DEFAULT_TTL_MS = 30_000;
+const DEFAULT_TTL_MS = 30_000;
 
 // Contract methods whose return values never change after deployment
 const STATIC_METHODS = new Set([
@@ -37,8 +30,6 @@ const STATIC_METHODS = new Set([
 ]);
 
 const store = new Map<string, CacheEntry>();
-let hits = 0;
-let misses = 0;
 
 function key(contractId: string, method: string): string {
   return `${contractId}:${method}`;
@@ -75,11 +66,6 @@ export function cacheSet(
 }
 
 /** Remove all entries for a given contract (call after a mutating transaction). */
-export function cacheInvalidate(contractId: string): void {
-  for (const k of store.keys()) {
-    if (k.startsWith(`${contractId}:`)) store.delete(k);
-  }
-}
 
 /** Remove only TTL (non-static) entries for a contract. */
 export function cacheInvalidateLive(contractId: string): void {
@@ -91,20 +77,8 @@ export function cacheInvalidateLive(contractId: string): void {
 }
 
 /** Clear the entire cache (useful in tests). */
-export function cacheClear(): void {
-  store.clear();
-  hits = 0;
-  misses = 0;
-}
 
 /** Return hit/miss counters and current cache size. */
-export function cacheStats(): CacheStats {
-  let staticSize = 0;
-  for (const entry of store.values()) {
-    if (entry.expiresAt === Infinity) staticSize++;
-  }
-  return { hits, misses, size: store.size, staticSize };
-}
 
 // ── RPC connectivity / degradation tracking ─────────────────────────────────
 
@@ -139,7 +113,9 @@ export function isRpcLimited(): boolean {
 }
 
 /** Subscribe to connectivity changes. Returns an unsubscribe function. */
-export function onConnectivityChange(fn: (limited: boolean) => void): () => void {
+export function onConnectivityChange(
+  fn: (limited: boolean) => void,
+): () => void {
   connectivityListeners.add(fn);
   return () => connectivityListeners.delete(fn);
 }

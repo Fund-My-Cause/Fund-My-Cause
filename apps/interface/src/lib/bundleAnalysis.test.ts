@@ -43,9 +43,7 @@ describe("bundleAnalysis", () => {
         totalSize: 500000,
         gzipSize: 150000,
         dependencies: [],
-        largestModules: [
-          { name: "large.js", size: 100000, percentage: 20 },
-        ],
+        largestModules: [{ name: "large.js", size: 100000, percentage: 20 }],
       };
 
       const result = calculateOptimizationPotential(metrics);
@@ -59,9 +57,7 @@ describe("bundleAnalysis", () => {
         totalSize: 500000,
         gzipSize: 150000,
         dependencies: [],
-        largestModules: [
-          { name: "large.js", size: 100000, percentage: 20 },
-        ],
+        largestModules: [{ name: "large.js", size: 100000, percentage: 20 }],
       };
 
       const result = calculateOptimizationPotential(metrics);
@@ -98,6 +94,31 @@ describe("bundleAnalysis", () => {
       const usedModules = new Set(["used.js"]);
       const result = detectUnusedDependencies(usedModules);
       expect(Array.isArray(result)).toBe(true);
+    });
+
+    it("excludes every measured module marked as used", () => {
+      const resources = [
+        {
+          name: "https://cdn.example.test/predictiveModeling.js",
+          transferSize: 10,
+        },
+        { name: "https://cdn.example.test/chaos.js", transferSize: 20 },
+        {
+          name: "https://cdn.example.test/documentManager.js",
+          transferSize: 30,
+        },
+      ] as PerformanceResourceTiming[];
+      jest
+        .spyOn(performance, "getEntriesByType")
+        .mockImplementation((type) => (type === "resource" ? resources : []));
+
+      expect(
+        detectUnusedDependencies(
+          new Set(["predictiveModeling.js", "chaos.js", "documentManager.js"]),
+        ),
+      ).toEqual([]);
+
+      jest.restoreAllMocks();
     });
   });
 });

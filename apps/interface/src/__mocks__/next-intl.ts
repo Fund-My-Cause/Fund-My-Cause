@@ -3,8 +3,10 @@
 // Falls back to "namespace.key" if the key isn't found.
 import React from "react";
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const messages = require("../../messages/en.json") as Record<string, Record<string, string>>;
+const messages = require("../../messages/en.json") as Record<
+  string,
+  Record<string, string>
+>;
 
 function resolveKey(namespace: string | undefined, key: string): string {
   if (!namespace) return key;
@@ -14,7 +16,8 @@ function resolveKey(namespace: string | undefined, key: string): string {
   const parts = key.split(".");
   let current: unknown = ns;
   for (const part of parts) {
-    if (current == null || typeof current !== "object") return `${namespace}.${key}`;
+    if (current == null || typeof current !== "object")
+      return `${namespace}.${key}`;
     current = (current as Record<string, unknown>)[part];
   }
   if (typeof current === "string") return current;
@@ -40,6 +43,7 @@ const useTranslations = (namespace?: string) => {
 
 const useLocale = () => "en";
 
-const NextIntlClientProvider = ({ children }: { children: React.ReactNode }) => children;
+const NextIntlClientProvider = ({ children }: { children: React.ReactNode }) =>
+  children;
 
 module.exports = { useTranslations, useLocale, NextIntlClientProvider };

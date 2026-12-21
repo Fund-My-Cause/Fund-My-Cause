@@ -11,10 +11,9 @@ from __future__ import annotations
 import asyncio
 import time
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Optional, cast
 
 import structlog
-
 from repository import (
     ContributionEvent,
     append_contribution,
@@ -96,7 +95,7 @@ async def scoring_worker() -> None:
     """
     global _JOBS_PROCESSED, _TOTAL_FLAGS_FOUND, _AVG_LATENCY_MS_EMA, _LAST_JOB_AT
 
-    worker_log = log.bind(component="scoring_worker")
+    worker_log = cast(structlog.BoundLogger, log.bind(component="scoring_worker"))
     worker_log.info("scoring_worker_started")
 
     while True:

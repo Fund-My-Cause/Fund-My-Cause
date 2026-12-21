@@ -1,0 +1,118 @@
+{
+  "maxLines": 400,
+  "maxComplexity": 20,
+  "files": {
+    "apps/components-lib/src/CampaignActions.tsx": {
+      "lines": 400,
+      "complexity": 26
+    },
+    "apps/components-lib/src/CampaignHeader.tsx": {
+      "lines": 400,
+      "complexity": 23
+    },
+    "apps/components-lib/src/__tests__/CampaignActions.state-machine.test.tsx": {
+      "lines": 597,
+      "complexity": 20
+    },
+    "apps/components-lib/src/__tests__/ErrorBoundary.comprehensive.test.tsx": {
+      "lines": 513,
+      "complexity": 20
+    },
+    "apps/components-lib/src/__tests__/Input.comprehensive.test.tsx": {
+      "lines": 433,
+      "complexity": 20
+    },
+    "apps/components-lib/src/__tests__/Modal.comprehensive.test.tsx": {
+      "lines": 562,
+      "complexity": 20
+    },
+    "apps/interface/src/__tests__/graphql-contract.test.ts": {
+      "lines": 629,
+      "complexity": 20
+    },
+    "apps/interface/src/app/[locale]/campaigns/[id]/CampaignDetailContent.tsx": {
+      "lines": 431,
+      "complexity": 20
+    },
+    "apps/interface/src/app/[locale]/dashboard/page.tsx": {
+      "lines": 720,
+      "complexity": 20
+    },
+    "apps/interface/src/components/campaigns/CampaignCard.test.tsx": {
+      "lines": 470,
+      "complexity": 20
+    },
+    "apps/interface/src/components/campaigns/CampaignFilters.test.tsx": {
+      "lines": 497,
+      "complexity": 20
+    },
+    "apps/interface/src/components/campaigns/CampaignsView.tsx": {
+      "lines": 420,
+      "complexity": 20
+    },
+    "apps/interface/src/components/create/CreateCampaignWizard.tsx": {
+      "lines": 400,
+      "complexity": 23
+    },
+    "apps/interface/src/components/profile/__tests__/EditProfileModal.test.tsx": {
+      "lines": 515,
+      "complexity": 20
+    },
+    "apps/interface/src/components/search/AdvancedSearch.tsx": {
+      "lines": 400,
+      "complexity": 24
+    },
+    "apps/interface/src/components/ui/PledgeModal.tsx": {
+      "lines": 400,
+      "complexity": 21
+    },
+    "apps/interface/src/hooks/useCampaignFilters.test.ts": {
+      "lines": 411,
+      "complexity": 20
+    },
+    "apps/interface/src/i18n/config.ts": {
+      "lines": 451,
+      "complexity": 20
+    },
+    "apps/interface/src/lib/contract.ts": {
+      "lines": 583,
+      "complexity": 20
+    },
+    "apps/interface/src/lib/graphql/client.test.ts": {
+      "lines": 491,
+      "complexity": 20
+    },
+    "apps/interface/src/lib/graphql/generated.ts": {
+      "lines": 909,
+      "complexity": 20
+    },
+    "apps/interface/src/lib/soroban/wallet.test.ts": {
+      "lines": 422,
+      "complexity": 20
+    },
+    "apps/interface/src/lib/telemetry.ts": {
+      "lines": 460,
+      "complexity": 20
+    },
+    "apps/interface/src/lib/walletAdapters.test.ts": {
+      "lines": 413,
+      "complexity": 20
+    },
+    "apps/interface/src/services/campaign.service.test.ts": {
+      "lines": 401,
+      "complexity": 20
+    },
+    "apps/interface/src/services/search.service.test.ts": {
+      "lines": 551,
+      "complexity": 20
+    },
+    "apps/interface/src/services/search.service.ts": {
+      "lines": 775,
+      "complexity": 35
+    },
+    "packages/types/src/validation.ts": {
+      "lines": 503,
+      "complexity": 20
+    }
+  }
+}

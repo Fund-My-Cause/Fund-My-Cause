@@ -1,35 +1,51 @@
-import { test, expect } from "./fixtures/wallet";
+import { test, expect, type Page } from "../fixtures/wallet";
 
 /**
- * Issue #724 – Visual regression tests for key pages
+ * Issue #724 – Visual regression tests for key pages.
+ * Overlap reduced under issue #1924.
  *
- * Captures page-level screenshots (baselines) and diffs them on each run.
- * Playwright's toHaveScreenshot() stores baselines in
- *   e2e/visual-regression.spec.ts-snapshots/
+ * Scope split with `components-visual-regression.spec.ts`:
+ * - Component-level snapshots (Button, Card, Modal, Select, Input) live in
+ *   `components-visual-regression.spec.ts` and are the primary regression net.
+ * - This file keeps page-level snapshots for KEY PAGES ONLY: home (desktop +
+ *   mobile), campaigns list and campaign detail. The dashboard is wallet-gated
+ *   and the analytics page is chart/canvas-driven, so both are excluded here;
+ *   their layouts are covered by component snapshots and functional specs.
  *
+ * Baselines are stored under `e2e/snapshots/` (see playwright.config.ts).
  * To update baselines intentionally run:
- *   npx playwright test visual-regression --update-snapshots
+ *   npx playwright test visual-regression --update-snapshots --project=chromium
  *
  * Unintended visual changes fail CI (threshold: 0.2 % of pixels).
  */
 
 const THRESHOLD = 0.002; // 0.2 % pixel-diff threshold
 
+/**
+ * Dynamic regions that change between runs (countdowns, live wallet address,
+ * funding progress, timestamps, charts). Masked on every page-level snapshot
+ * so the baseline only reflects static layout and styling.
+ */
+function dynamicRegionMasks(page: Page) {
+  return [
+    page.locator("[data-testid='countdown-timer']"),
+    page.locator("[data-testid='wallet-address']"),
+    page.locator("[data-testid='chart']"),
+    page.locator("[role='progressbar']"),
+    page.locator("canvas"),
+    page.locator("time"),
+  ];
+}
+
 test.describe("Visual Regression – key pages", () => {
   // ── Home page ────────────────────────────────────────────────────────────
   test("home page matches baseline", async ({ page }) => {
     await page.goto("/");
-    // Let fonts + images settle
     await page.waitForLoadState("networkidle");
-    // Mask dynamic content (prices, timers, wallet address) to avoid noise
     await expect(page).toHaveScreenshot("home.png", {
       fullPage: true,
       maxDiffPixelRatio: THRESHOLD,
-      mask: [
-        page.locator("[data-testid='countdown-timer']"),
-        page.locator("[data-testid='wallet-address']"),
-        page.locator("time"),
-      ],
+      mask: dynamicRegionMasks(page),
     });
   });
 
@@ -40,70 +56,30 @@ test.describe("Visual Regression – key pages", () => {
     await expect(page).toHaveScreenshot("campaigns.png", {
       fullPage: true,
       maxDiffPixelRatio: THRESHOLD,
-      mask: [
-        page.locator("[data-testid='countdown-timer']"),
-        page.locator("time"),
-      ],
+      mask: dynamicRegionMasks(page),
     });
   });
 
   // ── Campaign detail ───────────────────────────────────────────────────────
+  // Requires at least one campaign in the test environment (the same
+  // precondition as contribution-flow.spec.ts). A missing campaign fails the
+  // test instead of silently skipping it (issue #1925).
   test("campaign detail page matches baseline", async ({ page }) => {
     await page.goto("/campaigns");
     await page.waitForLoadState("networkidle");
 
     const firstLink = page.locator("a[href*='/campaigns/']").first();
+    await expect(firstLink).toBeVisible({ timeout: 10_000 });
     const href = await firstLink.getAttribute("href");
-    if (!href) {
-      test.skip();
-      return;
-    }
+    expect(href, "first campaign link must have an href").toBeTruthy();
 
-    await page.goto(href);
+    await page.goto(href!);
     await page.waitForLoadState("networkidle");
 
     await expect(page).toHaveScreenshot("campaign-detail.png", {
       fullPage: true,
       maxDiffPixelRatio: THRESHOLD,
-      mask: [
-        page.locator("[data-testid='countdown-timer']"),
-        page.locator("time"),
-        page.locator("[role='progressbar']"),
-      ],
-    });
-  });
-
-  // ── Dashboard ────────────────────────────────────────────────────────────
-  test("dashboard page matches baseline", async ({ page }) => {
-    await page.goto("/dashboard");
-    await page.waitForLoadState("networkidle");
-    await expect(page).toHaveScreenshot("dashboard.png", {
-      fullPage: true,
-      maxDiffPixelRatio: THRESHOLD,
-      mask: [
-        page.locator("[data-testid='wallet-address']"),
-        page.locator("[data-testid='countdown-timer']"),
-        page.locator("time"),
-      ],
-    });
-  });
-
-  // ── Analytics ────────────────────────────────────────────────────────────
-  test("analytics page matches baseline", async ({ page }) => {
-    // The app uses [locale] routing; try /en/analytics then fall back
-    for (const path of ["/en/analytics", "/analytics"]) {
-      const response = await page.goto(path);
-      if (response && response.ok()) break;
-    }
-    await page.waitForLoadState("networkidle");
-    await expect(page).toHaveScreenshot("analytics.png", {
-      fullPage: true,
-      maxDiffPixelRatio: THRESHOLD,
-      mask: [
-        page.locator("time"),
-        page.locator("[data-testid='chart']"),
-        page.locator("canvas"),
-      ],
+      mask: dynamicRegionMasks(page),
     });
   });
 
@@ -115,10 +91,7 @@ test.describe("Visual Regression – key pages", () => {
     await expect(page).toHaveScreenshot("home-mobile.png", {
       fullPage: true,
       maxDiffPixelRatio: THRESHOLD,
-      mask: [
-        page.locator("[data-testid='countdown-timer']"),
-        page.locator("time"),
-      ],
+      mask: dynamicRegionMasks(page),
     });
   });
 });

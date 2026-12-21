@@ -2,13 +2,13 @@
 import type { IResolvers } from "@graphql-tools/utils";
 import type { Context } from "../types.js";
 
-export const subscriptionResolvers: IResolvers<any, Context> = {
+export const subscriptionResolvers: IResolvers<unknown, Context> = {
   Subscription: {
     campaignUpdated: {
       subscribe(_, { id }, context: Context) {
         return context.pubsub.asyncIterator([`campaign_updated:${id}`]);
       },
-      resolve(payload: any) {
+      resolve(payload: unknown) {
         return payload;
       },
     },
@@ -16,7 +16,7 @@ export const subscriptionResolvers: IResolvers<any, Context> = {
       subscribe(_, { id }, context: Context) {
         return context.pubsub.asyncIterator([`campaign_status:${id}`]);
       },
-      resolve(payload: any) {
+      resolve(payload: unknown) {
         return payload;
       },
     },
@@ -24,7 +24,7 @@ export const subscriptionResolvers: IResolvers<any, Context> = {
       subscribe(_, { campaignId }, context: Context) {
         return context.pubsub.asyncIterator([`contribution:${campaignId}`]);
       },
-      resolve(payload: any) {
+      resolve(payload: unknown) {
         return payload;
       },
     },
@@ -32,7 +32,7 @@ export const subscriptionResolvers: IResolvers<any, Context> = {
       subscribe(_, { id }, context: Context) {
         return context.pubsub.asyncIterator([`progress:${id}`]);
       },
-      resolve(payload: any) {
+      resolve(payload: unknown) {
         return payload;
       },
     },
@@ -40,7 +40,7 @@ export const subscriptionResolvers: IResolvers<any, Context> = {
       subscribe(_, { campaignId }, context: Context) {
         return context.pubsub.asyncIterator([`milestone:${campaignId}`]);
       },
-      resolve(payload: any) {
+      resolve(payload: unknown) {
         return payload;
       },
     },

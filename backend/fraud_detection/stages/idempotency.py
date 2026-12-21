@@ -11,7 +11,6 @@ import time
 from collections import deque
 from typing import Deque, Dict, Optional, Tuple
 
-
 IDEMPOTENCY_KEY_HEADER = "idempotency-key"
 IDEMPOTENCY_TTL_SECONDS: int = 86_400
 IDEMPOTENCY_KEY_MAX_LEN = 256

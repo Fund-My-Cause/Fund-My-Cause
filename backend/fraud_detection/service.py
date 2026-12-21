@@ -16,7 +16,6 @@ from typing import Any, Callable, Mapping, Optional, Protocol
 
 from .models import ContributionEvent, ContributionPayload
 
-
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
