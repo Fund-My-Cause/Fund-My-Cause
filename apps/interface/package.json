@@ -20,6 +20,7 @@
     "test:mutation:report": "open reports/mutation/mutation-report.html",
     "bundle:check": "node scripts/check-bundle-budgets.cjs",
     "check:routes": "node scripts/check-route-duplication.cjs",
+    "test:quality": "node scripts/quality-css-cleanup.cjs && node scripts/quality-mocks-cleanup.cjs && node scripts/quality-dependency-audit.cjs && node scripts/quality-hooks-orphan.cjs",
     "codegen": "graphql-codegen --config codegen.ts"
   },
   "dependencies": {
